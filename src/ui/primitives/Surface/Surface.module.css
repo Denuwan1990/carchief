@@ -14,6 +14,7 @@
   box-shadow: 0 0 0 var(--cc-focus-gap) var(--cc-color-surface-inverse);
 }
 
-.surface[data-surface='dark'] a {
+/* Plain text links only: a link styled as a button (ButtonLink sets data-variant) keeps its own colours. */
+.surface[data-surface='dark'] a:not([data-variant]) {
   color: var(--cc-color-text-link-inverse);
 }

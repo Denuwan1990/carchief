@@ -33,7 +33,7 @@ describe('CompareButton', () => {
         label="Compare"
         accessibleName={name}
         isCompared={false}
-        limitMessage="You can compare up to 3 vehicles. Remove one to add another."
+        limitMessage="Comparison is full (3 of 3). Remove a vehicle to add another."
         onToggle={onToggle}
       />,
     );
@@ -42,7 +42,7 @@ describe('CompareButton', () => {
     button.focus();
     expect(button).toHaveFocus();
     expect(button).toHaveAccessibleDescription(
-      'You can compare up to 3 vehicles. Remove one to add another.',
+      'Comparison is full (3 of 3). Remove a vehicle to add another.',
     );
     await userEvent.click(button);
     expect(onToggle).not.toHaveBeenCalled();
@@ -54,11 +54,11 @@ describe('CompareButton', () => {
         label="Compare"
         accessibleName={name}
         isCompared={false}
-        limitMessage="You can compare up to 3 vehicles. Remove one to add another."
+        limitMessage="Comparison is full (3 of 3). Remove a vehicle to add another."
         onToggle={vi.fn()}
       />,
     );
-    expect(screen.getByText('You can compare up to 3 vehicles. Remove one to add another.')).toHaveClass(
+    expect(screen.getByText('Comparison is full (3 of 3). Remove a vehicle to add another.')).toHaveClass(
       'cc-visually-hidden',
     );
   });
@@ -70,7 +70,7 @@ describe('CompareButton', () => {
         label="Compare"
         accessibleName={name}
         isCompared
-        limitMessage="You can compare up to 3 vehicles. Remove one to add another."
+        limitMessage="Comparison is full (3 of 3). Remove a vehicle to add another."
         onToggle={onToggle}
       />,
     );

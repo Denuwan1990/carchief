@@ -47,3 +47,62 @@ describe('useCompare', () => {
     expect(result.current.selection).toEqual([]);
   });
 });
+
+function fakeStore(initial: readonly StockId[] = []) {
+  const saved: (readonly StockId[])[] = [];
+  return { saved, store: { load: () => initial, save: (next: readonly StockId[]) => saved.push(next) } };
+}
+
+describe('useCompare with a store (session persistence)', () => {
+  it('starts from the stored selection and writes every change', () => {
+    const { saved, store } = fakeStore(ids.slice(0, 2));
+    const { result } = renderHook(() => useCompare(), {
+      wrapper: ({ children }: { readonly children: ReactNode }) => (
+        <CompareProvider store={store}>{children}</CompareProvider>
+      ),
+    });
+    expect(result.current.selection).toEqual(ids.slice(0, 2));
+    act(() => {
+      result.current.toggle(ids[2]!);
+    });
+    act(() => {
+      result.current.clear();
+    });
+    expect(saved).toEqual([ids.slice(0, 3), []]);
+  });
+
+  it('does not write when a fourth vehicle is refused', () => {
+    const { saved, store } = fakeStore(ids.slice(0, 3));
+    const { result } = renderHook(() => useCompare(), {
+      wrapper: ({ children }: { readonly children: ReactNode }) => (
+        <CompareProvider store={store}>{children}</CompareProvider>
+      ),
+    });
+    act(() => {
+      result.current.toggle(ids[3]!);
+    });
+    expect(saved).toEqual([]);
+  });
+
+  it('restores a cleared selection, keeps later additions and writes the result', () => {
+    const { saved, store } = fakeStore(ids.slice(0, 3));
+    const { result } = renderHook(() => useCompare(), {
+      wrapper: ({ children }: { readonly children: ReactNode }) => (
+        <CompareProvider store={store}>{children}</CompareProvider>
+      ),
+    });
+    act(() => {
+      result.current.clear();
+    });
+    act(() => {
+      result.current.toggle(ids[3]!);
+    });
+    let restored = -1;
+    act(() => {
+      restored = result.current.restore(ids.slice(0, 3));
+    });
+    expect(restored).toBe(2);
+    expect(result.current.selection).toEqual([ids[3], ids[0], ids[1]]);
+    expect(saved.at(-1)).toEqual([ids[3], ids[0], ids[1]]);
+  });
+});

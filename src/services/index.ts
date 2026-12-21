@@ -16,3 +16,5 @@ export type { RequestConfirmation, RequestErrorCode } from './requestService';
 export type { SimulationOptions } from './simulation';
 export { SimulatedSourcingService } from './SourcingService';
 export type { SourcingRequest, SourcingService } from './SourcingService';
+export { createStockIdStore, readSessionStorage } from './sessionSelectionStore';
+export type { StockIdStoreOptions } from './sessionSelectionStore';

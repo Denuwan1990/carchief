@@ -15,7 +15,7 @@ export interface CompareButtonProps {
    * Set when the comparison is full and this vehicle is not in it. The button
    * becomes unavailable (`aria-disabled`, still focusable, presses ignored)
    * and this text becomes its description for assistive technology. It is not
-   * repeated visually on every card: the comparison tray (C6a) shows the
+   * repeated visually on every card: the comparison tray shows the
    * collection-level message. A compared vehicle can always be removed.
    */
   readonly limitMessage?: string | undefined;

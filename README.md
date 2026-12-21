@@ -1,6 +1,6 @@
 # CarChief web app
 
-The React front end for CarChief, a global used-vehicle sourcing service. This repository holds the **engineering foundation** (tooling, design tokens, global styles, fonts, localisation, routing, an accessible application shell, Storybook and the test setup) and the **component library core**: domain rules, synthetic demo data, local services, generic and vehicle-specific components, and their Storybook documentation. **The homepage is not built yet.** The only routes are a foundation check page and a not-found page; the components are viewed in Storybook.
+The React front end for CarChief, a global used-vehicle sourcing service. This repository holds the **engineering foundation** (tooling, design tokens, global styles, fonts, localisation, routing, an accessible application shell, Storybook and the test setup) and the **component library core**: domain rules, synthetic demo data, local services, generic and vehicle-specific components, and their Storybook documentation. It also holds the **homepage**: announcement bar, header, hero with a joined search, vehicle collections, guided sourcing, explore, how it works, shipping, footer and a comparison tray, with search state in the URL. Journeys that a later version builds (quotes, sourcing requests, accounts, guides) open labelled interim pages that send nothing.
 
 All vehicles, prices, ports and request references are synthetic demonstration data. Nothing is sent to a real service.
 
@@ -58,7 +58,9 @@ src/
   services/    inventory, quote and sourcing interfaces with local adapters
   ui/          generic component library: tokens, primitives, composites
   automotive/  vehicle components: card, price, status, specifications, save, compare
-  features/    stateful behaviour: locale and currency, wishlist, compare, vehicle collections
+  features/    stateful behaviour: locale and currency, inventory, search, destination, wishlist, compare, announcements
+  sections/    homepage sections: header, hero, collections, explore, footer and others
+  pages/       route-level pages: home and interim pages
   i18n/        languages, catalogues and message files
   test/        shared test helpers and contract suites (tests only)
 scripts/      token generator and localisation check
@@ -72,6 +74,7 @@ docs/         developer documentation
 ## Documentation
 
 - [Architecture, import boundaries and state ownership](docs/architecture.md)
+- [Homepage: sections, search URL and shared state](docs/homepage.md)
 - [Component library](docs/components.md)
 - [Domain rules, demo data and services](docs/data-and-services.md)
 - [Design tokens](docs/tokens.md)

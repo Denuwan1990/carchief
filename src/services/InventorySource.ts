@@ -10,6 +10,8 @@ export interface InventoryQuery {
   /** A stock ID (exact match) or make and model words. */
   readonly keyword?: string | undefined;
   readonly make?: string | undefined;
+  /** Exact model name, for example "Sienta". Same-name units are all returned. */
+  readonly model?: string | undefined;
   readonly bodyType?: BodyType | undefined;
   readonly year?: NumericRange | undefined;
   /** Price range in the base currency. Vehicles without a public price are excluded when it is set. */

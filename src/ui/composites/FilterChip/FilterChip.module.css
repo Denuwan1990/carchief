@@ -1,0 +1,55 @@
+.chip {
+  display: inline-flex;
+  align-items: center;
+  max-inline-size: 100%;
+  min-block-size: var(--cc-target-project);
+  padding-inline-start: var(--cc-ref-space-12);
+  border: var(--cc-ref-border-width-1) solid var(--cc-color-border-input);
+  border-radius: var(--cc-radius-circle);
+  background-color: var(--cc-color-surface-raised);
+  color: var(--cc-color-text-primary);
+  font-family: var(--cc-type-body-family);
+  font-size: var(--cc-type-specification-size);
+  line-height: var(--cc-type-specification-line-height);
+}
+
+.label {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A 44 px target on phones; 32 px from 48em, above the 24 px minimum. */
+.remove {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  inline-size: var(--cc-target-project);
+  block-size: var(--cc-target-project);
+  padding: 0;
+  border: 0;
+  border-radius: var(--cc-radius-circle);
+  background-color: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.remove:hover {
+  background-color: var(--cc-color-surface-muted);
+}
+
+@media (width >= 48em) {
+  .chip {
+    min-block-size: 2rem;
+  }
+
+  .remove {
+    inline-size: 2rem;
+    block-size: 2rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .chip {
+    border-color: CanvasText;
+  }
+}

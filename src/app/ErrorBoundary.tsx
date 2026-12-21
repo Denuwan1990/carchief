@@ -1,7 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { defineMessages, useIntl } from 'react-intl';
 
-import styles from './FoundationPage.module.css';
+import styles from './Page.module.css';
 
 const messages = defineMessages({
   heading: { id: 'error.heading', defaultMessage: 'Something went wrong' },

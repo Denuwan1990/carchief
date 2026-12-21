@@ -19,6 +19,8 @@ describe('LocalInventorySource search', () => {
   it.each([
     [{ make: 'Suzuki' }, ['STK165047', 'CCD-104806']],
     [{ bodyType: 'pickup' as const }, ['CCD-104801']],
+    [{ make: 'Toyota', model: 'Sienta' }, ['CCD-104501', 'CCD-104502']],
+    [{ model: 'Swift' }, ['STK165047']],
     [
       { year: { from: 2023, to: null } },
       ['STK165047', 'CCD-104420', 'CCD-104610', 'CCD-104804', 'CCD-104805'],

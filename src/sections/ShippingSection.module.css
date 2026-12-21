@@ -1,0 +1,109 @@
+.layout {
+  display: grid;
+  gap: var(--cc-ref-space-32);
+}
+
+.ports {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  margin-block-end: var(--cc-ref-space-12);
+  padding: 0;
+  font-family: var(--cc-type-body-strong-family);
+  font-size: var(--cc-type-body-strong-size);
+  font-weight: var(--cc-type-body-strong-weight);
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+  gap: var(--cc-ref-space-8);
+}
+
+.option {
+  position: relative;
+  display: flex;
+  gap: var(--cc-ref-space-12);
+  align-items: center;
+  min-block-size: 3.5rem;
+  padding: var(--cc-ref-space-8) var(--cc-ref-space-12);
+  border: var(--cc-ref-border-width-2) solid var(--cc-color-border-inverse-subtle);
+  border-radius: var(--cc-radius-input);
+  cursor: pointer;
+}
+
+.option[data-selected] {
+  border-color: var(--cc-color-border-inverse);
+  background-color: var(--cc-color-surface-inverse-raised);
+}
+
+.option:has(:focus-visible) {
+  outline: var(--cc-focus-width) solid var(--cc-color-focus-ring-on-dark);
+  outline-offset: var(--cc-focus-offset);
+}
+
+.radio {
+  flex-shrink: 0;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  margin: 0;
+  accent-color: var(--cc-color-surface-raised);
+}
+
+.radio:focus-visible {
+  outline: none;
+}
+
+.optionText {
+  display: grid;
+  flex: 1;
+}
+
+.portName {
+  font-family: var(--cc-type-body-strong-family);
+  font-weight: var(--cc-type-body-strong-weight);
+}
+
+.country,
+.hint,
+.serviceBody {
+  color: var(--cc-color-text-inverse-secondary);
+  font-family: var(--cc-type-specification-family);
+  font-size: var(--cc-type-specification-size);
+  line-height: var(--cc-type-specification-line-height);
+}
+
+.selected {
+  display: inline-flex;
+  gap: var(--cc-ref-space-4);
+  align-items: center;
+  font-family: var(--cc-type-label-family);
+  font-size: var(--cc-type-label-size);
+  font-weight: var(--cc-type-label-weight);
+}
+
+.hint {
+  margin: var(--cc-ref-space-12) 0 0;
+}
+
+.servicesTitle {
+  margin: 0 0 var(--cc-ref-space-12);
+  font-family: var(--cc-type-subheading-family);
+  font-size: var(--cc-type-subheading-size);
+  font-weight: var(--cc-type-subheading-weight);
+  line-height: var(--cc-type-subheading-line-height);
+}
+
+.serviceBody {
+  margin: 0;
+}
+
+@media (width >= 64em) {
+  .layout {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}

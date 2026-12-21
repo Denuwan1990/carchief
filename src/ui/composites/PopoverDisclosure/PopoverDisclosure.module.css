@@ -1,0 +1,135 @@
+.root {
+  position: relative;
+  display: inline-block;
+}
+
+.trigger {
+  display: inline-flex;
+  gap: var(--cc-ref-space-8);
+  align-items: center;
+  min-block-size: var(--cc-target-project);
+  min-inline-size: var(--cc-target-project);
+  padding-block: var(--cc-ref-space-8);
+  padding-inline: var(--cc-ref-space-12);
+  border: var(--cc-ref-border-width-1) solid transparent;
+  border-radius: var(--cc-radius-button);
+  background-color: transparent;
+  color: var(--cc-color-text-primary);
+  font-family: var(--cc-type-button-family);
+  font-size: var(--cc-type-button-size);
+  font-weight: var(--cc-type-button-weight);
+  line-height: var(--cc-type-button-line-height);
+  cursor: pointer;
+  transition: background-color var(--cc-duration-button) var(--cc-easing-standard);
+}
+
+.trigger:hover,
+.trigger[aria-expanded='true'] {
+  background-color: var(--cc-color-surface-muted);
+}
+
+.trigger[data-tone='dark'] {
+  color: var(--cc-color-text-inverse);
+}
+
+.trigger[data-tone='dark']:hover,
+.trigger[data-tone='dark'][aria-expanded='true'] {
+  background-color: var(--cc-color-surface-inverse-raised);
+}
+
+.trigger[data-tone='dark']:focus-visible {
+  outline-color: var(--cc-color-focus-ring-on-dark);
+  box-shadow: none;
+}
+
+.label {
+  white-space: nowrap;
+}
+
+.root[data-full-width] {
+  display: block;
+}
+
+.root[data-full-width] .trigger {
+  inline-size: 100%;
+  text-align: start;
+}
+
+.root[data-full-width] .label {
+  flex: 1;
+  white-space: normal;
+}
+
+.chevron {
+  transition: transform var(--cc-duration-dropdown) var(--cc-easing-standard);
+}
+
+.trigger[aria-expanded='true'] .chevron {
+  transform: rotate(180deg);
+}
+
+.panel {
+  position: absolute;
+  inset-block-start: calc(100% + var(--cc-ref-space-4));
+  inset-inline-start: 0;
+  z-index: var(--cc-z-index-overlay);
+  inline-size: max-content;
+  min-inline-size: 12rem;
+  max-inline-size: min(22rem, 100vi - 2 * var(--cc-layout-page-margin));
+  padding: var(--cc-ref-space-8);
+  border: var(--cc-ref-border-width-1) solid var(--cc-color-border-decorative);
+  border-radius: var(--cc-radius-dropdown);
+  background-color: var(--cc-color-surface-raised);
+  box-shadow: var(--cc-elevation-2);
+  color: var(--cc-color-text-primary);
+}
+
+/*
+ * The panel is always a light surface, even inside a dark Surface whose rules
+ * turn links and focus rings white; these selectors outrank those rules.
+ */
+.root .panel[id] a {
+  color: var(--cc-color-text-link);
+}
+
+.root .panel[id] :focus-visible {
+  outline-color: var(--cc-color-focus-ring-on-light);
+  box-shadow: 0 0 0 var(--cc-focus-gap) var(--cc-color-focus-gap);
+}
+
+.panel[data-align='end'] {
+  inset-inline: auto 0;
+}
+
+/* Visually hidden below the breakpoint; still the trigger's accessible name. */
+@media (width < 48em) {
+  .label[data-hide-below='md'] {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (width < 80em) {
+  .label[data-hide-below='xl'] {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (forced-colors: active) {
+  .trigger {
+    border-color: ButtonText;
+  }
+
+  .panel {
+    border-color: CanvasText;
+  }
+}

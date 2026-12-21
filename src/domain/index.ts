@@ -1,5 +1,7 @@
-export { COMPARE_LIMIT, compareStatusOf, toggleCompare } from './compare';
-export type { CompareOutcome, CompareStatus, CompareToggleResult } from './compare';
+export { COMPARE_LIMIT, compareStatusOf, mergeCompare, toggleCompare } from './compare';
+export type { CompareMergeResult, CompareOutcome, CompareStatus, CompareToggleResult } from './compare';
+export { restoreStockIds, STORED_SELECTION_VERSION } from './selection';
+export type { RestoreOptions, StockIdStore, StoredSelection } from './selection';
 export { convertFromUsd } from './currency';
 export type { CurrencyCode, CurrencyDefinition } from './currency';
 export { changeDestinationCountry, choosePort, isPortCompatible } from './destinations';
@@ -21,3 +23,5 @@ export type {
   VehicleSummary,
 } from './vehicle';
 export { toggleSaved } from './wishlist';
+export { bodyTypeOrder, buildSearchCatalogue, findMake, findModel } from './searchCatalogue';
+export type { CatalogueMake, CatalogueModel, SearchCatalogue } from './searchCatalogue';

@@ -1,31 +1,84 @@
 import AxeBuilder from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+
+async function scan(page: Page) {
+  const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+  return results.violations.map((violation) => ({
+    id: violation.id,
+    impact: violation.impact,
+    targets: violation.nodes.map((node) => node.target.join(' ')),
+  }));
+}
+
+async function compareThree(page: Page) {
+  const buttons = page
+    .locator('#latest-heading')
+    .locator('xpath=ancestor::section[1]')
+    .getByRole('button', { name: /^Compare / });
+  for (let index = 0; index < 3; index += 1) await buttons.nth(index).click();
+}
 
 /**
  * Automated checks find a subset of WCAG failures. Passing them means "no
  * detected violations" on these states, not conformance.
  */
 test.describe('automated accessibility scan (axe-core)', () => {
-  test('foundation page in English', async ({ page }) => {
+  test('homepage in English', async ({ page }) => {
     await page.goto('/');
-    const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
-    expect(results.violations).toEqual([]);
+    expect(await scan(page)).toEqual([]);
   });
 
-  test('foundation page in Arabic', async ({ page }) => {
+  test('homepage in Arabic', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('combobox', { name: 'Language' }).selectOption('ar');
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-    const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
-    expect(results.violations).toEqual([]);
+    expect(await scan(page)).toEqual([]);
   });
 
-  test('not found page', async ({ page }) => {
+  test('homepage on a 390 px phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    expect(await scan(page)).toEqual([]);
+  });
+
+  test('search results for STK165047 with a destination', async ({ page }) => {
+    await page.goto('/?q=STK165047');
+    await page.getByRole('radio', { name: /Hambantota/ }).check();
+    await expect(page.getByRole('heading', { level: 2, name: 'Search results' })).toBeVisible();
+    expect(await scan(page)).toEqual([]);
+  });
+
+  test('no results', async ({ page }) => {
+    await page.goto('/?q=zzzz');
+    await expect(page.getByText('No vehicles match your search')).toBeVisible();
+    expect(await scan(page)).toEqual([]);
+  });
+
+  test('more filters drawer open', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'More filters' }).click();
+    await expect(page.getByRole('dialog', { name: 'More filters' })).toBeVisible();
+    expect(await scan(page)).toEqual([]);
+  });
+
+  test('compare tray full and comparison table open', async ({ page }) => {
+    await page.goto('/');
+    await compareThree(page);
+    await expect(page.locator('#compare-tray')).toContainText('3 of 3 selected');
+    expect(await scan(page)).toEqual([]);
+    await page.getByRole('button', { name: 'Compare now' }).click();
+    await expect(page.getByRole('dialog', { name: 'Compare vehicles' })).toBeVisible();
+    expect(await scan(page)).toEqual([]);
+  });
+
+  test('interim page and not found page', async ({ page }) => {
+    await page.goto('/info/find-a-car');
+    expect(await scan(page)).toEqual([]);
     await page.goto('/missing');
-    const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
-    expect(results.violations).toEqual([]);
+    expect(await scan(page)).toEqual([]);
   });
 });

@@ -1,0 +1,1 @@
+export { CompareTrayContainer } from './CompareTrayContainer';

@@ -109,6 +109,7 @@ export class LocalInventorySource implements InventorySource {
       const text = [vehicle.make, vehicle.model, vehicle.variant ?? ''].join(' ').toLocaleLowerCase('en');
       if (!words.every((word) => text.includes(word))) return false;
       if (query.make && vehicle.make !== query.make) return false;
+      if (query.model && vehicle.model !== query.model) return false;
       if (query.bodyType && vehicle.bodyType !== query.bodyType) return false;
       if (!inRange(vehicle.year, query.year)) return false;
       if (query.priceUsd) {

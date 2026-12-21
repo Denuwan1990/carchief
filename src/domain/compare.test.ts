@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { COMPARE_LIMIT, compareStatusOf, toggleCompare } from './compare';
+import { COMPARE_LIMIT, compareStatusOf, mergeCompare, toggleCompare } from './compare';
 import type { StockId } from './stockId';
 
 const id = (value: string) => value as StockId;
@@ -35,5 +35,23 @@ describe('compare limit', () => {
     [[a, b, c], d, 'limitReached'],
   ])('reports the status of %s for %s as %s', (selection, target, status) => {
     expect(compareStatusOf(selection, target)).toBe(status);
+  });
+});
+
+describe('mergeCompare (undo after clearing)', () => {
+  it('restores the cleared selection in its order', () => {
+    expect(mergeCompare([], [a, b, c])).toEqual({ selection: [a, b, c], restored: 3 });
+  });
+
+  it('keeps vehicles added after clearing, then restores what still fits', () => {
+    expect(mergeCompare([d], [a, b, c])).toEqual({ selection: [d, a, b], restored: 2 });
+  });
+
+  it('never duplicates a vehicle that was added again', () => {
+    expect(mergeCompare([b], [a, b, c])).toEqual({ selection: [b, a, c], restored: 2 });
+  });
+
+  it('restores nothing when the comparison is already full', () => {
+    expect(mergeCompare([d, a, b], [c])).toEqual({ selection: [d, a, b], restored: 0 });
   });
 });

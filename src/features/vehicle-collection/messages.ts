@@ -65,7 +65,7 @@ export const vehicleMessages = defineMessages<{
   compareLimit: {
     id: 'vehicle.compareLimit',
     defaultMessage:
-      'You can compare up to {limit, plural, one {# vehicle} other {# vehicles}}. Remove one to add another.',
+      'Comparison is full ({limit, number} of {limit, number}). Remove a vehicle to add another.',
   },
   loading: { id: 'vehicle.loading', defaultMessage: 'Loading vehicles' },
 });

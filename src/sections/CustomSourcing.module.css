@@ -1,0 +1,39 @@
+.section {
+  padding-block: var(--cc-ref-space-24);
+}
+
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cc-ref-space-16);
+  align-items: center;
+  padding: var(--cc-ref-space-24);
+  border: var(--cc-ref-border-width-1) solid var(--cc-color-border-decorative);
+  border-radius: var(--cc-radius-panel);
+  background-color: var(--cc-color-surface-subtle);
+}
+
+.icon {
+  display: inline-flex;
+  padding: var(--cc-ref-space-12);
+  border-radius: var(--cc-radius-circle);
+  background-color: var(--cc-color-surface-raised);
+  color: var(--cc-color-text-brand);
+}
+
+.text {
+  flex: 1 1 18rem;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--cc-type-subheading-family);
+  font-size: var(--cc-type-subheading-size);
+  font-weight: var(--cc-type-subheading-weight);
+  line-height: var(--cc-type-subheading-line-height);
+}
+
+.body {
+  margin: var(--cc-ref-space-4) 0 0;
+  color: var(--cc-color-text-secondary);
+}

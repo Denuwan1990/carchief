@@ -1,0 +1,70 @@
+.tabs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-ref-space-16);
+  min-inline-size: 0;
+}
+
+/* Scrolls sideways on narrow screens; focusing a tab scrolls it into view. */
+.list {
+  display: flex;
+  gap: var(--cc-ref-space-4);
+  max-inline-size: 100%;
+  overflow: auto hidden;
+  border-block-end: var(--cc-ref-border-width-1) solid var(--cc-color-border-divider);
+  scrollbar-width: thin;
+}
+
+.tab {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  min-block-size: var(--cc-target-project);
+  padding-block: var(--cc-ref-space-8);
+  padding-inline: var(--cc-ref-space-16);
+  border-block-end: var(--cc-ref-border-width-2) solid transparent;
+  color: var(--cc-color-text-secondary);
+  font-family: var(--cc-type-button-family);
+  font-size: var(--cc-type-button-size);
+  font-weight: var(--cc-type-button-weight);
+  line-height: var(--cc-type-button-line-height);
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+  box-shadow: none;
+  transition: color var(--cc-duration-button) var(--cc-easing-standard);
+}
+
+.tab[data-hovered] {
+  color: var(--cc-color-text-primary);
+}
+
+.tab[data-selected] {
+  border-block-end-color: var(--cc-color-text-brand);
+  color: var(--cc-color-text-primary);
+}
+
+/* The list clips its overflow, so the focus ring is drawn inside the tab. */
+.tab[data-focus-visible] {
+  outline: var(--cc-focus-width) solid var(--cc-color-focus-ring-on-light);
+  outline-offset: calc(-1 * var(--cc-focus-width));
+}
+
+.panel {
+  min-inline-size: 0;
+}
+
+.panel[data-focus-visible] {
+  outline: var(--cc-focus-width) solid var(--cc-color-focus-ring-on-light);
+  outline-offset: var(--cc-focus-offset);
+}
+
+@media (forced-colors: active) {
+  .tab[data-selected] {
+    border-block-end-color: Highlight;
+  }
+
+  .tab[data-focus-visible] {
+    outline-color: Highlight;
+  }
+}

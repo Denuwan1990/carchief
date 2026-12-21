@@ -25,7 +25,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Toggle that adds a vehicle to the comparison (three at most). The visible label stays "Compare" in both states and starts the accessible name (WCAG 2.5.3); the state is `aria-pressed` plus a check icon. When the comparison is full and this vehicle is not in it, the button becomes unavailable: it stays focusable, is exposed with `aria-disabled="true"`, ignores presses, uses the disabled colours and a no-entry icon, and the limit message is its description for assistive technology. The message is not repeated visually on every card (the comparison tray in C6a shows it once). A compared vehicle can always be removed. The limit itself is applied by the compare feature, not by this component. Keyboard: Tab to focus, Enter or Space to toggle.',
+          'Toggle that adds a vehicle to the comparison (three at most). The visible label stays "Compare" in both states and starts the accessible name (WCAG 2.5.3); the state is `aria-pressed` plus a check icon. When the comparison is full and this vehicle is not in it, the button becomes unavailable: it stays focusable, is exposed with `aria-disabled="true"`, ignores presses, uses the disabled colours and a no-entry icon, and the limit message is its description for assistive technology. The message is not repeated visually on every card (the comparison tray shows it once). A compared vehicle can always be removed. The limit itself is applied by the compare feature, not by this component. Keyboard: Tab to focus, Enter or Space to toggle.',
       },
     },
   },
@@ -39,12 +39,12 @@ export const NotCompared: Story = {};
 export const Compared: Story = { args: { isCompared: true } };
 
 export const LimitReached: Story = {
-  args: { limitMessage: 'You can compare up to 3 vehicles. Remove one to add another.' },
+  args: { limitMessage: 'Comparison is full (3 of 3). Remove a vehicle to add another.' },
   play: async ({ canvasElement, args }) => {
     const button = within(canvasElement).getByRole('button', { name: /^Compare/ });
     await expect(button).toHaveAttribute('aria-disabled', 'true');
     await expect(button).toHaveAccessibleDescription(
-      'You can compare up to 3 vehicles. Remove one to add another.',
+      'Comparison is full (3 of 3). Remove a vehicle to add another.',
     );
     await userEvent.click(button);
     await expect(button).toHaveFocus();
@@ -54,7 +54,7 @@ export const LimitReached: Story = {
 
 /** A vehicle already in a full comparison stays available, so it can be removed. */
 export const ComparedAtLimit: Story = {
-  args: { isCompared: true, limitMessage: 'You can compare up to 3 vehicles. Remove one to add another.' },
+  args: { isCompared: true, limitMessage: 'Comparison is full (3 of 3). Remove a vehicle to add another.' },
   play: async ({ canvasElement, args }) => {
     const button = within(canvasElement).getByRole('button', { name: /^Compare/ });
     await expect(button).not.toHaveAttribute('aria-disabled');

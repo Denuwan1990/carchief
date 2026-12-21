@@ -26,7 +26,19 @@
 
 ## Accessibility checks
 
-Story tests run axe on every story (`a11y.test: 'error'`), so a violation fails the run. End-to-end tests scan the foundation page in English and Arabic, and the not-found page, against WCAG 2.0, 2.1 and 2.2 A and AA rules. Automated rules catch only part of WCAG. Passing them means no detected violations on those states, not conformance. Manual keyboard and screen-reader checks are still needed for each feature.
+Story tests run axe on every story (`a11y.test: 'error'`), so a violation fails the run. End-to-end tests scan the homepage in English and Arabic, the phone layout, search results, no results, the More filters drawer, a full comparison tray with its dialog, an interim page and the not-found page, against WCAG 2.0, 2.1 and 2.2 A and AA rules. Automated rules catch only part of WCAG. Passing them means no detected violations on those states, not conformance. Manual keyboard and screen-reader checks are still needed for each feature.
+
+## End-to-end specs
+
+| Spec                         | What it covers                                                                                                                                                                                                                                           |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `foundation.spec.ts`         | Titles, skip link, not found, interim page, Arabic shell and left-to-right stock IDs, reflow at 320 and 390                                                                                                                                              |
+| `home.spec.ts`               | Section order, pausing the hero and announcements, reduced motion, destination choice, empty comparison from the header, internal links only, session persistence after reload, Clear all with keyboard Undo, phone Show more, toasts never hiding focus |
+| `search-url.spec.ts`         | Search for a stock ID, reload, Back and Forward; one-step exact stock ID suggestion; a corrected invalid link; no results and removing the last filter                                                                                                   |
+| `accessibility.spec.ts`      | Axe scans of the states listed above                                                                                                                                                                                                                     |
+| `search-layout.spec.ts`      | Every chosen search value and the keyword example fit their field at 768, 1024, 1280 and 1440 in English, French and Arabic                                                                                                                              |
+| `header-layout.spec.ts`      | No horizontal scrolling and no squeezed header controls at 320, 390, 768, 1024 and 1280 in English, French and Arabic; tablet Saved and Help labels                                                                                                      |
+| `compare-tray-focus.spec.ts` | The tray never hides keyboard focus: 1 to 3 vehicles, five viewports, English and Arabic, forward and reverse Tab (Chromium)                                                                                                                             |
 
 ## Coverage
 

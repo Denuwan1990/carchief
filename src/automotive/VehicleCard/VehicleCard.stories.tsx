@@ -137,11 +137,11 @@ export const Compared: Story = {
 };
 
 export const CompareLimitReached: Story = {
-  args: { compareLimitMessage: 'You can compare up to 3 vehicles. Remove one to add another.' },
+  args: { compareLimitMessage: 'Comparison is full (3 of 3). Remove a vehicle to add another.' },
   play: async ({ canvasElement }) => {
     const compare = within(canvasElement).getByRole('button', { name: /^Compare/ });
     await expect(compare).toHaveAccessibleDescription(
-      'You can compare up to 3 vehicles. Remove one to add another.',
+      'Comparison is full (3 of 3). Remove a vehicle to add another.',
     );
   },
 };

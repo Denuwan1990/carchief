@@ -32,3 +32,30 @@ export function compareStatusOf(
   if (selection.includes(stockId)) return 'selected';
   return selection.length >= limit ? 'limitReached' : 'available';
 }
+
+export interface CompareMergeResult {
+  readonly selection: readonly StockId[];
+  /** How many vehicles from the earlier selection came back. */
+  readonly restored: number;
+}
+
+/**
+ * Brings back an earlier selection (undo after "Clear all") without undoing
+ * anything the buyer did since: vehicles already selected stay first, then
+ * the earlier ones in their order, without duplicates and within the limit.
+ */
+export function mergeCompare(
+  current: readonly StockId[],
+  previous: readonly StockId[],
+  limit: number = COMPARE_LIMIT,
+): CompareMergeResult {
+  const selection = [...current];
+  let restored = 0;
+  for (const stockId of previous) {
+    if (selection.length >= limit) break;
+    if (selection.includes(stockId)) continue;
+    selection.push(stockId);
+    restored += 1;
+  }
+  return { selection, restored };
+}

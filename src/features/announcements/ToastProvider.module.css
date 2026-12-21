@@ -1,0 +1,4 @@
+/* Keeps toasts above surfaces registered at the bottom edge (compare tray), see StickyInsetProvider. */
+.region.region {
+  inset-block-end: calc(var(--cc-sticky-inset-block-end, 0px) + var(--cc-ref-space-16));
+}

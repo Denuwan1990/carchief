@@ -1,0 +1,48 @@
+.bar {
+  background-color: var(--cc-color-surface-inverse-deep);
+  color: var(--cc-color-text-inverse);
+}
+
+.inner {
+  display: flex;
+  gap: var(--cc-ref-space-8);
+  align-items: center;
+  min-block-size: 2.75rem;
+}
+
+.messages {
+  flex: 1;
+  min-inline-size: 0;
+  padding-block: var(--cc-ref-space-4);
+}
+
+.stack {
+  display: grid;
+}
+
+.message {
+  grid-area: 1 / 1;
+  margin: 0;
+  font-family: var(--cc-type-specification-family);
+  font-size: var(--cc-type-specification-size);
+  line-height: var(--cc-type-specification-line-height);
+  visibility: hidden;
+}
+
+.message[data-current] {
+  visibility: visible;
+}
+
+.long {
+  display: none;
+}
+
+@media (width >= 48em) {
+  .short {
+    display: none;
+  }
+
+  .long {
+    display: inline;
+  }
+}

@@ -12,7 +12,9 @@ React 19 with Vite 8 and strict TypeScript 6. Routing uses React Router 8 (`Brow
 LocaleProvider          interface language, document lang and dir, React Intl, React Aria I18nProvider
   ErrorBoundary         translated fallback with a reload action
     BrowserRouter
-      AppRoutes         layout route: skip link, header, main; index page and not-found page
+      AppProviders      shared state (see State ownership), React Aria router bridge
+        AppRoutes       layout route: skip link, announcement bar, header, main, footer, compare tray
+                        index: HomePage; info/:slug: interim page; anything else: not found
 ```
 
 `LocaleProvider` is the single owner of the interface language. It passes the same locale to React Intl and to React Aria, and it sets `lang` and `dir` on the `html` element.
@@ -35,7 +37,7 @@ Each folder under `src/` is a layer. A layer may import only the layers listed f
 | `app`        | everything above                                 | Providers, router, shell                              |
 | `test`       | for tests only                                   | Shared test helpers                                   |
 
-`sections` and `pages` are reserved for the homepage phase. The rules already apply to them.
+`sections` cannot import `domain` directly; the few domain helpers a section needs (for example the vehicle title) are re-exported by a feature.
 
 Further rules:
 
@@ -56,11 +58,16 @@ The path alias `@/*` points to `src/*` and is configured in `tsconfig.app.json`,
 
 There is no global store. Each piece of shared state has one owner, a narrow React context:
 
-| State              | Owner                                    | Keyed by      |
-| ------------------ | ---------------------------------------- | ------------- |
-| Interface language | `LocaleProvider` (`features/locale`)     | language code |
-| Currency           | `CurrencyProvider` (`features/locale`)   | currency code |
-| Saved vehicles     | `WishlistProvider` (`features/wishlist`) | stock ID      |
-| Comparison (max 3) | `CompareProvider` (`features/compare`)   | stock ID      |
+| State                          | Owner                                                                        | Keyed by      |
+| ------------------------------ | ---------------------------------------------------------------------------- | ------------- |
+| Interface language             | `LocaleProvider` (`features/locale`)                                         | language code |
+| Currency                       | `CurrencyProvider` (`features/locale`)                                       | currency code |
+| Saved vehicles                 | `WishlistProvider` (`features/wishlist`)                                     | stock ID      |
+| Comparison (max 3)             | `CompareProvider` (`features/compare`)                                       | stock ID      |
+| Inventory source and catalogue | `InventoryProvider` (`features/inventory`)                                   | stock ID      |
+| Destination country and port   | `DestinationProvider` (`features/destination`)                               | port code     |
+| Applied search                 | the URL query, read through `useAppliedSearch` (`features/inventory-search`) | query keys    |
+| Notifications                  | `ToastProvider` (`features/announcements`)                                   | toast id      |
+| Sticky surfaces and overlays   | `StickyInsetProvider` (`ui`)                                                 | registration  |
 
-Components in `ui` and `automotive` are presentational: they receive state and callbacks as props. `features/vehicle-collection` connects them to these owners. Only `LocaleProvider` is mounted in the application shell so far; the currency, wishlist and compare providers are used in Storybook and tests, and join the shell when the homepage is built. See [components.md](components.md) and [data-and-services.md](data-and-services.md).
+Components in `ui` and `automotive` are presentational: they receive state and callbacks as props. `features/vehicle-collection` connects them to these owners. `LocaleProvider` wraps the error boundary; every other provider is mounted once by `AppProviders` inside the router. Saved vehicles and the comparison are kept as stock IDs in the tab's session storage (`createStockIdStore` in `services`, validated by `restoreStockIds` in `domain`); `App` passes the storage to `AppProviders`, while tests and stories pass none and so store nothing. The destination lives for the visit only. See [components.md](components.md) and [data-and-services.md](data-and-services.md).

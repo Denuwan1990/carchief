@@ -1,0 +1,39 @@
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+  gap: var(--cc-ref-space-12);
+  margin: 0;
+  padding: var(--cc-ref-space-16) 0 0;
+  list-style: none;
+}
+
+.tile {
+  display: grid;
+  gap: var(--cc-ref-space-4);
+  min-block-size: 4.5rem;
+  padding: var(--cc-ref-space-12) var(--cc-ref-space-16);
+  border: var(--cc-ref-border-width-1) solid var(--cc-color-border-input);
+  border-radius: var(--cc-radius-card);
+  color: var(--cc-color-text-primary);
+  text-decoration: none;
+}
+
+.tile:hover {
+  border-color: var(--cc-color-border-strong);
+}
+
+.label {
+  font-family: var(--cc-type-body-strong-family);
+  font-size: var(--cc-type-body-strong-size);
+  font-weight: var(--cc-type-body-strong-weight);
+  line-height: var(--cc-type-body-strong-line-height);
+  text-decoration: underline;
+  text-decoration-thickness: from-font;
+}
+
+.count {
+  color: var(--cc-color-text-secondary);
+  font-family: var(--cc-type-specification-family);
+  font-size: var(--cc-type-specification-size);
+  line-height: var(--cc-type-specification-line-height);
+}

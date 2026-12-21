@@ -1,0 +1,101 @@
+.hero {
+  background-color: var(--cc-color-surface-inverse);
+  color: var(--cc-color-text-inverse);
+}
+
+.inner {
+  padding-block: var(--cc-ref-space-32) var(--cc-ref-space-16);
+}
+
+.stage {
+  display: grid;
+}
+
+.slide {
+  display: grid;
+  grid-area: 1 / 1;
+  gap: var(--cc-ref-space-16);
+  align-items: center;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity var(--cc-duration-hero-crossfade) var(--cc-easing-standard),
+    visibility 0s linear var(--cc-duration-hero-crossfade);
+}
+
+.slide[data-current] {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity var(--cc-duration-hero-crossfade) var(--cc-easing-standard);
+}
+
+.copy {
+  display: grid;
+  gap: var(--cc-ref-space-12);
+  max-inline-size: var(--cc-hero-panel-max-width-desktop);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--cc-type-hero-family);
+  font-size: var(--cc-type-hero-size);
+  font-weight: var(--cc-type-hero-weight);
+  line-height: var(--cc-type-hero-line-height);
+  letter-spacing: var(--cc-type-hero-tracking);
+}
+
+.support {
+  margin: 0;
+  color: var(--cc-color-text-inverse-secondary);
+  font-family: var(--cc-type-body-family);
+  font-size: var(--cc-type-body-size);
+  line-height: var(--cc-type-body-line-height);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cc-ref-space-12);
+  margin-block-start: var(--cc-ref-space-8);
+}
+
+.extra {
+  justify-self: start;
+  color: var(--cc-color-text-link-inverse);
+}
+
+.art {
+  display: none;
+  color: var(--cc-color-text-inverse-secondary);
+}
+
+.art svg {
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.controls {
+  margin-block-start: var(--cc-ref-space-16);
+}
+
+@media (width >= 64em) {
+  .slide {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  .art {
+    display: block;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide,
+  .slide[data-current] {
+    transition: none;
+  }
+}
+
+:global(html[data-cc-motion='reduce']) .slide,
+:global(html[data-cc-motion='reduce']) .slide[data-current] {
+  transition: none;
+}

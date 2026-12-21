@@ -34,7 +34,7 @@ Development tools are listed in `package.json`.
 | Interface icons                  | `lucide-react` package                                                | ISC           | Rendered through the `Icon` primitive                                                                       |
 | Documentation illustration       | Drawn for this project (inline SVG in `src/automotive/sampleData.ts`) | Project's own | Used only in Storybook to show the card's image state. It is labelled as an illustration, not a photograph. |
 
-No vehicle photography is included. The demo data has no images, so every vehicle card shows the "photo unavailable" state. A photo may be added only with a row here and an entry in `src/data/imageLicences.ts`; the fixture tests fail if a vehicle image has no registered licence.
+No vehicle photography is included. The homepage hero uses original line illustrations drawn for this project (`src/sections/Hero/HeroIllustration.tsx`), not photographs. The shipping section has no map yet; it waits for a licensed illustration. The demo data has no images, so every vehicle card shows the "photo unavailable" state. A photo may be added only with a row here and an entry in `src/data/imageLicences.ts`; the fixture tests fail if a vehicle image has no registered licence.
 
 ### lucide-react
 

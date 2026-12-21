@@ -1,0 +1,8 @@
+/* The panel overlaps the hero band, so the two read as one unit. */
+.joined {
+  background: linear-gradient(
+    to bottom,
+    var(--cc-color-surface-inverse) var(--cc-ref-space-32),
+    var(--cc-color-surface-page) var(--cc-ref-space-32)
+  );
+}

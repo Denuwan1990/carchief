@@ -1,0 +1,124 @@
+import { useEffect, useRef, useState } from 'react';
+import { useIntl } from 'react-intl';
+
+import { CompareTray, type CompareTrayItem } from '@/automotive';
+import { COMPARE_LIMIT, vehicleTitle, type StockId } from '@/domain';
+import { useStickyInset } from '@/ui';
+
+import { useToast } from '../announcements';
+import { useCompare } from '../compare';
+import { useVehicleLookup } from '../inventory';
+import { outcomeMessages } from '../vehicle-collection';
+import { CompareDialog } from './CompareDialog';
+import { compareTrayMessages as m } from './messages';
+
+/** The main landmark, focused when the tray disappears from under the keyboard. */
+const MAIN_ID = 'main-content';
+
+function focusMain() {
+  document.getElementById(MAIN_ID)?.focus({ preventScroll: true });
+}
+
+/**
+ * Compare tray wired to the shared selection. It registers its height with
+ * the sticky-surface registry so focus and toasts stay clear of it, and owns
+ * the comparison dialog.
+ */
+export function CompareTrayContainer({ id }: { readonly id?: string | undefined }) {
+  const intl = useIntl();
+  const { notify } = useToast();
+  /** Set by Undo: the restored tray takes focus once it is back on screen. */
+  const focusTrayOnReturn = useRef(false);
+  const compare = useCompare();
+  const vehicles = useVehicleLookup(compare.selection);
+  const trayRef = useRef<HTMLElement>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const isVisible = compare.selection.length > 0;
+  useStickyInset(trayRef, 'block-end', isVisible);
+
+  useEffect(() => {
+    if (isVisible && focusTrayOnReturn.current) {
+      focusTrayOnReturn.current = false;
+      trayRef.current?.focus({ preventScroll: true });
+    }
+  }, [isVisible]);
+
+  const items: CompareTrayItem[] = vehicles.map((vehicle) => ({
+    stockId: vehicle.stockId,
+    title: vehicleTitle(vehicle),
+  }));
+  const isFull = compare.selection.length >= COMPARE_LIMIT;
+
+  const undoClear = (previous: readonly StockId[]) => {
+    const restored = compare.restore(previous);
+    if (restored === 0) {
+      notify({
+        tone: 'info',
+        message: intl.formatMessage(outcomeMessages.compareFull, { limit: COMPARE_LIMIT }),
+      });
+      return;
+    }
+    focusTrayOnReturn.current = true;
+    notify({ tone: 'success', message: intl.formatMessage(m.restored, { count: restored }) });
+  };
+
+  const clearAll = () => {
+    const previous = compare.selection;
+    compare.clear();
+    // The tray that held focus is gone: focus moves to Undo, the next useful control.
+    notify({
+      tone: 'info',
+      message: intl.formatMessage(m.cleared),
+      action: {
+        label: intl.formatMessage(m.undo),
+        accessibleName: intl.formatMessage(m.undoName),
+        onPress: () => {
+          undoClear(previous);
+        },
+        dismissOnPress: true,
+        autoFocus: true,
+      },
+    });
+  };
+
+  const remove = (stockId: StockId) => {
+    const isLast = compare.selection.length === 1;
+    compare.toggle(stockId);
+    if (isLast) focusMain();
+  };
+
+  return (
+    <>
+      {isVisible && (
+        <CompareTray
+          ref={trayRef}
+          id={id}
+          items={items}
+          text={{
+            label: intl.formatMessage(m.label),
+            title: intl.formatMessage(m.title),
+            count: intl.formatMessage(m.count, { count: compare.selection.length, limit: COMPARE_LIMIT }),
+            limit: isFull ? intl.formatMessage(m.limit, { limit: COMPARE_LIMIT }) : undefined,
+            remove: (item) => intl.formatMessage(m.remove, { title: item.title, stockId: item.stockId }),
+            clear: intl.formatMessage(m.clear),
+            compareNow: intl.formatMessage(m.compareNow),
+            showList: intl.formatMessage(m.showList),
+          }}
+          onRemove={remove}
+          onClear={clearAll}
+          onCompare={() => {
+            setIsDialogOpen(true);
+          }}
+        />
+      )}
+      <CompareDialog
+        isOpen={isDialogOpen}
+        onOpenChange={setIsDialogOpen}
+        vehicles={vehicles}
+        onRemove={(stockId) => {
+          compare.toggle(stockId);
+        }}
+      />
+    </>
+  );
+}

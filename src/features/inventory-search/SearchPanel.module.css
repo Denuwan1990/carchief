@@ -1,0 +1,173 @@
+.panel {
+  display: grid;
+  gap: var(--cc-ref-space-12);
+  padding: var(--cc-ref-space-16);
+  border: var(--cc-ref-border-width-1) solid var(--cc-color-border-decorative);
+  border-radius: var(--cc-radius-panel);
+  background-color: var(--cc-color-surface-raised);
+  box-shadow: var(--cc-elevation-3);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--cc-ref-space-12);
+  align-items: end;
+}
+
+.keyword,
+.make,
+.model,
+.range,
+.submit {
+  grid-column: span 2;
+}
+
+.range {
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  margin-block-end: var(--cc-ref-space-4);
+  padding: 0;
+  font-family: var(--cc-type-label-family);
+  font-size: var(--cc-type-label-size);
+  font-weight: var(--cc-type-label-weight);
+  line-height: var(--cc-type-label-line-height);
+  letter-spacing: var(--cc-type-label-tracking);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--cc-ref-space-8);
+}
+
+.secondary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cc-ref-space-8) var(--cc-ref-space-24);
+  align-items: center;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cc-ref-space-4) var(--cc-ref-space-16);
+}
+
+.guidance {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cc-ref-space-4) var(--cc-ref-space-16);
+  align-items: center;
+  inline-size: 100%;
+  padding-block: var(--cc-ref-space-8);
+  padding-inline: var(--cc-ref-space-12);
+  border-radius: var(--cc-radius-input);
+  background-color: var(--cc-color-surface-subtle);
+}
+
+.guidanceTitle {
+  inline-size: 100%;
+  color: var(--cc-color-text-secondary);
+  font-family: var(--cc-type-label-family);
+  font-size: var(--cc-type-label-size);
+  font-weight: var(--cc-type-label-weight);
+  line-height: var(--cc-type-label-line-height);
+}
+
+.guidanceLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--cc-ref-space-16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guidanceLinks a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--cc-input-height-mobile);
+  color: var(--cc-color-text-link);
+  font-family: var(--cc-type-label-family);
+  font-size: var(--cc-type-label-size);
+  font-weight: var(--cc-type-label-weight);
+  text-underline-offset: 0.2em;
+}
+
+.drawerBody {
+  display: grid;
+  gap: var(--cc-ref-space-16);
+}
+
+.drawerNote {
+  color: var(--cc-color-text-secondary);
+  font-size: var(--cc-type-specification-size);
+  line-height: var(--cc-type-specification-line-height);
+}
+
+.drawerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cc-ref-space-12);
+  justify-content: flex-end;
+}
+
+@media (width >= 48em) {
+  .panel {
+    padding: var(--cc-ref-space-20);
+  }
+
+  /*
+   * Two rows of fields at every width from here, then Search: chosen values
+   * such as "USD 100K" and the keyword example stay readable in every language.
+   * Below 64em the keyword has its own row; Make and Model share the next one.
+   */
+  .fields {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  .keyword,
+  .submit {
+    grid-column: span 12;
+  }
+
+  .make,
+  .model,
+  .range {
+    grid-column: span 6;
+  }
+
+  .guidanceTitle {
+    inline-size: auto;
+  }
+
+  .guidanceLinks a {
+    min-block-size: var(--cc-input-height-desktop);
+  }
+}
+
+@media (width >= 64em) {
+  .keyword {
+    grid-column: span 5;
+  }
+
+  .make {
+    grid-column: span 3;
+  }
+
+  .model {
+    grid-column: span 4;
+  }
+}
+
+@media (width >= 80em) {
+  .guidance {
+    inline-size: auto;
+    margin-inline-start: auto;
+  }
+}

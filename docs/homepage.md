@@ -1,0 +1,69 @@
+# Homepage
+
+The homepage serves two journeys: a buyer who already knows a stock ID (search it, choose a destination port, compare) and a first-time buyer who needs guidance (how it works, custom sourcing). The data is synthetic and nothing is sent to a real service.
+
+## Composition
+
+`src/pages/HomePage` composes sections from `src/sections` in this order:
+
+1. Hero with the joined search panel (`HeroSearch`). The hero rotates three stories; the search panel never rotates.
+2. Latest arrivals (`CollectionSection kind="latestArrivals"`)
+3. Custom sourcing prompt (`CustomSourcing`)
+4. Explore vehicles: tabs by make, body type and price; every tile is a search link with its count (`ExploreVehicles`)
+5. Premium Collection, on a dark surface
+6. Recommended vehicles
+7. How it works: five steps (`HowItWorks`)
+8. From Japan to your port: port choice bound to the shared destination (`ShippingSection`)
+9. Why choose CarChief (`WhyChoose`)
+10. About links (`AboutLinks`)
+
+The layout route (`src/app/AppLayout.tsx`) adds the skip link, announcement bar, header, footer and the comparison tray around every page. When search results are applied, `SearchResultsSection` appears directly under the search panel.
+
+Every collection renders `VehicleCard` through `VehicleCollectionGrid`, so loading, empty, error and retry states are the same everywhere.
+
+## Header
+
+From 80em the header has two rows: a utility row (destination, language and currency, help, sign in, register) and a main row (wordmark, Inventory, Explore and Support menus, Compare, Search, Saved). Below 80em the menus move into a drawer and the destination gets its own full-width bar. From 48em Saved and Help show short labels beside their icons; below 48em Help lives in the drawer. Menus are disclosure panels of ordinary links.
+
+## Search and the URL
+
+The applied search lives in the URL query, so it survives reload, Back and Forward, and can be shared.
+
+| Key                     | Meaning                      |
+| ----------------------- | ---------------------------- |
+| `q`                     | Stock ID, make or model text |
+| `make`, `model`, `body` | Exact filters                |
+| `yearFrom`, `yearTo`    | Year range                   |
+| `priceMin`, `priceMax`  | Price range in USD           |
+| `sort`                  | Sort order                   |
+| `browse=all`            | All stock with no filters    |
+
+- `searchCodec.ts` parses and serialises the query. Unknown keys, duplicates, out-of-range or inverted ranges are dropped, and the page shows a notice that says how many values were removed.
+- Submitting a search pushes a history entry. A link that is not in canonical form is replaced, so Back never returns to the invalid version.
+- The search panel uses two rows of fields at every width, then Search, so chosen values such as "USD 100K" and the keyword example stay readable in every language. Below 64em the keyword has a row of its own. `search-layout.spec.ts` checks it at 768, 1024, 1280 and 1440 in English, French and Arabic.
+- The search panel keeps a draft. Fields change only the draft; Search applies it. Search checks the year and price ranges first: an inverted range shows an error on the field, focus moves to the first invalid field, and the applied search stays unchanged.
+- `useGuardedRequest` aborts the previous request and ignores any response that is not the latest, so an older request that finishes last cannot overwrite newer results. A test covers that order.
+- Nothing personal goes in the URL. The destination is not part of the query.
+
+## Shared state
+
+- **Destination**: one country and port for the visit, chosen in the header or the shipping section. Cards show a shipping line for the chosen port.
+- **Saved vehicles** and **comparison**: keyed by stock ID. The comparison holds three vehicles at most; when it is full, the tray shows the limit once and Compare on other cards becomes unavailable but stays focusable.
+- Saved and compared vehicles are kept in this browser tab's session storage, as stock IDs only, so a reload in the same tab restores them. Closing the tab clears them. On load, only stock IDs that exist in the inventory are restored, the comparison is cut to three, and corrupted, unknown or blocked storage starts empty without an error. The destination is not stored.
+- Nothing personal is stored and nothing is sent to a server. The privacy and cookies pages say so.
+- **Production recommendation**: once visitors can sign in, keep saved and compared vehicles on the server against the account, so they follow the visitor across devices. Session storage stays the signed-out fallback; local storage is not used.
+- **Clear all** in the comparison tray shows a toast with **Undo**. Focus moves to Undo because the tray that held it disappears. Undo restores the cleared vehicles after any compared since, without duplicates and within three, and focus returns to the tray. The toast stays until it is used or dismissed.
+
+## Search shortcuts and collections
+
+- Choosing an exact stock ID suggestion runs the search at once, with one history entry; make, model and keyword suggestions still wait for Search.
+- **Clear search** on the results ends the search on the same page and puts focus in the empty search field.
+- On phones each homepage collection shows four vehicles first, then **Show N more vehicles**. It reveals the rest in place (no carousel) and moves focus to the first new card. Selections are unaffected. Tablets and desktops show the whole collection; search results are never shortened.
+
+## Interim pages
+
+Journeys that a later version builds open `/info/:slug`, a page with the journey's title, a "Not available in this demonstration" notice, and links back home and to all stock. Unknown slugs show the not-found page. The full list is in `src/sections/infoPages.ts`.
+
+## Images
+
+There are no vehicle photographs. Cards show the "Photo not available" state, and the hero uses original line illustrations.

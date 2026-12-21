@@ -1,0 +1,83 @@
+.accordion {
+  --accordion-text: var(--cc-color-text-primary);
+  --accordion-divider: var(--cc-color-border-divider);
+  --accordion-focus: var(--cc-color-focus-ring-on-light);
+
+  color: var(--accordion-text);
+}
+
+.accordion[data-tone='dark'] {
+  --accordion-text: var(--cc-color-text-inverse);
+  --accordion-divider: var(--cc-color-border-inverse-subtle);
+  --accordion-focus: var(--cc-color-focus-ring-on-dark);
+}
+
+.item {
+  border-block-end: var(--cc-ref-border-width-1) solid var(--accordion-divider);
+}
+
+.accordion[data-static] .item {
+  border-block-end: 0;
+}
+
+.heading {
+  /* Disclosure titles sit under a section or group heading, so they use body strong, not a heading size. */
+  font-family: var(--cc-type-body-strong-family);
+  font-size: var(--cc-type-body-strong-size);
+  font-weight: var(--cc-type-body-strong-weight);
+  line-height: var(--cc-type-body-strong-line-height);
+}
+
+.button {
+  display: flex;
+  gap: var(--cc-ref-space-12);
+  align-items: center;
+  justify-content: space-between;
+  inline-size: 100%;
+  min-block-size: var(--cc-target-project);
+  padding-block: var(--cc-ref-space-12);
+  padding-inline: 0;
+  border: 0;
+  background-color: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.title {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.button:hover .title {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.button:focus-visible {
+  outline-color: var(--accordion-focus);
+}
+
+.chevron {
+  transition: transform var(--cc-duration-accordion) var(--cc-easing-standard);
+}
+
+.button[aria-expanded='true'] .chevron {
+  transform: rotate(180deg);
+}
+
+.staticTitle {
+  display: block;
+  padding-block: var(--cc-ref-space-8);
+}
+
+.content {
+  padding-block-end: var(--cc-ref-space-16);
+}
+
+@media (forced-colors: active) {
+  .item {
+    border-block-end-color: CanvasText;
+  }
+}

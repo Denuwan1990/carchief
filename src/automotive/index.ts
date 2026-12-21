@@ -1,5 +1,7 @@
 export { CompareButton } from './CompareButton';
 export type { CompareButtonProps } from './CompareButton';
+export { CompareTray } from './CompareTray';
+export type { CompareTrayItem, CompareTrayProps, CompareTrayText } from './CompareTray';
 export { DemoLabel } from './DemoLabel';
 export type { DemoLabelProps } from './DemoLabel';
 export { VehicleCard, VehicleCardSkeleton } from './VehicleCard';

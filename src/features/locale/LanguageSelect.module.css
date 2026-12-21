@@ -17,6 +17,9 @@
   border: var(--cc-ref-border-width-1) solid var(--cc-color-border-input);
   border-radius: var(--cc-radius-input);
   background-color: var(--cc-color-surface-raised);
+
+  /* A native select inherits colour from a dark surface (footer); the field stays light, so set its text. */
+  color: var(--cc-color-text-primary);
 }
 
 .notice {

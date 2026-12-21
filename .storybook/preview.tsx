@@ -108,6 +108,10 @@ const preview: Preview = {
   parameters: {
     layout: 'padded',
     a11y: { test: 'error' },
+    // The whole page first, then the layers from foundations up to automotive components.
+    options: {
+      storySort: { order: ['Pages', 'Foundations', 'Primitives', 'Composites', 'Patterns', 'Automotive'] },
+    },
     viewport: {
       options: {
         reflow320: viewport('Reflow 320', 320, 640, 'mobile'),

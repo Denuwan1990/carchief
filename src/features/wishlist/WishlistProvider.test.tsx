@@ -52,3 +52,36 @@ describe('useWishlist', () => {
     expect(() => renderHook(() => useWishlist())).toThrow('useWishlist must be used inside WishlistProvider');
   });
 });
+
+describe('useWishlist with a store (session persistence)', () => {
+  it('starts from the stored list and writes each change in saved order', () => {
+    const b = 'CCD-104502' as StockId;
+    const saved: (readonly StockId[])[] = [];
+    const store = { load: () => [a], save: (next: readonly StockId[]) => saved.push(next) };
+    const { result } = renderHook(() => useWishlist(), {
+      wrapper: ({ children }: { readonly children: ReactNode }) => (
+        <WishlistProvider store={store}>{children}</WishlistProvider>
+      ),
+    });
+    expect(result.current.isSaved(a)).toBe(true);
+    act(() => {
+      result.current.toggle(b);
+    });
+    act(() => {
+      result.current.toggle(a);
+    });
+    expect(saved).toEqual([[a, b], [b]]);
+  });
+
+  it('prefers the explicit initial list over the store', () => {
+    const store = { load: () => [a], save: () => undefined };
+    const { result } = renderHook(() => useWishlist(), {
+      wrapper: ({ children }: { readonly children: ReactNode }) => (
+        <WishlistProvider initialSaved={[]} store={store}>
+          {children}
+        </WishlistProvider>
+      ),
+    });
+    expect(result.current.savedIds.size).toBe(0);
+  });
+});

@@ -1,0 +1,65 @@
+.scroller {
+  overflow-inline: auto;
+  border-radius: var(--cc-radius-input);
+}
+
+.scroller:focus-visible {
+  outline: var(--cc-focus-width) solid var(--cc-color-focus-ring-on-light);
+  outline-offset: var(--cc-focus-offset);
+}
+
+.table {
+  inline-size: 100%;
+  min-inline-size: 35rem;
+  border-collapse: collapse;
+  font-family: var(--cc-type-specification-family);
+  font-size: var(--cc-type-specification-size);
+  line-height: var(--cc-type-specification-line-height);
+  text-align: start;
+}
+
+.caption {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.corner {
+  inline-size: 9rem;
+}
+
+.columnHeader {
+  display: table-cell;
+  padding: var(--cc-ref-space-8);
+  vertical-align: top;
+  text-align: start;
+}
+
+.vehicleTitle {
+  display: block;
+  margin-block-end: var(--cc-ref-space-4);
+  font-family: var(--cc-type-button-family);
+  font-size: var(--cc-type-button-size);
+  font-weight: var(--cc-type-button-weight);
+  line-height: var(--cc-type-button-line-height);
+}
+
+.rowHeader,
+.cell {
+  padding: var(--cc-ref-space-8);
+  border-block-start: var(--cc-ref-border-width-1) solid var(--cc-color-border-divider);
+  vertical-align: top;
+  text-align: start;
+}
+
+.rowHeader {
+  color: var(--cc-color-text-secondary);
+  font-weight: var(--cc-type-label-weight);
+}
+
+.cell {
+  font-variant-numeric: tabular-nums;
+}

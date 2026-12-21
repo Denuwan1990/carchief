@@ -113,7 +113,7 @@ export const Unavailable: Story = {
       <Button variant="outline" isUnavailable describedBy="unavailable-reason">
         Compare
       </Button>
-      <p id="unavailable-reason">You can compare up to 3 vehicles. Remove one to add another.</p>
+      <p id="unavailable-reason">Comparison is full (3 of 3). Remove a vehicle to add another.</p>
     </div>
   ),
   play: async ({ canvasElement }) => {
@@ -122,7 +122,7 @@ export const Unavailable: Story = {
     await expect(button).toHaveFocus();
     await expect(button).toHaveAttribute('aria-disabled', 'true');
     await expect(button).toHaveAccessibleDescription(
-      'You can compare up to 3 vehicles. Remove one to add another.',
+      'Comparison is full (3 of 3). Remove a vehicle to add another.',
     );
   },
 };

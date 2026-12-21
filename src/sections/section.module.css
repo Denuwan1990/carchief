@@ -1,0 +1,25 @@
+/* Shared vertical rhythm for homepage sections. */
+.section {
+  padding-block: var(--cc-ref-space-48);
+}
+
+.subtle {
+  background-color: var(--cc-color-surface-subtle);
+}
+
+.dark {
+  background-color: var(--cc-color-surface-inverse);
+  color: var(--cc-color-text-inverse);
+}
+
+@media (width >= 64em) {
+  .section {
+    padding-block: var(--cc-ref-space-64);
+  }
+}
+
+/* A collection grid and its phone "Show more" button. */
+.collection {
+  display: grid;
+  gap: var(--cc-ref-space-24);
+}

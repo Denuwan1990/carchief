@@ -1,0 +1,19 @@
+.page {
+  display: grid;
+  gap: var(--cc-ref-space-24);
+  padding-block: var(--cc-ref-space-48);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--cc-type-hero-compact-family);
+  font-size: var(--cc-type-section-size);
+  font-weight: var(--cc-type-hero-compact-weight);
+  line-height: var(--cc-type-section-line-height);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cc-ref-space-12);
+}

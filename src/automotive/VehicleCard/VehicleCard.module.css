@@ -94,6 +94,10 @@
   font-size: var(--cc-type-label-size);
 }
 
+.card[data-layout='premium'] .estimate {
+  color: var(--cc-color-text-inverse-secondary);
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -109,6 +113,9 @@
 
 .actions > * {
   flex: 1 1 8rem;
+
+  /* Keep each label on one line; a narrow card wraps the second action to its own row instead. */
+  white-space: nowrap;
 }
 
 @media (forced-colors: active) {

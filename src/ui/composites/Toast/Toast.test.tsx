@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { StickyInsetProvider } from '../StickyInset';
 import { ToastRegion, type ToastItem } from './Toast';
 
 const saved: ToastItem = {
@@ -175,5 +176,76 @@ describe('ToastRegion timers', () => {
     });
     advance(5000);
     expect(onDismiss).toHaveBeenCalledWith('t2');
+  });
+});
+
+describe('ToastRegion actions that replace a removed control', () => {
+  const cleared: ToastItem = {
+    id: 't9',
+    tone: 'info',
+    message: 'Comparison cleared',
+    action: {
+      label: 'Undo',
+      accessibleName: 'Undo, restore the comparison',
+      onPress: vi.fn(),
+      dismissOnPress: true,
+      autoFocus: true,
+    },
+  };
+
+  it('names the action with its visible word first', () => {
+    renderRegion([cleared]);
+    expect(screen.getByRole('button', { name: 'Undo, restore the comparison' })).toBeInTheDocument();
+  });
+
+  it('moves focus to an auto-focus action when the toast appears', () => {
+    renderRegion([cleared]);
+    expect(screen.getByRole('button', { name: 'Undo, restore the comparison' })).toHaveFocus();
+  });
+
+  it('runs the action, then dismisses the toast when asked to', () => {
+    const onPress = vi.fn();
+    const { onDismiss } = renderRegion([{ ...cleared, action: { ...cleared.action!, onPress } }]);
+    fireEvent.click(screen.getByRole('button', { name: 'Undo, restore the comparison' }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(onDismiss).toHaveBeenCalledWith('t9');
+  });
+});
+
+describe('ToastRegion and keyboard focus', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps focus clear of the toasts without taking room in the layout', () => {
+    vi.stubGlobal('innerHeight', 800);
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const height = this.tagName === 'OL' ? 180 : 0;
+      return {
+        x: 0,
+        y: 500,
+        top: 500,
+        bottom: 500 + height,
+        left: 0,
+        right: 400,
+        width: 400,
+        height,
+        toJSON: () => ({}),
+      };
+    });
+    render(
+      <StickyInsetProvider gap={8}>
+        <ToastRegion
+          toasts={[saved]}
+          onDismiss={vi.fn()}
+          dismissLabel="Dismiss notification"
+          regionLabel="Notifications"
+        />
+      </StickyInsetProvider>,
+    );
+    const root = document.documentElement.style;
+    expect(root.getPropertyValue('scroll-padding-block-end')).toBe('308px');
+    expect(root.getPropertyValue('--cc-sticky-inset-block-end')).toBe('');
   });
 });

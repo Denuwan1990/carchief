@@ -19,17 +19,25 @@ export * from './primitives/TextField';
 export * from './primitives/VisuallyHidden';
 
 // Composites
+export * from './composites/Accordion';
 export * from './composites/Alert';
 export * from './composites/CardGrid';
+export * from './composites/Carousel';
 export * from './composites/Combobox';
 export * from './composites/Dialog';
 export * from './composites/EmptyState';
 export * from './composites/ErrorState';
 export * from './composites/ErrorSummary';
+export * from './composites/FilterChip';
 export * from './composites/ImageWithFallback';
 export * from './composites/LiveRegion';
+export * from './composites/PopoverDisclosure';
 export * from './composites/SkipLink';
+export * from './composites/StickyInset';
+export * from './composites/Tabs';
 export * from './composites/Toast';
 
 // Utilities
 export { cx } from './internal/cx';
+export { useMediaQuery } from './internal/useMediaQuery';
+export { usePrefersReducedMotion } from './internal/usePrefersReducedMotion';

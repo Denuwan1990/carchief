@@ -168,6 +168,41 @@ export const WithAction: Story = {
   },
 };
 
+export const UndoReplacingARemovedControl: Story = {
+  args: {
+    toasts: [
+      {
+        id: 'cleared',
+        tone: 'info',
+        message: 'Comparison cleared',
+        action: {
+          label: 'Undo',
+          accessibleName: 'Undo, restore the comparison',
+          onPress: fn(),
+          dismissOnPress: true,
+          autoFocus: true,
+        },
+      },
+    ],
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'For an action that replaces a control which just disappeared, such as Undo after "Clear all" removed the compare tray that held focus. `autoFocus` moves focus to the action when the toast appears, `accessibleName` starts with the visible word, and `dismissOnPress` closes the toast after the action runs. The toast never dismisses itself.',
+      },
+    },
+  },
+  play: async ({ canvasElement, args }) => {
+    const undo = within(canvasElement).getByRole('button', { name: 'Undo, restore the comparison' });
+    await expect(undo).toHaveFocus();
+    await userEvent.click(undo);
+    const [toast] = args.toasts;
+    await expect(toast?.action?.onPress).toHaveBeenCalledTimes(1);
+    await expect(args.onDismiss).toHaveBeenCalledWith('cleared');
+  },
+};
+
 export const RaisedAboveTray: Story = {
   args: { isRaised: true, toasts: [savedToast] },
   play: async ({ canvasElement }) => {

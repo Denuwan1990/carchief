@@ -23,6 +23,7 @@
   line-height: var(--cc-type-button-line-height);
   letter-spacing: var(--cc-type-button-tracking);
   text-align: center;
+  text-decoration: none;
   cursor: pointer;
   transition:
     background-color var(--cc-duration-button) var(--cc-easing-standard),

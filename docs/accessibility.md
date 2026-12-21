@@ -6,8 +6,16 @@ Target: WCAG 2.2 level AA. This page lists what the foundation and the component
 
 - **Document language and direction** are set from the interface language (`lang`, `dir="rtl"` for Arabic).
 - **Skip link** is the first focus stop and moves focus to `<main>`. It sits above every other layer (`--cc-z-index-skip-link`).
-- **Landmarks**: one `header` (banner) and one `main`.
-- **Route changes** update `document.title` and move focus to `<main>`, except on the first load.
+- **Landmarks**: one `header` (banner), one `main`, one search form landmark, one `footer` (contentinfo); the comparison tray is a named region.
+- **Route changes** update `document.title` and move focus to `<main>`, except on the first load. A link to a section (`/#how-heading`) moves focus to that section's heading.
+- **Search results**: submitting moves focus to the results heading; the count, an exact stock ID match and corrected links are announced through always-present status regions. A result of zero always offers a next step.
+- **Rotating content**: the announcement bar and the hero have visible pause controls, rotate one item at a time, keep hidden slides inert, and do not rotate under reduced motion. The rotating text is not a live region.
+- **Fixed comparison tray**: it registers with the sticky-inset registry, so a focused control is scrolled clear of it and the end of the page stays reachable (WCAG 2.4.11). A Playwright matrix checks this with 1, 2 and 3 compared vehicles at five viewports, forward and reverse Tab, in English and Arabic.
+- **Toasts and focus**: the toast list registers as an overlay, so a control that gains focus, or already has it when a toast appears, is scrolled clear of the toasts (WCAG 2.4.11). A Playwright test walks the phone layout with the keyboard to check it.
+- **Clear all with Undo**: focus moves to Undo (named "Undo, restore the comparison"), and after Undo it returns to the restored tray.
+- **Show more**: on phones the collection reveals the remaining vehicles in place and moves focus to the first new card; nothing scrolls unexpectedly.
+- **Header labels**: from 48em Saved and Help show short text beside their icons; below 80em the destination has its own full-width bar, so long French labels wrap instead of overflowing. Checked at 320 to 1280 in English, French and Arabic.
+- **Disclosure panels** (header menus, destination, language and currency) return focus to their button when closed with Escape or with a control inside such as Done.
 - **Focus indicator**: `:focus-visible` draws a 3px ring with a 2px light gap, using token colours that reach at least 3:1. In forced-colours mode it uses the system `Highlight` colour.
 - **Reduced motion**: under `prefers-reduced-motion: reduce`, or with `data-cc-motion="reduce"` on `html`, animations and transitions are effectively removed and smooth scrolling is turned off.
 - **Reflow and zoom**: no viewport zoom restriction, layout tested at 320 CSS pixels without horizontal scrolling, and font sizes in `rem`.
@@ -45,4 +53,4 @@ See [testing.md](testing.md). They catch only part of WCAG.
 
 ## Not yet checked by hand
 
-No screen reader (VoiceOver, NVDA, JAWS, TalkBack), Windows High Contrast, 200% and 400% browser zoom, or speech-input testing has been done on the component library yet. These checks belong to the homepage phase, on real pages.
+The homepage has had keyboard walks, axe scans in the browser at six widths in English and Arabic, and the automated checks above. No screen reader (VoiceOver, NVDA, JAWS, TalkBack), Windows High Contrast, real 200% and 400% browser zoom (only a small-viewport proxy), or speech-input testing has been done yet.

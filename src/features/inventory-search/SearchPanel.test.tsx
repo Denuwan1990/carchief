@@ -1,0 +1,185 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useLocation } from 'react-router';
+import { describe, expect, it } from 'vitest';
+
+import { renderInApp } from '@/test/renderApp';
+
+import { AppliedSearchProvider } from './AppliedSearchProvider';
+import { SearchPanel } from './SearchPanel';
+
+const panel = (
+  <AppliedSearchProvider>
+    <SearchPanel />
+  </AppliedSearchProvider>
+);
+
+const location = () => screen.getByTestId('location').textContent;
+
+describe('SearchPanel', () => {
+  it('is a named search landmark with labelled fields', () => {
+    renderInApp(panel);
+    const form = screen.getByRole('search', { name: 'Search vehicles' });
+    expect(within(form).getByRole('combobox', { name: 'Stock ID, make or model' })).toBeInTheDocument();
+    expect(within(form).getByRole('combobox', { name: 'Make' })).toBeInTheDocument();
+    expect(within(form).getByRole('group', { name: 'Year' })).toBeInTheDocument();
+    expect(within(form).getByRole('group', { name: 'Price (USD)' })).toBeInTheDocument();
+  });
+
+  it('keeps the model disabled until a make is chosen, then offers that make’s models', async () => {
+    const user = userEvent.setup();
+    renderInApp(panel);
+    const model = screen.getByRole('combobox', { name: 'Model' });
+    expect(model).toBeDisabled();
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Make' }), 'Toyota');
+    expect(model).toBeEnabled();
+    expect(within(model).getByRole('option', { name: 'Sienta' })).toBeInTheDocument();
+    expect(within(model).queryByRole('option', { name: 'Swift' })).not.toBeInTheDocument();
+  });
+
+  it('applies the search to the URL with a new history entry', async () => {
+    const user = userEvent.setup();
+    renderInApp(panel);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Make' }), 'Suzuki');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'From' }), '2020');
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    expect(location()).toBe('/?make=Suzuki&yearFrom=2020');
+  });
+
+  it('refuses an inverted year range with a linked error, focuses the field and changes nothing', async () => {
+    const user = userEvent.setup();
+    renderInApp(panel, { route: '/?make=Toyota' });
+    await user.selectOptions(screen.getByRole('combobox', { name: 'From' }), '2024');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'To' }), '2018');
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    const to = screen.getByRole('combobox', { name: 'To' });
+    expect(to).toHaveAttribute('aria-invalid', 'true');
+    expect(to).toHaveAccessibleDescription(
+      /Choose a “to” year that is the same as or later than the “from” year\./,
+    );
+    await waitFor(() => {
+      expect(to).toHaveFocus();
+    });
+    expect(location()).toBe('/?make=Toyota');
+  });
+
+  it('refuses an inverted price range', async () => {
+    const user = userEvent.setup();
+    renderInApp(panel);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Min' }), '30000');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Max' }), '10000');
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    expect(screen.getByRole('combobox', { name: 'Max' })).toHaveAttribute('aria-invalid', 'true');
+    expect(location()).toBe('/');
+  });
+
+  it('searches all stock when nothing is filled in', async () => {
+    const user = userEvent.setup();
+    renderInApp(panel);
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    expect(location()).toBe('/?browse=all');
+  });
+
+  it('shows the applied search in the fields when the page opens on a results URL', () => {
+    renderInApp(panel, { route: '/?q=STK165047&make=Suzuki&model=Swift' });
+    expect(screen.getByRole('combobox', { name: 'Stock ID, make or model' })).toHaveValue('STK165047');
+    expect(screen.getByRole('combobox', { name: 'Make' })).toHaveValue('Suzuki');
+    expect(screen.getByRole('combobox', { name: 'Model' })).toHaveValue('Swift');
+  });
+
+  it('Reset clears the fields without changing the applied search', async () => {
+    const user = userEvent.setup();
+    renderInApp(panel, { route: '/?make=Mazda' });
+    await user.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(screen.getByRole('combobox', { name: 'Make' })).toHaveValue('');
+    expect(location()).toBe('/?make=Mazda');
+  });
+
+  it('applies a body type from More filters, and Cancel discards the change', async () => {
+    const user = userEvent.setup();
+    renderInApp(panel);
+    await user.click(screen.getByRole('button', { name: 'More filters' }));
+    const drawer = await screen.findByRole('dialog', { name: 'More filters' });
+    await user.selectOptions(within(drawer).getByRole('combobox', { name: 'Body type' }), 'suv');
+    await user.click(within(drawer).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(location()).toBe('/');
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'More filters' })).toHaveFocus();
+    });
+
+    await user.click(screen.getByRole('button', { name: 'More filters' }));
+    const again = await screen.findByRole('dialog', { name: 'More filters' });
+    expect(within(again).getByRole('combobox', { name: 'Body type' })).toHaveValue('');
+    await user.selectOptions(within(again).getByRole('combobox', { name: 'Body type' }), 'suv');
+    await user.click(within(again).getByRole('button', { name: 'Apply filters' }));
+    expect(location()).toBe('/?body=suv');
+    expect(screen.getByRole('button', { name: 'More filters (1)' })).toBeInTheDocument();
+  });
+
+  it('shows prices in the selected currency while keeping USD values', () => {
+    renderInApp(panel);
+    const min = screen.getByRole('combobox', { name: 'Min' });
+    expect(within(min).getByRole('option', { name: /^USD\s10K$/ })).toHaveValue('10000');
+  });
+
+  describe('exact stock ID suggestions', () => {
+    const keys: string[] = [];
+    function HistoryProbe() {
+      const { key } = useLocation();
+      if (keys.at(-1) !== key) keys.push(key);
+      return null;
+    }
+    const withProbe = (
+      <AppliedSearchProvider>
+        <SearchPanel />
+        <HistoryProbe />
+      </AppliedSearchProvider>
+    );
+
+    it('runs the search as soon as a stock ID suggestion is chosen, once', async () => {
+      keys.length = 0;
+      const user = userEvent.setup();
+      renderInApp(withProbe);
+      const field = screen.getByRole('combobox', { name: 'Stock ID, make or model' });
+      await user.type(field, 'STK1650');
+      expect(location()).toBe('/');
+      await user.keyboard('{ArrowDown}');
+      const option = await screen.findByRole('option', { name: /STK165047/ });
+      await user.click(option);
+      await waitFor(() => {
+        expect(location()).toBe('/?q=STK165047');
+      });
+      expect(keys).toHaveLength(2);
+
+      // The old habit of pressing Search again changes nothing and adds no history entry.
+      await user.click(screen.getByRole('button', { name: 'Search' }));
+      expect(location()).toBe('/?q=STK165047');
+      expect(keys).toHaveLength(2);
+    });
+
+    it('chooses a stock ID suggestion with the keyboard in one Enter', async () => {
+      const user = userEvent.setup();
+      renderInApp(panel);
+      const field = screen.getByRole('combobox', { name: 'Stock ID, make or model' });
+      await user.type(field, 'STK1650');
+      await user.keyboard('{ArrowDown}{Enter}');
+      await waitFor(() => {
+        expect(location()).toBe('/?q=STK165047');
+      });
+    });
+
+    it('leaves make and model suggestions for the Search button', async () => {
+      const user = userEvent.setup();
+      renderInApp(panel);
+      const field = screen.getByRole('combobox', { name: 'Stock ID, make or model' });
+      await user.type(field, 'Swift');
+      await user.keyboard('{ArrowDown}');
+      await user.click(await screen.findByRole('option', { name: /Suzuki Swift/ }));
+      expect(field).toHaveValue('Suzuki Swift');
+      expect(location()).toBe('/');
+    });
+  });
+});

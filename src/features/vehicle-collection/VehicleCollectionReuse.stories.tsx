@@ -69,7 +69,7 @@ const section = { padding: '32px 24px', display: 'grid', gap: 16 } as const;
 /*
  * Section headings are story text, not catalogue messages: stories are outside
  * message extraction, and the real section headings arrive with the homepage
- * sections (C6a). They follow the Language toolbar so the page reads in one language.
+ * sections. They follow the Language toolbar so the page reads in one language.
  */
 const sectionHeadings = {
   en: {

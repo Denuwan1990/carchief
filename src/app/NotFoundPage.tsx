@@ -1,7 +1,7 @@
 import { defineMessages, useIntl } from 'react-intl';
 import { Link } from 'react-router';
 
-import styles from './FoundationPage.module.css';
+import styles from './Page.module.css';
 import { PageTitle } from './PageTitle';
 
 const messages = defineMessages({

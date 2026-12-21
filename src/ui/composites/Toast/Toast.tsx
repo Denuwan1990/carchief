@@ -2,6 +2,7 @@ import { CircleCheck, CircleExclamationPoint, Info, X, type LucideIcon } from 'l
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from 'react';
 
 import { cx } from '@/ui/internal/cx';
+import { useStickyInset } from '@/ui/composites/StickyInset';
 import { Button } from '@/ui/primitives/Button';
 import { Icon } from '@/ui/primitives/Icon';
 import { IconButton } from '@/ui/primitives/IconButton';
@@ -12,7 +13,17 @@ export type ToastTone = 'info' | 'success' | 'error';
 export interface ToastAction {
   /** Short verb, for example "Undo" or "View shortlist". */
   readonly label: string;
+  /** Fuller name for assistive technology. Starts with the visible label, for example "Undo, restore the comparison". */
+  readonly accessibleName?: string | undefined;
   readonly onPress: () => void;
+  /** Dismiss the toast after the action runs (for one-shot actions such as Undo). */
+  readonly dismissOnPress?: boolean | undefined;
+  /**
+   * Move focus to the action when the toast appears. Only for an action that
+   * replaces a control which just disappeared (for example Undo after
+   * "Clear all" removed the tray that held focus).
+   */
+  readonly autoFocus?: boolean | undefined;
 }
 
 export interface ToastItem {
@@ -115,6 +126,11 @@ export function Toast({
   const dismissByTimer = useEffectEvent(() => {
     onDismiss(id);
   });
+  const focusAction = action?.autoFocus === true;
+
+  useEffect(() => {
+    if (focusAction) itemRef.current?.querySelector<HTMLElement>('button')?.focus();
+  }, [focusAction]);
 
   useEffect(() => {
     if (!canAutoDismiss || isPaused) return undefined;
@@ -133,7 +149,15 @@ export function Toast({
       <Icon icon={TONE_ICONS[tone]} size={20} className={styles.icon} />
       <p className={styles.message}>{message}</p>
       {action !== undefined && (
-        <Button variant="text" size="sm" onPress={action.onPress}>
+        <Button
+          variant="text"
+          size="sm"
+          accessibleName={action.accessibleName}
+          onPress={() => {
+            action.onPress();
+            if (action.dismissOnPress === true) onDismiss(id);
+          }}
+        >
           {action.label}
         </Button>
       )}
@@ -167,6 +191,8 @@ export function ToastRegion({
   const regionRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
+  // Toasts cover the page without taking room in it: keep keyboard focus clear of them.
+  useStickyInset(listRef, 'block-end', toasts.length > 0, 'overlay');
 
   // Remember where focus came from when it enters the region (a passive observer, as above).
   useEffect(() => {

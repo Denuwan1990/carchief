@@ -1,0 +1,1 @@
+export { SimulatedInfoPage } from './SimulatedInfoPage';
