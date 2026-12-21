@@ -1,0 +1,100 @@
+.region {
+  position: fixed;
+  inset-block-end: var(--cc-ref-space-16);
+  inset-inline: var(--cc-ref-space-16);
+  z-index: var(--cc-z-index-toast);
+
+  /* The empty region must never block clicks on the page beneath it. */
+  pointer-events: none;
+}
+
+.region[data-raised] {
+  inset-block-end: var(--cc-ref-space-96);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-ref-space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toast {
+  display: flex;
+  gap: var(--cc-ref-space-12);
+  align-items: center;
+  padding-block: var(--cc-ref-space-8);
+  padding-inline: var(--cc-ref-space-16) var(--cc-ref-space-8);
+  border: var(--cc-ref-border-width-1) solid var(--cc-color-border-inverse-subtle);
+  border-radius: var(--cc-radius-card);
+  background-color: var(--cc-color-surface-inverse);
+  box-shadow: var(--cc-elevation-3);
+  color: var(--cc-color-text-inverse);
+  pointer-events: auto;
+  animation: toast-enter var(--cc-duration-dropdown) var(--cc-easing-enter);
+}
+
+/* On navy the focus ring turns white with a navy gap, as on dark surfaces. */
+.toast :focus-visible {
+  outline-color: var(--cc-color-focus-ring-on-dark);
+  box-shadow: 0 0 0 var(--cc-focus-gap) var(--cc-color-surface-inverse);
+}
+
+.icon {
+  color: var(--cc-color-status-info-icon-on-dark);
+}
+
+.toast[data-tone='success'] .icon {
+  color: var(--cc-color-status-success-icon-on-dark);
+}
+
+.toast[data-tone='error'] .icon {
+  color: var(--cc-color-status-error-icon-on-dark);
+}
+
+.toast[data-tone='error'] {
+  border-inline-start: var(--cc-ref-border-width-3) solid var(--cc-color-status-error-icon-on-dark);
+}
+
+.message {
+  flex: 1;
+  min-inline-size: 0;
+  padding-block: var(--cc-ref-space-4);
+  font-family: var(--cc-type-body-family);
+  font-size: var(--cc-type-specification-size);
+  line-height: var(--cc-type-specification-line-height);
+  overflow-wrap: anywhere;
+}
+
+@keyframes toast-enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--cc-ref-space-16));
+  }
+}
+
+@media (width >= 48em) {
+  .region {
+    inset-block-end: var(--cc-ref-space-24);
+    inset-inline: auto var(--cc-ref-space-24);
+    inline-size: 26rem;
+  }
+
+  .region[data-raised] {
+    inset-block-end: var(--cc-ref-space-96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .toast {
+    border-color: CanvasText;
+  }
+}

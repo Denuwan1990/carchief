@@ -1,0 +1,79 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-ref-space-8);
+  min-inline-size: 0;
+}
+
+.control {
+  --control-padding-block: var(--cc-ref-space-8);
+  --control-border-width: var(--cc-ref-border-width-1);
+
+  inline-size: 100%;
+  min-block-size: var(--cc-input-height-mobile);
+
+  /* Padding shrinks by the border width, so a thicker invalid border never moves the text. */
+  padding-block: calc(
+    var(--control-padding-block) - var(--control-border-width) + var(--cc-ref-border-width-1)
+  );
+  padding-inline: calc(
+    var(--cc-input-padding-x) - var(--control-border-width) + var(--cc-ref-border-width-1)
+  );
+  border: var(--control-border-width) solid var(--cc-color-border-input);
+  border-radius: var(--cc-radius-input);
+  background-color: var(--cc-color-surface-raised);
+  color: var(--cc-color-text-primary);
+  font-family: var(--cc-type-body-family);
+  font-size: var(--cc-type-body-size);
+  font-weight: var(--cc-type-body-weight);
+  line-height: var(--cc-type-body-line-height);
+  transition: border-color var(--cc-duration-button) var(--cc-easing-standard);
+}
+
+.control::placeholder {
+  color: var(--cc-color-text-secondary);
+  opacity: 1;
+}
+
+.control[data-multiline] {
+  resize: block;
+}
+
+/* Invalid: a thicker red border, always paired with the visible error text and icon. */
+.control[aria-invalid='true'] {
+  --control-border-width: var(--cc-ref-border-width-2);
+
+  border-color: var(--cc-color-status-error-border);
+}
+
+.control:disabled {
+  border-color: var(--cc-color-action-disabled-border);
+  background-color: var(--cc-color-action-disabled-bg);
+  color: var(--cc-color-action-disabled-text);
+  cursor: not-allowed;
+}
+
+.control:read-only:not(:disabled) {
+  background-color: var(--cc-color-surface-subtle);
+}
+
+.control:hover:not(:disabled, :read-only, [aria-invalid='true']) {
+  border-color: var(--cc-color-border-strong);
+}
+
+@media (width >= 48em) {
+  .control {
+    min-block-size: var(--cc-input-height-desktop);
+  }
+}
+
+@media (forced-colors: active) {
+  .control {
+    border-color: ButtonText;
+  }
+
+  .control:disabled {
+    border-color: GrayText;
+    color: GrayText;
+  }
+}

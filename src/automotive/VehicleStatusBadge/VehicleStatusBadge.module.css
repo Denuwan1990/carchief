@@ -1,0 +1,25 @@
+.inStock {
+  background-color: var(--cc-color-availability-in-stock-bg);
+  color: var(--cc-color-availability-in-stock-text);
+}
+
+.newArrival {
+  border: var(--cc-ref-border-width-1) solid var(--cc-color-availability-new-arrival-border);
+  background-color: var(--cc-color-availability-new-arrival-bg);
+  color: var(--cc-color-availability-new-arrival-text);
+}
+
+.priceReduced {
+  background-color: var(--cc-color-availability-price-reduced-bg);
+  color: var(--cc-color-availability-price-reduced-text);
+}
+
+.reserved {
+  background-color: var(--cc-color-availability-reserved-bg);
+  color: var(--cc-color-availability-reserved-text);
+}
+
+.unavailable {
+  background-color: var(--cc-color-availability-unavailable-bg);
+  color: var(--cc-color-availability-unavailable-text);
+}

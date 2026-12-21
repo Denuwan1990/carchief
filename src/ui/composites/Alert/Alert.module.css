@@ -1,0 +1,85 @@
+.alert {
+  --alert-bg: var(--cc-color-status-info-bg);
+  --alert-accent: var(--cc-color-status-info-text);
+
+  display: flex;
+  gap: var(--cc-ref-space-12);
+  align-items: flex-start;
+  padding-block: var(--cc-ref-space-16);
+  padding-inline: var(--cc-ref-space-16);
+  border: var(--cc-ref-border-width-1) solid transparent;
+  border-inline-start: var(--cc-ref-border-width-3) solid var(--alert-accent);
+  border-radius: var(--cc-radius-card);
+  background-color: var(--alert-bg);
+  color: var(--cc-color-text-primary);
+  font-family: var(--cc-type-body-family);
+  font-size: var(--cc-type-body-size);
+  line-height: var(--cc-type-body-line-height);
+}
+
+.alert[data-tone='error'] {
+  --alert-bg: var(--cc-color-status-error-bg);
+  --alert-accent: var(--cc-color-status-error-text);
+}
+
+.alert[data-tone='warning'] {
+  --alert-bg: var(--cc-color-status-warning-bg);
+  --alert-accent: var(--cc-color-status-warning-text);
+}
+
+.alert[data-tone='success'] {
+  --alert-bg: var(--cc-color-status-success-bg);
+  --alert-accent: var(--cc-color-status-success-text);
+}
+
+.alert[data-tone='neutral'] {
+  --alert-bg: var(--cc-color-status-neutral-bg);
+  --alert-accent: var(--cc-color-status-neutral-text);
+}
+
+.icon {
+  margin-block-start: var(--cc-ref-space-4);
+  color: var(--alert-accent);
+}
+
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--cc-ref-space-4);
+  min-inline-size: 0;
+}
+
+.title {
+  font-family: var(--cc-type-body-strong-family);
+  font-size: var(--cc-type-body-strong-size);
+  font-weight: var(--cc-type-body-strong-weight);
+  line-height: var(--cc-type-body-strong-line-height);
+  letter-spacing: var(--cc-type-body-strong-tracking);
+}
+
+.body {
+  overflow-wrap: anywhere;
+}
+
+.action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cc-ref-space-8);
+  margin-block-start: var(--cc-ref-space-8);
+}
+
+/* On navy the panel keeps its light status background, so text stays dark and readable. */
+:global([data-surface='dark']) .alert {
+  color: var(--cc-color-text-primary);
+}
+
+@media (forced-colors: active) {
+  .alert {
+    border-color: CanvasText;
+  }
+
+  .icon {
+    color: CanvasText;
+  }
+}

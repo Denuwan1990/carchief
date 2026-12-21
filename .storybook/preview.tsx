@@ -3,7 +3,8 @@ import '../src/ui/styles.css';
 import type { Decorator, Preview } from '@storybook/react-vite';
 import { useEffect, type ReactNode } from 'react';
 
-import { LocaleProvider } from '../src/features/locale';
+import { demoCurrencies } from '../src/data';
+import { CurrencyProvider, LocaleProvider } from '../src/features/locale';
 import { isInterfaceLanguage } from '../src/i18n';
 
 /** Wraps every story in the application's locale provider; remounts when the toolbar locale changes. */
@@ -14,6 +15,16 @@ const withLocale: Decorator = (Story, context) => {
     <LocaleProvider key={language} initialLanguage={language}>
       <Story />
     </LocaleProvider>
+  );
+};
+
+/** Supplies the display currency (fixed demonstration rates); remounts when the toolbar currency changes. */
+const withCurrency: Decorator = (Story, context) => {
+  const currency = String(context.globals.currency ?? 'USD');
+  return (
+    <CurrencyProvider key={currency} currencies={demoCurrencies} initialCurrency={currency}>
+      <Story />
+    </CurrencyProvider>
   );
 };
 
@@ -39,8 +50,23 @@ const viewport = (name: string, width: number, height: number, type: 'mobile' | 
   type,
 });
 
+/**
+ * Each story starts like a fresh page. React Aria keeps one live announcer for
+ * the document and leaves each message for 7 seconds; a message from a pending
+ * button can refer to an element the previous story removed. Clearing the
+ * messages between stories (what React Aria's own clearAnnouncer does) keeps
+ * stories independent of their order. Each story's own DOM is still checked by axe.
+ */
+const clearLiveAnnouncements = () => {
+  for (const log of document.querySelectorAll('[data-live-announcer] [role="log"]')) log.replaceChildren();
+};
+
 const preview: Preview = {
-  decorators: [withMotion, withLocale],
+  beforeEach: () => {
+    clearLiveAnnouncements();
+    return clearLiveAnnouncements;
+  },
+  decorators: [withMotion, withCurrency, withLocale],
   globalTypes: {
     locale: {
       description: 'Interface language',
@@ -53,6 +79,15 @@ const preview: Preview = {
           { value: 'ar', title: 'العربية (RTL)' },
           { value: 'de', title: 'Deutsch (English fallback)' },
         ],
+        dynamicTitle: true,
+      },
+    },
+    currency: {
+      description: 'Display currency (fixed demonstration rates)',
+      toolbar: {
+        title: 'Currency',
+        icon: 'credit',
+        items: demoCurrencies.map((currency) => ({ value: currency.code, title: currency.code })),
         dynamicTitle: true,
       },
     },
@@ -69,7 +104,7 @@ const preview: Preview = {
       },
     },
   },
-  initialGlobals: { locale: 'en', motion: 'no-preference' },
+  initialGlobals: { locale: 'en', currency: 'USD', motion: 'no-preference' },
   parameters: {
     layout: 'padded',
     a11y: { test: 'error' },

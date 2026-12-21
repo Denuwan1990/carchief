@@ -2,7 +2,7 @@
 
 ## Stack
 
-React 19 with Vite 8 and strict TypeScript 6. Routing uses React Router 8 (`BrowserRouter`). Styling is CSS Modules plus generated CSS custom properties, with no runtime CSS-in-JS. Accessible behaviour for complex widgets will come from React Aria Components. Formatting and messages use React Intl.
+React 19 with Vite 8 and strict TypeScript 6. Routing uses React Router 8 (`BrowserRouter`). Styling is CSS Modules plus generated CSS custom properties, with no runtime CSS-in-JS. Accessible behaviour for interactive widgets (buttons, toggle buttons, combobox, dialog, toast, checkbox group) comes from React Aria Components, wrapped by the library so pages never use React Aria directly. Formatting and messages use React Intl.
 
 ## Composition
 
@@ -35,7 +35,7 @@ Each folder under `src/` is a layer. A layer may import only the layers listed f
 | `app`        | everything above                                 | Providers, router, shell                              |
 | `test`       | for tests only                                   | Shared test helpers                                   |
 
-Only `app`, `features`, `i18n`, `ui` and `test` exist so far. The other layers are reserved, and the rules already apply to them.
+`sections` and `pages` are reserved for the homepage phase. The rules already apply to them.
 
 Further rules:
 
@@ -51,3 +51,16 @@ The path alias `@/*` points to `src/*` and is configured in `tsconfig.app.json`,
 ## TypeScript
 
 `tsconfig.base.json` enables `strict` plus `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`, `erasableSyntaxOnly` and the unused-code checks. There are four projects: `app` (browser code, Storybook config), `node` (configs, scripts, architecture tests), `e2e` (Playwright) and the root that references them.
+
+## State ownership
+
+There is no global store. Each piece of shared state has one owner, a narrow React context:
+
+| State              | Owner                                    | Keyed by      |
+| ------------------ | ---------------------------------------- | ------------- |
+| Interface language | `LocaleProvider` (`features/locale`)     | language code |
+| Currency           | `CurrencyProvider` (`features/locale`)   | currency code |
+| Saved vehicles     | `WishlistProvider` (`features/wishlist`) | stock ID      |
+| Comparison (max 3) | `CompareProvider` (`features/compare`)   | stock ID      |
+
+Components in `ui` and `automotive` are presentational: they receive state and callbacks as props. `features/vehicle-collection` connects them to these owners. Only `LocaleProvider` is mounted in the application shell so far; the currency, wishlist and compare providers are used in Storybook and tests, and join the shell when the homepage is built. See [components.md](components.md) and [data-and-services.md](data-and-services.md).

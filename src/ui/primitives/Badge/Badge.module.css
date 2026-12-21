@@ -1,0 +1,61 @@
+.badge {
+  --badge-bg: var(--cc-color-status-neutral-bg);
+  --badge-text: var(--cc-color-status-neutral-text);
+  --badge-border: transparent;
+
+  display: inline-flex;
+  gap: var(--cc-ref-space-4);
+  align-items: center;
+  max-inline-size: 100%;
+  padding-block: 2px;
+  padding-inline: var(--cc-ref-space-8);
+  border: var(--cc-ref-border-width-1) solid var(--badge-border);
+  border-radius: var(--cc-radius-badge);
+  background-color: var(--badge-bg);
+  color: var(--badge-text);
+  font-family: var(--cc-type-badge-family);
+  font-size: var(--cc-type-badge-size);
+  font-weight: var(--cc-type-badge-weight);
+  line-height: var(--cc-type-badge-line-height);
+  letter-spacing: var(--cc-type-badge-tracking);
+  vertical-align: middle;
+}
+
+.badge[data-tone='info'] {
+  --badge-bg: var(--cc-color-status-info-bg);
+  --badge-text: var(--cc-color-status-info-text);
+}
+
+.badge[data-tone='success'] {
+  --badge-bg: var(--cc-color-status-success-bg);
+  --badge-text: var(--cc-color-status-success-text);
+}
+
+.badge[data-tone='warning'] {
+  --badge-bg: var(--cc-color-status-warning-bg);
+  --badge-text: var(--cc-color-status-warning-text);
+}
+
+.badge[data-tone='error'] {
+  --badge-bg: var(--cc-color-status-error-bg);
+  --badge-text: var(--cc-color-status-error-text);
+}
+
+/* Brand: red text on a raised white chip with a red outline, so it reads on white and on photos. */
+.badge[data-tone='brand'] {
+  --badge-bg: var(--cc-color-surface-raised);
+  --badge-text: var(--cc-color-text-brand);
+  --badge-border: var(--cc-color-text-brand);
+}
+
+.text {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* In forced colours the background disappears, so the outline keeps the chip shape. */
+@media (forced-colors: active) {
+  .badge {
+    border-color: CanvasText;
+  }
+}

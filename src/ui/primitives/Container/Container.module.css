@@ -1,0 +1,7 @@
+/* Content box up to the layout maximum, plus the page margin on both inline sides. */
+.container {
+  box-sizing: content-box;
+  max-inline-size: var(--cc-layout-content-max);
+  padding-inline: var(--cc-layout-page-margin);
+  margin-inline: auto;
+}

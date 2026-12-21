@@ -1,0 +1,118 @@
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+  overflow: hidden;
+  border: var(--cc-ref-border-width-1) solid var(--cc-color-border-decorative);
+  border-radius: var(--cc-radius-card);
+  background-color: var(--cc-color-surface-raised);
+  color: var(--cc-color-text-primary);
+  box-shadow: var(--cc-elevation-0);
+  transition: box-shadow var(--cc-duration-card-elevation) var(--cc-easing-standard);
+}
+
+.card:hover,
+.card:focus-within {
+  box-shadow: var(--cc-elevation-2);
+}
+
+.card[data-layout='premium'] {
+  border-color: var(--cc-color-border-inverse-subtle);
+  border-radius: var(--cc-radius-premium-card);
+  background-color: var(--cc-color-surface-inverse-raised);
+  color: var(--cc-color-text-inverse);
+}
+
+.media {
+  position: relative;
+}
+
+.status {
+  position: absolute;
+  inset-block-start: var(--cc-ref-space-12);
+  inset-inline-start: var(--cc-ref-space-12);
+}
+
+.save {
+  position: absolute;
+  inset-block-start: var(--cc-ref-space-8);
+  inset-inline-end: var(--cc-ref-space-8);
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--cc-ref-space-8);
+  padding: var(--cc-ref-space-16);
+}
+
+.title {
+  font-family: var(--cc-type-vehicle-title-family);
+  font-size: var(--cc-type-vehicle-title-size);
+  font-weight: var(--cc-type-vehicle-title-weight);
+  line-height: var(--cc-type-vehicle-title-line-height);
+  letter-spacing: var(--cc-type-vehicle-title-tracking);
+  overflow-wrap: anywhere;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.title a:hover {
+  text-decoration: underline;
+}
+
+.stockId {
+  color: var(--cc-color-text-secondary);
+  font-family: var(--cc-type-stock-id-family);
+  font-size: var(--cc-type-stock-id-size);
+  font-weight: var(--cc-type-stock-id-weight);
+  line-height: var(--cc-type-stock-id-line-height);
+  letter-spacing: var(--cc-type-stock-id-tracking);
+  white-space: nowrap;
+}
+
+.card[data-layout='premium'] .stockId {
+  color: var(--cc-color-text-inverse-secondary);
+}
+
+.price {
+  margin-block-start: auto;
+  padding-block-start: var(--cc-ref-space-8);
+}
+
+.estimate {
+  color: var(--cc-color-text-secondary);
+  font-size: var(--cc-type-label-size);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cc-ref-space-8);
+  align-items: start;
+  padding-block-start: var(--cc-ref-space-8);
+  border-block-start: var(--cc-ref-border-width-1) solid var(--cc-color-border-divider);
+}
+
+.card[data-layout='premium'] .actions {
+  border-block-start-color: var(--cc-color-border-inverse-subtle);
+}
+
+.actions > * {
+  flex: 1 1 8rem;
+}
+
+@media (forced-colors: active) {
+  .card {
+    border-color: CanvasText;
+  }
+}

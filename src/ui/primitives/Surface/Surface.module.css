@@ -1,0 +1,19 @@
+.surface[data-surface='light'] {
+  background-color: var(--cc-color-surface-page);
+  color: var(--cc-color-text-primary);
+}
+
+.surface[data-surface='dark'] {
+  background-color: var(--cc-color-surface-inverse);
+  color: var(--cc-color-text-inverse);
+}
+
+/* On navy the ring turns white and the gap takes the surface colour, keeping 3:1 against both. */
+.surface[data-surface='dark'] :focus-visible {
+  outline-color: var(--cc-color-focus-ring-on-dark);
+  box-shadow: 0 0 0 var(--cc-focus-gap) var(--cc-color-surface-inverse);
+}
+
+.surface[data-surface='dark'] a {
+  color: var(--cc-color-text-link-inverse);
+}

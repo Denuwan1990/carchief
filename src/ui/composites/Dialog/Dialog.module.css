@@ -1,0 +1,183 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--cc-z-index-overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--cc-color-backdrop);
+}
+
+.overlay[data-entering] {
+  animation: fade var(--cc-duration-modal) var(--cc-easing-enter);
+}
+
+.overlay[data-exiting] {
+  animation: fade var(--cc-duration-modal) var(--cc-easing-exit) reverse;
+}
+
+/* Phones: both variants fill the screen. */
+.modal {
+  --dialog-width: 35rem;
+  --drawer-from: 100%;
+
+  display: flex;
+  inline-size: 100%;
+  block-size: 100%;
+  background-color: var(--cc-color-surface-raised);
+  box-shadow: var(--cc-elevation-4);
+  color: var(--cc-color-text-primary);
+  outline: none;
+}
+
+.modal[data-size='sm'] {
+  --dialog-width: 25rem;
+}
+
+.modal[data-size='lg'] {
+  --dialog-width: 50rem;
+}
+
+/* The drawer enters from the inline end, so it slides from the left in right-to-left languages. */
+.modal:dir(rtl) {
+  --drawer-from: -100%;
+}
+
+.modal[data-entering] {
+  animation: modal-enter var(--cc-duration-modal) var(--cc-easing-enter);
+}
+
+.modal[data-exiting] {
+  animation: modal-enter var(--cc-duration-modal) var(--cc-easing-exit) reverse;
+}
+
+.modal[data-variant='drawer'][data-entering] {
+  animation: drawer-enter var(--cc-duration-drawer) var(--cc-easing-enter);
+}
+
+.modal[data-variant='drawer'][data-exiting] {
+  animation: drawer-enter var(--cc-duration-drawer) var(--cc-easing-exit) reverse;
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  min-block-size: 0;
+  outline: none;
+}
+
+.header {
+  display: flex;
+  gap: var(--cc-ref-space-12);
+  align-items: flex-start;
+  padding-block: var(--cc-ref-space-16);
+  padding-inline: var(--cc-ref-space-16) var(--cc-ref-space-8);
+  border-block-end: var(--cc-ref-border-width-1) solid var(--cc-color-border-divider);
+}
+
+.heading {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--cc-ref-space-4);
+  min-inline-size: 0;
+  padding-block-start: var(--cc-ref-space-8);
+}
+
+.title {
+  font-family: var(--cc-type-subheading-family);
+  font-size: var(--cc-type-subheading-size);
+  font-weight: var(--cc-type-subheading-weight);
+  line-height: var(--cc-type-subheading-line-height);
+  letter-spacing: var(--cc-type-subheading-tracking);
+  overflow-wrap: anywhere;
+}
+
+.description {
+  color: var(--cc-color-text-secondary);
+  font-family: var(--cc-type-body-family);
+  font-size: var(--cc-type-specification-size);
+  line-height: var(--cc-type-specification-line-height);
+}
+
+.body {
+  flex: 1;
+  min-block-size: 0;
+  padding-block: var(--cc-ref-space-16);
+  padding-inline: var(--cc-ref-space-16);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cc-ref-space-12);
+  justify-content: flex-end;
+  padding-block: var(--cc-ref-space-12);
+  padding-inline: var(--cc-ref-space-16);
+  border-block-start: var(--cc-ref-border-width-1) solid var(--cc-color-border-divider);
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes modal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--cc-ref-space-16));
+  }
+}
+
+@keyframes drawer-enter {
+  from {
+    transform: translateX(var(--drawer-from));
+  }
+}
+
+@media (width >= 48em) {
+  .modal[data-variant='modal'] {
+    inline-size: min(100% - 2 * var(--cc-ref-space-32), var(--dialog-width));
+    block-size: auto;
+    max-block-size: calc(100% - 2 * var(--cc-ref-space-32));
+    border-radius: var(--cc-radius-dialog);
+    overflow: hidden;
+  }
+
+  .overlay[data-variant='drawer'] {
+    justify-content: flex-end;
+  }
+
+  .modal[data-variant='drawer'] {
+    inline-size: min(100%, var(--dialog-width));
+  }
+
+  .header,
+  .body,
+  .footer {
+    padding-inline: var(--cc-ref-space-24);
+  }
+
+  .header {
+    padding-inline-end: var(--cc-ref-space-16);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay[data-entering],
+  .overlay[data-exiting],
+  .modal[data-entering],
+  .modal[data-exiting] {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .modal {
+    border: var(--cc-ref-border-width-1) solid CanvasText;
+  }
+}

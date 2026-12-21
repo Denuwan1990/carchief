@@ -1,0 +1,66 @@
+.errorSummary {
+  padding-block: var(--cc-ref-space-16);
+  padding-inline: var(--cc-ref-space-16);
+  border: var(--cc-ref-border-width-2) solid var(--cc-color-status-error-border);
+  border-inline-start-width: var(--cc-ref-border-width-3);
+  border-radius: var(--cc-radius-card);
+  background-color: var(--cc-color-surface-raised);
+  color: var(--cc-color-text-primary);
+}
+
+/* A focused summary keeps a visible ring so keyboard users see where focus went. */
+.errorSummary:focus {
+  outline: var(--cc-focus-width) solid var(--cc-color-focus-ring-on-light);
+  outline-offset: var(--cc-focus-offset);
+}
+
+.inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-ref-space-12);
+}
+
+.title {
+  display: flex;
+  gap: var(--cc-ref-space-8);
+  align-items: center;
+  font-family: var(--cc-type-subheading-family);
+  font-size: var(--cc-type-body-strong-size);
+  font-weight: var(--cc-type-subheading-weight);
+  line-height: var(--cc-type-body-strong-line-height);
+}
+
+.icon {
+  color: var(--cc-color-status-error-text);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-ref-space-8);
+  margin: 0;
+  padding-inline-start: var(--cc-ref-space-20);
+}
+
+.link {
+  color: var(--cc-color-status-error-text);
+  font-family: var(--cc-type-body-strong-family);
+  font-weight: var(--cc-type-body-strong-weight);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  overflow-wrap: anywhere;
+}
+
+.link:hover {
+  text-decoration-thickness: var(--cc-ref-border-width-2);
+}
+
+@media (forced-colors: active) {
+  .errorSummary {
+    border-color: CanvasText;
+  }
+
+  .link {
+    color: LinkText;
+  }
+}

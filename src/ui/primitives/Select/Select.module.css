@@ -1,0 +1,147 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-ref-space-8);
+  min-inline-size: 0;
+}
+
+/* The bordered box. The native select fills it, so the whole box opens the picker. */
+.control {
+  position: relative;
+  display: grid;
+  min-block-size: var(--cc-input-height-mobile);
+  border: var(--cc-ref-border-width-1) solid var(--cc-color-border-input);
+  border-radius: var(--cc-radius-input);
+  background-color: var(--cc-color-surface-raised);
+  color: var(--cc-color-text-primary);
+  transition: border-color var(--cc-duration-button) var(--cc-easing-standard);
+}
+
+.control:hover {
+  border-color: var(--cc-color-border-strong);
+}
+
+/* Inline label: a taller box with the label drawn above the value. */
+.field[data-label-placement='inline'] .control {
+  min-block-size: var(--cc-ref-space-64);
+}
+
+/* Invalid: a thicker red border, always paired with the visible error text and icon. */
+.field[data-invalid] .control {
+  border-width: var(--cc-ref-border-width-2);
+  border-color: var(--cc-color-status-error-border);
+}
+
+.field[data-disabled] .control {
+  border-color: var(--cc-color-action-disabled-border);
+  background-color: var(--cc-color-action-disabled-bg);
+  color: var(--cc-color-action-disabled-text);
+}
+
+/* The focus ring is drawn on the box, so it also surrounds an inline label. */
+.control:has(.select:focus-visible) {
+  outline: var(--cc-focus-width) solid var(--cc-color-focus-ring-on-light);
+  outline-offset: var(--cc-focus-offset);
+  box-shadow: 0 0 0 var(--cc-focus-gap) var(--cc-color-focus-gap);
+}
+
+:global([data-surface='dark']) .control:has(.select:focus-visible) {
+  outline-color: var(--cc-color-focus-ring-on-dark);
+  box-shadow: 0 0 0 var(--cc-focus-gap) var(--cc-color-surface-inverse);
+}
+
+.select {
+  grid-area: 1 / 1;
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding-block: var(--cc-ref-space-8);
+  padding-inline: var(--cc-input-padding-x) calc(var(--cc-input-padding-x) + var(--cc-icon-compact));
+  border: 0;
+  border-radius: var(--cc-radius-input);
+  appearance: none;
+  background-color: transparent;
+  color: inherit;
+  font-family: var(--cc-type-body-family);
+  font-size: var(--cc-type-body-size);
+  font-weight: var(--cc-type-body-weight);
+  line-height: var(--cc-type-body-line-height);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.select:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.field[data-label-placement='inline'] .select {
+  padding-block: calc(var(--cc-ref-space-8) + var(--cc-type-label-line-height)) var(--cc-ref-space-8);
+}
+
+/* Cancels the thicker invalid border, so the value does not move. */
+.field[data-invalid] .select {
+  margin: calc(var(--cc-ref-border-width-1) * -1);
+}
+
+.field[data-disabled] .select {
+  cursor: not-allowed;
+}
+
+.chevron {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: var(--cc-ref-space-12);
+  color: var(--cc-color-text-secondary);
+  pointer-events: none;
+  translate: 0 -50%;
+}
+
+.field[data-disabled] .chevron {
+  color: var(--cc-color-action-disabled-text);
+}
+
+/* Clicks pass through the inline label to the select, which opens the picker. */
+.control .inlineLabel {
+  position: absolute;
+  inset-block-start: var(--cc-ref-space-8);
+  inset-inline: var(--cc-input-padding-x) calc(var(--cc-input-padding-x) + var(--cc-icon-compact));
+  overflow: hidden;
+  color: var(--cc-color-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* The box stays white on navy, so the inline label keeps its on-light colour. */
+:global([data-surface='dark']) .control .inlineLabel {
+  color: var(--cc-color-text-secondary);
+}
+
+.field[data-disabled] .control .inlineLabel {
+  color: var(--cc-color-action-disabled-text);
+}
+
+@media (width >= 48em) {
+  .control {
+    min-block-size: var(--cc-input-height-desktop);
+  }
+}
+
+@media (forced-colors: active) {
+  .control {
+    border-color: ButtonText;
+  }
+
+  .field[data-disabled] .control {
+    border-color: GrayText;
+    color: GrayText;
+  }
+
+  .chevron {
+    color: ButtonText;
+  }
+
+  .control:has(.select:focus-visible) {
+    outline-color: Highlight;
+  }
+}

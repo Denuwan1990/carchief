@@ -1,0 +1,38 @@
+.skipLink {
+  position: fixed;
+  inset-block-start: var(--cc-ref-space-8);
+  inset-inline-start: var(--cc-ref-space-8);
+  z-index: var(--cc-z-index-skip-link);
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--cc-target-project);
+  padding-block: var(--cc-ref-space-8);
+  padding-inline: var(--cc-ref-space-16);
+  border-radius: var(--cc-radius-button);
+  background-color: var(--cc-color-action-secondary-on-light-bg);
+  box-shadow: var(--cc-elevation-3);
+  color: var(--cc-color-action-secondary-on-light-text);
+  font-family: var(--cc-type-button-family);
+  font-size: var(--cc-type-button-size);
+  font-weight: var(--cc-type-button-weight);
+  line-height: var(--cc-type-button-line-height);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* Hidden until focused: off screen for sighted users, still the first tab stop. */
+.skipLink:not(:focus) {
+  inline-size: 1px;
+  block-size: 1px;
+  min-block-size: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  .skipLink {
+    border: var(--cc-ref-border-width-2) solid LinkText;
+  }
+}

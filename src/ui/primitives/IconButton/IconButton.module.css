@@ -1,0 +1,70 @@
+.iconButton {
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--cc-target-project);
+  block-size: var(--cc-target-project);
+  padding: 0;
+  border: var(--cc-ref-border-width-1) solid transparent;
+  border-radius: var(--cc-radius-circle);
+  background-color: transparent;
+  color: var(--cc-color-text-primary);
+  cursor: pointer;
+  transition: background-color var(--cc-duration-button) var(--cc-easing-standard);
+}
+
+.iconButton[data-hovered] {
+  background-color: var(--cc-color-surface-muted);
+}
+
+.iconButton[data-pressed] {
+  background-color: var(--cc-color-surface-subtle);
+}
+
+.iconButton[data-variant='solid'] {
+  border-color: var(--cc-color-border-input);
+  background-color: var(--cc-color-surface-raised);
+}
+
+.iconButton[data-variant='onPhoto'] {
+  background-color: var(--cc-color-surface-raised);
+  box-shadow: var(--cc-elevation-1);
+}
+
+.iconButton[data-variant='onPhoto'][data-hovered] {
+  background-color: var(--cc-color-surface-muted);
+}
+
+/* Selected toggles use the brand red for the glyph and keep the pressed state in aria-pressed. */
+.iconButton[data-selected] {
+  color: var(--cc-color-text-brand);
+}
+
+.iconButton[data-selected] svg {
+  fill: currentcolor;
+}
+
+:global([data-surface='dark']) .iconButton:not([data-variant='onPhoto']) {
+  color: var(--cc-color-text-inverse);
+}
+
+:global([data-surface='dark']) .iconButton:not([data-variant='onPhoto'])[data-hovered] {
+  background-color: var(--cc-color-surface-inverse-raised);
+}
+
+.iconButton[data-disabled] {
+  color: var(--cc-color-action-disabled-text);
+  cursor: not-allowed;
+}
+
+@media (width >= 48em) {
+  .iconButton[data-size='sm'] {
+    inline-size: var(--cc-button-height-sm);
+    block-size: var(--cc-button-height-sm);
+  }
+}
+
+@media (forced-colors: active) {
+  .iconButton {
+    border-color: ButtonText;
+  }
+}

@@ -1,0 +1,70 @@
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cc-ref-space-4) var(--cc-ref-space-12);
+  margin: 0;
+  color: var(--cc-color-text-secondary);
+  font-family: var(--cc-type-specification-family);
+  font-size: var(--cc-type-specification-size);
+  font-weight: var(--cc-type-specification-weight);
+  line-height: var(--cc-type-specification-line-height);
+  letter-spacing: var(--cc-type-specification-tracking);
+  font-variant-numeric: tabular-nums;
+}
+
+.list[data-variant='full'] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--cc-ref-space-12) var(--cc-ref-space-24);
+}
+
+.item {
+  display: flex;
+  gap: var(--cc-ref-space-4);
+  align-items: baseline;
+}
+
+/*
+ * Compact separators sit in the gap before each item. The list clips its own
+ * edges, so the separator of an item that starts a new line is hidden and no
+ * line ever begins or ends with a dangling dot.
+ */
+.list[data-variant='compact'] {
+  overflow: hidden;
+}
+
+.list[data-variant='compact'] .item {
+  position: relative;
+}
+
+.list[data-variant='compact'] .item::before {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: calc(var(--cc-ref-space-12) / -2 - var(--cc-ref-space-4) / 2);
+  inline-size: var(--cc-ref-space-4);
+  block-size: var(--cc-ref-space-4);
+  border-radius: var(--cc-radius-circle);
+  background-color: var(--cc-color-border-strong);
+  content: '';
+  translate: 0 -50%;
+}
+
+:global([data-surface='dark']) .list[data-variant='compact'] .item::before {
+  background-color: var(--cc-color-border-inverse);
+}
+
+.list[data-variant='full'] .item {
+  flex-direction: column;
+}
+
+.term {
+  color: var(--cc-color-text-tertiary);
+}
+
+.value {
+  margin: 0;
+}
+
+:global([data-surface='dark']) .list {
+  color: var(--cc-color-text-inverse-secondary);
+}

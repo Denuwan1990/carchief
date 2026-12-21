@@ -1,0 +1,70 @@
+.label {
+  display: block;
+  color: var(--cc-color-text-primary);
+  font-family: var(--cc-type-label-family);
+  font-size: var(--cc-type-label-size);
+  font-weight: var(--cc-type-label-weight);
+  line-height: var(--cc-type-label-line-height);
+  letter-spacing: var(--cc-type-label-tracking);
+  overflow-wrap: anywhere;
+}
+
+/* A legend is a label for a group; reset the fieldset legend defaults. */
+.legend {
+  padding: 0;
+  margin-block-end: var(--cc-ref-space-8);
+}
+
+/* The asterisk is drawn in CSS with empty alternative text, so it is never read out. */
+.requiredMark::before {
+  content: '*' / '';
+  margin-inline-start: var(--cc-ref-space-4);
+  color: var(--cc-color-status-error-text);
+}
+
+.description {
+  color: var(--cc-color-text-secondary);
+  font-family: var(--cc-type-body-family);
+  font-size: var(--cc-type-label-size);
+  font-weight: var(--cc-type-body-weight);
+  line-height: var(--cc-type-label-line-height);
+  overflow-wrap: anywhere;
+}
+
+.error {
+  display: flex;
+  gap: var(--cc-ref-space-4);
+  align-items: flex-start;
+  color: var(--cc-color-status-error-text);
+  font-family: var(--cc-type-label-family);
+  font-size: var(--cc-type-label-size);
+  font-weight: var(--cc-type-label-weight);
+  line-height: var(--cc-type-label-line-height);
+  overflow-wrap: anywhere;
+}
+
+/* Centre the 16 px icon on the first 20 px line. */
+.errorIcon {
+  margin-block-start: 2px;
+}
+
+:global([data-surface='dark']) .label {
+  color: var(--cc-color-text-inverse);
+}
+
+:global([data-surface='dark']) .requiredMark::before {
+  color: var(--cc-color-status-error-icon-on-dark);
+}
+
+:global([data-surface='dark']) .description {
+  color: var(--cc-color-text-inverse-secondary);
+}
+
+/* On navy the text stays white for contrast; the icon carries the error colour and shape. */
+:global([data-surface='dark']) .error {
+  color: var(--cc-color-text-inverse);
+}
+
+:global([data-surface='dark']) .errorIcon {
+  color: var(--cc-color-status-error-icon-on-dark);
+}

@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+
+import { PRIMARY_DEMO_STOCK_ID, type StockId } from '@/domain';
+import type { InventorySource } from '@/services';
+
+/**
+ * Behaviour every InventorySource must have, whatever its backing store.
+ * Run it against the local adapter today and against an HTTP adapter later
+ * (with a recorded or mocked server) to prove the UI can switch sources.
+ */
+export function describeInventorySourceContract(name: string, createSource: () => InventorySource): void {
+  describe(`${name} satisfies the InventorySource contract`, () => {
+    it('finds a vehicle by exact stock ID, whatever the case and spacing', async () => {
+      const source = createSource();
+      const result = await source.search({ keyword: ' stk165047 ' });
+      expect(result.matchedStockId).toBe(PRIMARY_DEMO_STOCK_ID);
+      expect(result.items.map((vehicle) => vehicle.stockId)).toEqual([PRIMARY_DEMO_STOCK_ID]);
+      expect(result.total).toBe(1);
+    });
+
+    it('returns an empty result, not an error, when nothing matches', async () => {
+      const result = await createSource().search({ keyword: 'CCD-999999' });
+      expect(result).toEqual({ items: [], total: 0, matchedStockId: null });
+    });
+
+    it('gets one vehicle by stock ID and null for an unknown ID', async () => {
+      const source = createSource();
+      expect((await source.getByStockId(PRIMARY_DEMO_STOCK_ID))?.stockId).toBe(PRIMARY_DEMO_STOCK_ID);
+      expect(await source.getByStockId('CCD-999999' as StockId)).toBeNull();
+    });
+
+    it('lists a named collection in order', async () => {
+      const items = await createSource().listCollection('latestArrivals');
+      expect(items.length).toBeGreaterThan(0);
+      expect(new Set(items.map((vehicle) => vehicle.stockId)).size).toBe(items.length);
+    });
+
+    it('rejects an inverted range with an invalidQuery error', async () => {
+      await expect(createSource().search({ year: { from: 2023, to: 2019 } })).rejects.toMatchObject({
+        name: 'InventoryError',
+        code: 'invalidQuery',
+      });
+    });
+
+    it('rejects with an AbortError when the request is cancelled', async () => {
+      const controller = new AbortController();
+      controller.abort();
+      await expect(createSource().search({}, controller.signal)).rejects.toMatchObject({
+        name: 'AbortError',
+      });
+    });
+
+    it('returns results that callers cannot mutate into the source', async () => {
+      const source = createSource();
+      const first = await source.listCollection('premium');
+      expect(Object.isFrozen(first)).toBe(true);
+      const second = await source.listCollection('premium');
+      expect(second).toEqual(first);
+    });
+  });
+}

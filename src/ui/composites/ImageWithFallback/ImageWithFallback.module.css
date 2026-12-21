@@ -1,0 +1,51 @@
+.frame {
+  position: relative;
+  inline-size: 100%;
+  overflow: hidden;
+  background-color: var(--cc-color-surface-muted);
+}
+
+.image {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.frame[data-fit='contain'] .image {
+  object-fit: contain;
+}
+
+.fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-ref-space-8);
+  align-items: center;
+  justify-content: center;
+  padding: var(--cc-ref-space-16);
+  color: var(--cc-color-text-secondary);
+  text-align: center;
+}
+
+.fallbackLabel {
+  font-family: var(--cc-type-label-family);
+  font-size: var(--cc-type-label-size);
+  font-weight: var(--cc-type-label-weight);
+  line-height: var(--cc-type-label-line-height);
+}
+
+:global([data-surface='dark']) .frame {
+  background-color: var(--cc-color-surface-inverse-raised);
+}
+
+:global([data-surface='dark']) .fallback {
+  color: var(--cc-color-text-inverse-secondary);
+}
+
+@media (forced-colors: active) {
+  .frame {
+    border: var(--cc-ref-border-width-1) solid CanvasText;
+  }
+}

@@ -1,0 +1,10 @@
+.liveRegion {
+  color: var(--cc-color-text-secondary);
+  font-family: var(--cc-type-body-family);
+  font-size: var(--cc-type-specification-size);
+  line-height: var(--cc-type-specification-line-height);
+}
+
+:global([data-surface='dark']) .liveRegion {
+  color: var(--cc-color-text-inverse-secondary);
+}

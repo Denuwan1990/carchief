@@ -1,0 +1,151 @@
+.button {
+  --button-bg: var(--cc-color-action-primary-bg);
+  --button-bg-hover: var(--cc-color-action-primary-bg-hover);
+  --button-bg-pressed: var(--cc-color-action-primary-bg-pressed);
+  --button-text: var(--cc-color-action-primary-text);
+  --button-border: transparent;
+
+  display: inline-flex;
+  gap: var(--cc-ref-space-8);
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--cc-button-height-md);
+  max-inline-size: 100%;
+  padding-block: var(--cc-ref-space-8);
+  padding-inline: var(--cc-button-padding-x-md);
+  border: var(--cc-button-outline-width) solid var(--button-border);
+  border-radius: var(--cc-radius-button);
+  background-color: var(--button-bg);
+  color: var(--button-text);
+  font-family: var(--cc-type-button-family);
+  font-size: var(--cc-type-button-size);
+  font-weight: var(--cc-type-button-weight);
+  line-height: var(--cc-type-button-line-height);
+  letter-spacing: var(--cc-type-button-tracking);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color var(--cc-duration-button) var(--cc-easing-standard),
+    border-color var(--cc-duration-button) var(--cc-easing-standard);
+}
+
+.button[data-hovered] {
+  background-color: var(--button-bg-hover);
+}
+
+.button[data-pressed],
+.button[data-selected] {
+  background-color: var(--button-bg-pressed);
+}
+
+.button[data-size='sm'] {
+  min-block-size: var(--cc-button-height-sm);
+  padding-inline: var(--cc-button-padding-x-sm);
+}
+
+.button[data-size='lg'] {
+  min-block-size: var(--cc-button-height-lg);
+  padding-inline: var(--cc-button-padding-x-lg);
+}
+
+.button[data-full-width] {
+  inline-size: 100%;
+}
+
+.button[data-variant='secondary'] {
+  --button-bg: var(--cc-color-action-secondary-on-light-bg);
+  --button-bg-hover: var(--cc-color-action-secondary-on-light-bg-hover);
+  --button-bg-pressed: var(--cc-color-action-secondary-on-light-bg-pressed);
+  --button-text: var(--cc-color-action-secondary-on-light-text);
+}
+
+.button[data-variant='outline'] {
+  --button-bg: transparent;
+  --button-bg-hover: var(--cc-color-action-outline-on-light-bg-hover);
+  --button-bg-pressed: var(--cc-color-action-outline-on-light-bg-pressed);
+  --button-text: var(--cc-color-action-outline-on-light-text);
+  --button-border: var(--cc-color-action-outline-on-light-border);
+}
+
+.button[data-variant='text'] {
+  --button-bg: transparent;
+  --button-bg-hover: var(--cc-color-action-outline-on-light-bg-hover);
+  --button-bg-pressed: var(--cc-color-action-outline-on-light-bg-pressed);
+  --button-text: var(--cc-color-text-link);
+
+  padding-inline: var(--cc-ref-space-8);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+:global([data-surface='dark']) .button[data-variant='secondary'] {
+  --button-bg: var(--cc-color-action-secondary-on-dark-bg);
+  --button-bg-hover: var(--cc-color-action-secondary-on-dark-bg-hover);
+  --button-bg-pressed: var(--cc-color-action-secondary-on-dark-bg-pressed);
+  --button-text: var(--cc-color-action-secondary-on-dark-text);
+}
+
+:global([data-surface='dark']) .button[data-variant='outline'] {
+  --button-bg-hover: var(--cc-color-action-outline-on-dark-bg-hover);
+  --button-bg-pressed: var(--cc-color-action-outline-on-dark-bg-pressed);
+  --button-text: var(--cc-color-action-outline-on-dark-text);
+  --button-border: var(--cc-color-action-outline-on-dark-border);
+}
+
+:global([data-surface='dark']) .button[data-variant='text'] {
+  --button-bg-hover: var(--cc-color-action-outline-on-dark-bg-hover);
+  --button-bg-pressed: var(--cc-color-action-outline-on-dark-bg-pressed);
+  --button-text: var(--cc-color-text-link-inverse);
+}
+
+/* Disabled uses the disabled tokens, never opacity. Pending keeps its own colours. */
+.button[data-disabled]:not([data-pending]),
+.button[data-unavailable]:not([data-pending]) {
+  --button-bg: var(--cc-color-action-disabled-bg);
+  --button-bg-hover: var(--cc-color-action-disabled-bg);
+  --button-bg-pressed: var(--cc-color-action-disabled-bg);
+  --button-text: var(--cc-color-action-disabled-text);
+  --button-border: var(--cc-color-action-disabled-border);
+
+  cursor: not-allowed;
+}
+
+.button[data-pending] {
+  cursor: progress;
+}
+
+.label {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.spinner {
+  display: inline-flex;
+}
+
+.spinnerRing {
+  inline-size: var(--cc-icon-compact);
+  block-size: var(--cc-icon-compact);
+  border: var(--cc-ref-border-width-2) solid currentcolor;
+  border-block-start-color: transparent;
+  border-radius: var(--cc-radius-circle);
+  animation: spin 800ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (forced-colors: active) {
+  .button {
+    border-color: ButtonText;
+  }
+
+  .button[data-disabled],
+  .button[data-unavailable] {
+    border-color: GrayText;
+    color: GrayText;
+  }
+}

@@ -1,6 +1,8 @@
 # CarChief web app
 
-The React front end for CarChief, a global used-vehicle sourcing service. This repository currently holds the **engineering foundation**: tooling, design tokens, global styles, fonts, localisation, routing, an accessible application shell, Storybook and the test setup. **The homepage and product features are not built yet.** The only routes are a foundation check page and a not-found page.
+The React front end for CarChief, a global used-vehicle sourcing service. This repository holds the **engineering foundation** (tooling, design tokens, global styles, fonts, localisation, routing, an accessible application shell, Storybook and the test setup) and the **component library core**: domain rules, synthetic demo data, local services, generic and vehicle-specific components, and their Storybook documentation. **The homepage is not built yet.** The only routes are a foundation check page and a not-found page; the components are viewed in Storybook.
+
+All vehicles, prices, ports and request references are synthetic demonstration data. Nothing is sent to a real service.
 
 ## Requirements
 
@@ -50,11 +52,15 @@ Run `npm run verify` before every change you hand over, and `npm run verify:full
 
 ```
 src/
-  app/        application shell: providers, routes, layout, error boundary
-  features/   stateful behaviour (currently: locale)
-  i18n/       languages, catalogues and message files
-  ui/         design-system library (currently: tokens, global styles, fonts)
-  test/       shared test helpers (tests only)
+  app/         application shell: providers, routes, layout, error boundary
+  domain/      pure rules: stock IDs, prices, currency, compare, ranges, destinations
+  data/        synthetic demo vehicles, collections, ports and currencies
+  services/    inventory, quote and sourcing interfaces with local adapters
+  ui/          generic component library: tokens, primitives, composites
+  automotive/  vehicle components: card, price, status, specifications, save, compare
+  features/    stateful behaviour: locale and currency, wishlist, compare, vehicle collections
+  i18n/        languages, catalogues and message files
+  test/        shared test helpers and contract suites (tests only)
 scripts/      token generator and localisation check
 tests/
   architecture/  lint-rule fixtures for the import boundaries
@@ -65,7 +71,9 @@ docs/         developer documentation
 
 ## Documentation
 
-- [Architecture and import boundaries](docs/architecture.md)
+- [Architecture, import boundaries and state ownership](docs/architecture.md)
+- [Component library](docs/components.md)
+- [Domain rules, demo data and services](docs/data-and-services.md)
 - [Design tokens](docs/tokens.md)
 - [Testing](docs/testing.md)
 - [Accessibility](docs/accessibility.md)

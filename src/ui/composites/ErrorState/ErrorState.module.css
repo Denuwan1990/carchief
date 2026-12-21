@@ -1,0 +1,4 @@
+/* A load failure fills the area where the content would have been, so it reads as part of that region. */
+.errorState {
+  inline-size: 100%;
+}

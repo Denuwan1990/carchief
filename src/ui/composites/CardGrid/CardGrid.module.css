@@ -1,0 +1,18 @@
+/* Columns follow the cards-per-row layout token: 1, then 2 from 48em, 3 from 64em, 4 from 80em. */
+.cardGrid {
+  display: grid;
+  grid-template-columns: repeat(var(--cc-layout-cards-per-row), minmax(0, 1fr));
+  gap: var(--cc-layout-gutter);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.cardGrid[aria-busy='true'] {
+  cursor: progress;
+}

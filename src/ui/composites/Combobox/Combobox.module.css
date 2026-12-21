@@ -1,0 +1,208 @@
+.combobox {
+  --combobox-height: var(--cc-input-height-mobile);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-ref-space-4);
+  min-inline-size: 0;
+}
+
+.label {
+  color: var(--cc-color-text-primary);
+  font-family: var(--cc-type-label-family);
+  font-size: var(--cc-type-label-size);
+  font-weight: var(--cc-type-label-weight);
+  line-height: var(--cc-type-label-line-height);
+}
+
+.control {
+  position: relative;
+  display: flex;
+}
+
+.input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  block-size: var(--combobox-height);
+  padding-inline: var(--cc-input-padding-x) var(--cc-target-project);
+  border: var(--cc-ref-border-width-1) solid var(--cc-color-border-input);
+  border-radius: var(--cc-radius-input);
+  background-color: var(--cc-color-surface-raised);
+  color: var(--cc-color-text-primary);
+  font-family: var(--cc-type-body-family);
+  font-size: var(--cc-type-body-size);
+  line-height: var(--cc-type-body-line-height);
+}
+
+.input::placeholder {
+  color: var(--cc-color-text-tertiary);
+}
+
+.combobox[data-invalid] .input {
+  border-width: var(--cc-ref-border-width-2);
+  border-color: var(--cc-color-status-error-border);
+}
+
+.combobox[data-disabled] .input {
+  border-color: var(--cc-color-action-disabled-border);
+  background-color: var(--cc-color-action-disabled-bg);
+  color: var(--cc-color-action-disabled-text);
+  cursor: not-allowed;
+}
+
+.toggle {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  inline-size: var(--cc-target-project);
+  padding: 0;
+  border: 0;
+  border-radius: var(--cc-radius-input);
+  background-color: transparent;
+  color: var(--cc-color-text-secondary);
+  cursor: pointer;
+}
+
+.toggle svg {
+  transition: transform var(--cc-duration-suggestions) var(--cc-easing-standard);
+}
+
+.combobox[data-open] .toggle svg {
+  transform: rotate(180deg);
+}
+
+.toggle[data-disabled] {
+  color: var(--cc-color-action-disabled-text);
+  cursor: not-allowed;
+}
+
+.description {
+  color: var(--cc-color-text-secondary);
+  font-family: var(--cc-type-specification-family);
+  font-size: var(--cc-type-specification-size);
+  line-height: var(--cc-type-specification-line-height);
+}
+
+.error {
+  display: flex;
+  gap: var(--cc-ref-space-4);
+  align-items: center;
+  color: var(--cc-color-status-error-text);
+  font-family: var(--cc-type-label-family);
+  font-size: var(--cc-type-label-size);
+  font-weight: var(--cc-type-label-weight);
+  line-height: var(--cc-type-label-line-height);
+}
+
+.popover {
+  inline-size: var(--trigger-width);
+  max-block-size: 20rem;
+  overflow: auto;
+  border: var(--cc-ref-border-width-1) solid var(--cc-color-border-decorative);
+  border-radius: var(--cc-radius-dropdown);
+  background-color: var(--cc-color-surface-raised);
+  box-shadow: var(--cc-elevation-3);
+  color: var(--cc-color-text-primary);
+}
+
+.popover[data-entering] {
+  animation: suggestions-enter var(--cc-duration-suggestions) var(--cc-easing-enter);
+}
+
+.listBox {
+  padding-block: var(--cc-ref-space-4);
+  outline: none;
+}
+
+.option {
+  display: flex;
+  gap: var(--cc-ref-space-8);
+  align-items: center;
+  min-block-size: var(--cc-target-project);
+  padding-block: var(--cc-ref-space-8);
+  padding-inline: var(--cc-ref-space-16);
+  cursor: pointer;
+  outline: none;
+}
+
+.option[data-focused] {
+  background-color: var(--cc-color-surface-muted);
+}
+
+/* Keyboard focus in the list is virtual (aria-activedescendant), so the focused option carries its own ring. */
+.option[data-focus-visible] {
+  outline: var(--cc-focus-width) solid var(--cc-color-focus-ring-on-light);
+  outline-offset: calc(-1 * var(--cc-focus-width));
+}
+
+.optionText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.optionLabel {
+  font-family: var(--cc-type-body-family);
+  font-size: var(--cc-type-body-size);
+  line-height: var(--cc-type-body-line-height);
+  overflow-wrap: anywhere;
+}
+
+.optionDescription {
+  color: var(--cc-color-text-secondary);
+  font-family: var(--cc-type-specification-family);
+  font-size: var(--cc-type-specification-size);
+  line-height: var(--cc-type-specification-line-height);
+}
+
+.check {
+  color: var(--cc-color-text-brand);
+}
+
+.empty {
+  padding-block: var(--cc-ref-space-12);
+  padding-inline: var(--cc-ref-space-16);
+  color: var(--cc-color-text-secondary);
+  font-family: var(--cc-type-body-family);
+  font-size: var(--cc-type-body-size);
+}
+
+.combobox[data-size='compact'] .label {
+  font-size: var(--cc-type-specification-size);
+}
+
+@keyframes suggestions-enter {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (width >= 48em) {
+  .combobox:not([data-size='compact']) {
+    --combobox-height: var(--cc-input-height-desktop);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .popover[data-entering] {
+    animation: none;
+  }
+
+  .toggle svg {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .option[data-focused] {
+    outline: var(--cc-ref-border-width-2) solid Highlight;
+    outline-offset: calc(-1 * var(--cc-ref-border-width-2));
+  }
+
+  .combobox[data-invalid] .input {
+    border-color: CanvasText;
+  }
+}

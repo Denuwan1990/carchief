@@ -10,10 +10,19 @@
 
 ## Conventions
 
-- Render components with `renderWithProviders` from `@/test/render`. It wraps the locale provider and a memory router, and it takes `language` and `route` options.
+- Render components with `renderWithProviders` from `@/test/render`. It wraps the locale and currency providers and a memory router, and it takes `language`, `currency` and `route` options. Its `rerender` keeps the same providers, so state survives a re-render.
 - Query by role and accessible name. Use `user-event` for interaction.
 - Test behaviour a user or developer depends on, not implementation details.
 - Every end-to-end test fails on a console error, an uncaught page error or any request to another origin (`tests/e2e/fixtures.ts`).
+
+## Kinds of tests in the library
+
+- **Domain rules** (`src/domain`): table-driven, one row per case, including boundaries and invalid input.
+- **Fixtures** (`src/data/fixtures.test.ts`): the demo data obeys the domain rules (canonical unique stock IDs, valid prices, real collection members, compatible ports, licensed images only).
+- **Service contracts** (`src/test/inventorySourceContract.ts`): behaviour every `InventorySource` must have. The local adapter also has tests for latency (fake timers), injected failures, retry after failure and abort.
+- **Components**: role and name queries, keyboard operation, pending and disabled states, right-to-left rendering.
+- **Regression** (`src/features/vehicle-collection/sameNameRegression.test.tsx`): saved and compared vehicles keep their identity when two cards share a name and the list is reordered.
+- **Stories**: every story renders in Chromium and passes axe; stories with a `play` function also check interaction. Stories are independent of their order: `.storybook/preview.tsx` clears React Aria's live-announcer messages between stories.
 
 ## Accessibility checks
 
