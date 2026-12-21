@@ -1,0 +1,69 @@
+# CarChief React app: ignore rules
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+*.tsbuildinfo
+.vite/
+
+# Storybook output
+storybook-static/
+debug-storybook.log
+
+# Test and coverage reports (reference snapshots stay tracked)
+coverage/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Tool caches and logs
+.eslintcache
+.stylelintcache
+.cache/
+*.log
+npm-debug.log*
+
+# Environment variables and local credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.local.json
+*.local
+
+# Local AI assistant and agent configuration
+.claude/
+.codex/
+.cursor/
+.mcp.json
+CLAUDE.md
+AGENTS.md
+
+# Private working material (kept outside this repository)
+/private/
+/notes/
+/evidence/
+/prompts/
+
+# Raw design exports and archives
+*.make
+*.fig
+*.zip
+/figma-export/
+/.figma/
+
+# Operating system and editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+.idea/
+.vscode/*
+!.vscode/extensions.json

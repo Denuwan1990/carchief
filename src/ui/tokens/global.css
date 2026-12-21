@@ -1,0 +1,153 @@
+/*
+ * Global foundations: a small reset, base element styles, focus, motion and
+ * one utility. Component styles live in CSS Modules, which are unlayered and
+ * therefore always win over these layered rules. Every value is a token.
+ */
+@layer reset, base, utilities;
+
+@layer reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  * {
+    margin: 0;
+  }
+
+  html {
+    text-size-adjust: 100%;
+  }
+
+  img,
+  picture,
+  video,
+  canvas,
+  svg {
+    display: block;
+    max-inline-size: 100%;
+  }
+
+  img,
+  video {
+    block-size: auto;
+  }
+
+  input,
+  button,
+  textarea,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    background-color: var(--cc-color-surface-page);
+    color: var(--cc-color-text-primary);
+    font-family: var(--cc-type-body-family);
+    font-size: 100%;
+    font-weight: var(--cc-type-body-weight);
+    line-height: var(--cc-type-body-line-height);
+    letter-spacing: var(--cc-type-body-tracking);
+  }
+
+  body {
+    min-block-size: 100dvb;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--cc-type-section-family);
+    font-weight: var(--cc-type-section-weight);
+    text-wrap: balance;
+  }
+
+  p,
+  li,
+  dd,
+  dt,
+  figcaption,
+  blockquote,
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    overflow-wrap: break-word;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  a {
+    color: var(--cc-color-text-link);
+    text-underline-offset: 0.2em;
+  }
+
+  /* Visible focus for keyboard users: a 3px ring outside a 2px light gap. */
+  :focus-visible {
+    outline: var(--cc-focus-width) solid var(--cc-color-focus-ring-on-light);
+    outline-offset: var(--cc-focus-offset);
+    box-shadow: 0 0 0 var(--cc-focus-gap) var(--cc-color-focus-gap);
+  }
+
+  /* Programmatic focus targets (the main landmark after navigation) show no ring for pointer users. */
+  [tabindex='-1']:focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  @media (forced-colors: active) {
+    :focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}
+
+/* Reduced motion: honour the system setting; data-cc-motion lets Storybook and tests preview it. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+:root[data-cc-motion='reduce'] *,
+:root[data-cc-motion='reduce'] *::before,
+:root[data-cc-motion='reduce'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+@layer utilities {
+  /* Hidden visually, still read by assistive technology. */
+  .cc-visually-hidden:not(:focus, :active) {
+    position: absolute !important;
+    inline-size: 1px !important;
+    block-size: 1px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    clip-path: inset(50%) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+  }
+}

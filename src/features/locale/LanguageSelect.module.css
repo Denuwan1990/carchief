@@ -1,0 +1,28 @@
+.root {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: var(--cc-ref-space-8);
+}
+
+.label {
+  font-size: var(--cc-type-label-size);
+  font-weight: var(--cc-type-label-weight);
+  line-height: var(--cc-type-label-line-height);
+}
+
+.select {
+  min-block-size: var(--cc-target-project);
+  padding-inline: var(--cc-ref-space-12);
+  border: var(--cc-ref-border-width-1) solid var(--cc-color-border-input);
+  border-radius: var(--cc-radius-input);
+  background-color: var(--cc-color-surface-raised);
+}
+
+.notice {
+  grid-column: 1 / -1;
+  max-inline-size: 32ch;
+  font-size: var(--cc-type-specification-size);
+  line-height: var(--cc-type-specification-line-height);
+  color: var(--cc-color-text-secondary);
+}

@@ -1,0 +1,21 @@
+{
+  "app.documentTitle": "{page} | CarChief",
+  "app.homeLink": "CarChief home",
+  "app.skipToContent": "Skip to main content",
+  "error.body": "The page could not be shown. Reload the page to try again.",
+  "error.heading": "Something went wrong",
+  "error.reload": "Reload page",
+  "foundation.direction": "Text direction",
+  "foundation.directionValue": "{direction, select, rtl {Right to left} other {Left to right}}",
+  "foundation.intro": "This is the development shell of the CarChief website. It confirms that design tokens, fonts, localisation and routing work. The homepage is built in a later phase.",
+  "foundation.language": "Interface language",
+  "foundation.localeHeading": "Locale check",
+  "foundation.samplePrice": "Example price",
+  "foundation.sampleStock": "Example stock ID",
+  "foundation.title": "Engineering foundation",
+  "language.fallbackNotice": "{language} is not available yet. The site is shown in English.",
+  "language.label": "Language",
+  "notFound.body": "The page you asked for does not exist or has moved.",
+  "notFound.home": "Go to the home page",
+  "notFound.title": "Page not found"
+}

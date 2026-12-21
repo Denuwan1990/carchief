@@ -1,0 +1,114 @@
+.scroller {
+  max-inline-size: 100%;
+  overflow: auto;
+}
+
+.table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--cc-type-specification-size);
+  line-height: var(--cc-type-specification-line-height);
+}
+
+.caption {
+  padding-block-end: var(--cc-ref-space-12);
+  font-family: var(--cc-type-subheading-family);
+  font-size: var(--cc-type-subheading-size);
+  font-weight: var(--cc-type-subheading-weight);
+  line-height: var(--cc-type-subheading-line-height);
+  text-align: start;
+}
+
+.table th,
+.table td {
+  padding-block: var(--cc-ref-space-8);
+  padding-inline: var(--cc-ref-space-12);
+  border-block-end: var(--cc-ref-border-width-1) solid var(--cc-color-border-divider);
+  text-align: start;
+  vertical-align: middle;
+}
+
+.note,
+.responsive {
+  display: block;
+  color: var(--cc-color-text-secondary);
+}
+
+.swatch {
+  display: block;
+  inline-size: var(--cc-ref-space-48);
+  block-size: var(--cc-ref-space-32);
+  border: var(--cc-ref-border-width-1) solid var(--cc-color-border-decorative);
+  border-radius: var(--cc-radius-badge);
+}
+
+.bar {
+  display: block;
+  block-size: var(--cc-ref-space-12);
+  background-color: var(--cc-color-action-primary-bg);
+}
+
+.box {
+  display: block;
+  inline-size: var(--cc-ref-space-64);
+  block-size: var(--cc-ref-space-48);
+  border: var(--cc-ref-border-width-1) solid var(--cc-color-border-decorative);
+  background-color: var(--cc-color-surface-raised);
+}
+
+.typeSample {
+  margin-block: var(--cc-ref-space-8);
+}
+
+.stack {
+  display: grid;
+  gap: var(--cc-ref-space-24);
+}
+
+.focusDemo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cc-ref-space-24);
+  padding: var(--cc-ref-space-24);
+}
+
+.focusDemo button {
+  min-block-size: var(--cc-button-height-sm);
+  padding-inline: var(--cc-button-padding-x-sm);
+  border: var(--cc-ref-border-width-1) solid var(--cc-color-border-input);
+  border-radius: var(--cc-radius-button);
+  background-color: var(--cc-color-surface-raised);
+}
+
+.inverse {
+  background-color: var(--cc-color-surface-inverse);
+  color: var(--cc-color-text-inverse);
+}
+
+.inverse :focus-visible {
+  outline-color: var(--cc-color-focus-ring-on-dark);
+  box-shadow: 0 0 0 var(--cc-focus-gap) var(--cc-color-surface-inverse);
+}
+
+.motionTrack {
+  position: relative;
+  block-size: var(--cc-ref-space-12);
+  border-radius: var(--cc-radius-circle);
+  background-color: var(--cc-color-surface-muted);
+  overflow: hidden;
+}
+
+.motionDot {
+  position: absolute;
+  inset-block: 0;
+  inline-size: var(--cc-ref-space-12);
+  border-radius: var(--cc-radius-circle);
+  background-color: var(--cc-color-action-primary-bg);
+  animation: slide var(--cc-duration-drawer) var(--cc-easing-standard) 2 alternate;
+}
+
+@keyframes slide {
+  to {
+    inset-inline-start: calc(100% - var(--cc-ref-space-12));
+  }
+}

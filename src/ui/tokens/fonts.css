@@ -1,0 +1,40 @@
+/*
+ * Self-hosted variable fonts (SIL Open Font License 1.1), bundled by Vite from
+ * the @fontsource-variable packages: no runtime request leaves the site. Each
+ * file covers one unicode range, so a browser downloads only the scripts a
+ * page uses; Noto Sans Arabic loads only when Arabic text is present.
+ * Licence notices: src/ui/tokens/FONT-LICENSES.md.
+ */
+@import '@fontsource-variable/manrope/wght.css';
+@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource-variable/noto-sans-arabic/wght.css';
+
+/*
+ * Metric-compatible fallbacks: a local Arial (or the
+ * metric-identical Liberation Sans) scaled so text occupies about the same
+ * space before the web font arrives, which limits layout shift. Each
+ * fallback is limited to the scripts its web font covers: a local Arial also
+ * contains Arabic, and without the range it would claim Arabic text before
+ * Noto Sans Arabic is reached in the stack. Values were
+ * measured in Chromium on 2026-12-21 against the latin subsets at 400 weight
+ * (canvas text width and font bounding box); re-measure if the fonts change.
+ */
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial'), local('Liberation Sans');
+  size-adjust: 106.68%;
+  ascent-override: 90.93%;
+  descent-override: 22.5%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-05FF, U+1D00-1FFF, U+2000-2BFF, U+2C60-2C7F, U+A640-A69F, U+A720-A7FF, U+FB00-FB06;
+}
+
+@font-face {
+  font-family: 'Manrope Fallback';
+  src: local('Arial'), local('Liberation Sans');
+  size-adjust: 101.47%;
+  ascent-override: 105.45%;
+  descent-override: 29.57%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-05FF, U+1D00-1FFF, U+2000-2BFF, U+2C60-2C7F, U+A640-A69F, U+A720-A7FF, U+FB00-FB06;
+}

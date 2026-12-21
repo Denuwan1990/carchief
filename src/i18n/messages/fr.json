@@ -1,0 +1,21 @@
+{
+  "app.documentTitle": "{page} | CarChief",
+  "app.homeLink": "CarChief, accueil",
+  "app.skipToContent": "Aller au contenu principal",
+  "error.body": "La page n’a pas pu être affichée. Rechargez la page pour réessayer.",
+  "error.heading": "Une erreur s’est produite",
+  "error.reload": "Recharger la page",
+  "foundation.direction": "Sens du texte",
+  "foundation.directionValue": "{direction, select, rtl {De droite à gauche} other {De gauche à droite}}",
+  "foundation.intro": "Ceci est l’environnement de développement du site CarChief. Il confirme que les jetons de design, les polices, la localisation et la navigation fonctionnent. La page d’accueil sera réalisée dans une phase ultérieure.",
+  "foundation.language": "Langue de l’interface",
+  "foundation.localeHeading": "Vérification de la langue",
+  "foundation.samplePrice": "Exemple de prix",
+  "foundation.sampleStock": "Exemple de référence de stock",
+  "foundation.title": "Fondations techniques",
+  "language.fallbackNotice": "{language} n’est pas encore disponible. Le site s’affiche en anglais.",
+  "language.label": "Langue",
+  "notFound.body": "La page demandée n’existe pas ou a été déplacée.",
+  "notFound.home": "Aller à la page d’accueil",
+  "notFound.title": "Page introuvable"
+}

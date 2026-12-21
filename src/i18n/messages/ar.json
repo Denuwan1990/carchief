@@ -1,0 +1,21 @@
+{
+  "app.documentTitle": "{page} | CarChief",
+  "app.homeLink": "CarChief، الصفحة الرئيسية",
+  "app.skipToContent": "انتقل إلى المحتوى الرئيسي",
+  "error.body": "تعذّر عرض الصفحة. أعد تحميل الصفحة للمحاولة مرة أخرى.",
+  "error.heading": "حدث خطأ ما",
+  "error.reload": "إعادة تحميل الصفحة",
+  "foundation.direction": "اتجاه النص",
+  "foundation.directionValue": "{direction, select, rtl {من اليمين إلى اليسار} other {من اليسار إلى اليمين}}",
+  "foundation.intro": "هذه بيئة التطوير لموقع CarChief. تؤكد أن رموز التصميم والخطوط والترجمة والتنقل تعمل بشكل صحيح. سيتم إنشاء الصفحة الرئيسية في مرحلة لاحقة.",
+  "foundation.language": "لغة الواجهة",
+  "foundation.localeHeading": "التحقق من اللغة",
+  "foundation.samplePrice": "سعر توضيحي",
+  "foundation.sampleStock": "رقم مخزون توضيحي",
+  "foundation.title": "الأساس الهندسي",
+  "language.fallbackNotice": "{language} غير متاحة بعد. يُعرض الموقع باللغة الإنجليزية.",
+  "language.label": "اللغة",
+  "notFound.body": "الصفحة التي طلبتها غير موجودة أو تم نقلها.",
+  "notFound.home": "الانتقال إلى الصفحة الرئيسية",
+  "notFound.title": "الصفحة غير موجودة"
+}

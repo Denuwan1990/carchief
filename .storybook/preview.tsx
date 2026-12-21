@@ -1,0 +1,88 @@
+import '../src/ui/styles.css';
+
+import type { Decorator, Preview } from '@storybook/react-vite';
+import { useEffect, type ReactNode } from 'react';
+
+import { LocaleProvider } from '../src/features/locale';
+import { isInterfaceLanguage } from '../src/i18n';
+
+/** Wraps every story in the application's locale provider; remounts when the toolbar locale changes. */
+const withLocale: Decorator = (Story, context) => {
+  const requested = String(context.globals.locale ?? 'en');
+  const language = isInterfaceLanguage(requested) ? requested : 'en';
+  return (
+    <LocaleProvider key={language} initialLanguage={language}>
+      <Story />
+    </LocaleProvider>
+  );
+};
+
+/** Applies the reduced-motion preview through the same hook the global stylesheet honours. */
+function MotionPreference({ reduce, children }: { readonly reduce: boolean; readonly children: ReactNode }) {
+  useEffect(() => {
+    const root = document.documentElement;
+    if (reduce) root.dataset.ccMotion = 'reduce';
+    else delete root.dataset.ccMotion;
+  }, [reduce]);
+  return children;
+}
+
+const withMotion: Decorator = (Story, context) => (
+  <MotionPreference reduce={context.globals.motion === 'reduce'}>
+    <Story />
+  </MotionPreference>
+);
+
+const viewport = (name: string, width: number, height: number, type: 'mobile' | 'tablet' | 'desktop') => ({
+  name,
+  styles: { width: `${width}px`, height: `${height}px` },
+  type,
+});
+
+const preview: Preview = {
+  decorators: [withMotion, withLocale],
+  globalTypes: {
+    locale: {
+      description: 'Interface language',
+      toolbar: {
+        title: 'Language',
+        icon: 'globe',
+        items: [
+          { value: 'en', title: 'English' },
+          { value: 'fr', title: 'Français' },
+          { value: 'ar', title: 'العربية (RTL)' },
+          { value: 'de', title: 'Deutsch (English fallback)' },
+        ],
+        dynamicTitle: true,
+      },
+    },
+    motion: {
+      description: 'Motion preference',
+      toolbar: {
+        title: 'Motion',
+        icon: 'transfer',
+        items: [
+          { value: 'no-preference', title: 'Full motion' },
+          { value: 'reduce', title: 'Reduced motion' },
+        ],
+        dynamicTitle: true,
+      },
+    },
+  },
+  initialGlobals: { locale: 'en', motion: 'no-preference' },
+  parameters: {
+    layout: 'padded',
+    a11y: { test: 'error' },
+    viewport: {
+      options: {
+        reflow320: viewport('Reflow 320', 320, 640, 'mobile'),
+        phone390: viewport('Phone 390', 390, 844, 'mobile'),
+        tablet768: viewport('Tablet 768', 768, 1024, 'tablet'),
+        desktop1024: viewport('Desktop 1024', 1024, 768, 'desktop'),
+        desktop1440: viewport('Desktop 1440', 1440, 900, 'desktop'),
+      },
+    },
+  },
+};
+
+export default preview;
