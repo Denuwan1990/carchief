@@ -32,6 +32,8 @@ describe('SimulatedQuoteService', () => {
     ['no port', { ...quote, destination: { countryCode: 'LK', portId: null } }],
     ['a WhatsApp reply without a number', { ...quote, contact: { ...quote.contact, phone: '' } }],
     ['a general quote without a message', { ...quote, stockId: null, message: '  ' }],
+    ['a name above its limit', { ...quote, contact: { ...quote.contact, name: 'a'.repeat(101) } }],
+    ['a message above its limit', { ...quote, message: 'a'.repeat(2001) }],
   ])('rejects %s as an invalid request', async (_name, request) => {
     await expect(new SimulatedQuoteService().submit(request)).rejects.toMatchObject({
       code: 'invalidRequest',
@@ -69,6 +71,19 @@ describe('SimulatedSourcingService', () => {
     await expect(new SimulatedSourcingService().submit(request)).resolves.toEqual({
       reference: 'DEMO-S-0001',
       isSimulated: true,
+    });
+  });
+
+  it.each<[string, SourcingRequest]>([
+    ['a name above its limit', { ...request, contact: { ...request.contact, name: 'a'.repeat(101) } }],
+    ['a message above its limit', { ...request, message: 'a'.repeat(2001) }],
+    ...[0, 10_000_001, Number.POSITIVE_INFINITY].map((to): [string, SourcingRequest] => [
+      `a budget of ${String(to)}`,
+      { ...request, wishes: { ...request.wishes, budgetUsd: { from: null, to } } },
+    ]),
+  ])('rejects %s as an invalid request', async (_name, invalid) => {
+    await expect(new SimulatedSourcingService().submit(invalid)).rejects.toMatchObject({
+      code: 'invalidRequest',
     });
   });
 

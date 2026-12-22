@@ -195,3 +195,90 @@ test.describe('automated accessibility scan of the journey states (axe-core)', (
     expect(await scan(page)).toEqual([]);
   });
 });
+
+for (const [language, notice] of [
+  ['en', 'The stock ID in this link is not valid.'],
+  ['ar', 'رقم المخزون في هذا الرابط غير صالح.'],
+  ['fr', 'Le numéro de stock indiqué dans ce lien n’est pas valide.'],
+] as const) {
+  test(`a link with a false stock ID shows a short notice and never its text, in ${language}`, async ({
+    page,
+  }) => {
+    test.skip(test.info().project.name === 'chromium-phone', 'the size is set in the test');
+    await page.goto(`/quote?stock=${'W'.repeat(3000)}`);
+    await page.getByRole('combobox', { name: 'Language' }).selectOption(language);
+    await page.setViewportSize({ width: 320, height: 800 });
+    const alert = page.getByText(notice);
+    await expect(alert).toBeVisible();
+    expect((await alert.boundingBox())!.height).toBeLessThanOrEqual(200);
+    expect(await page.locator('main').textContent()).not.toContain('WWW');
+    await noHorizontalScroll(page);
+  });
+}
+
+/** Fills the contact fields that both request forms share. */
+async function fillDetails(page: Page, phone: string) {
+  await page.getByRole('combobox', { name: /Destination country/ }).selectOption('LK');
+  await page.getByRole('combobox', { name: /Port of arrival/ }).selectOption('LKHBA');
+  await page.getByRole('textbox', { name: /Full name/ }).fill('Test Buyer');
+  await page.getByRole('textbox', { name: /Email address/ }).fill('buyer@example.test');
+  await page.getByRole('combobox', { name: /Phone country code/ }).fill('+94');
+  await expect(page.getByRole('combobox', { name: /Phone country code/ })).toHaveValue(/Sri Lanka/);
+  // Leaving the field closes its list, which hides the rest of the page from assistive tools while it is open.
+  await page.keyboard.press('Tab');
+  await page.getByRole('textbox', { name: /Phone number/ }).fill(phone);
+}
+
+test.describe('correcting values that cannot be used', () => {
+  test('a quote request keeps a long message and a wrong phone number until they are corrected', async ({
+    page,
+  }) => {
+    await page.goto('/quote');
+    await fillDetails(page, 'call me 123456 maybe');
+    const message = page.getByRole('textbox', { name: /What would you like a quote for/ });
+    await message.fill('a'.repeat(2001));
+    await page.getByRole('button', { name: 'Send quote request' }).click();
+    await page.getByRole('link', { name: 'Shorten your message to 2,000 characters or fewer' }).click();
+    await expect(message).toBeFocused();
+    await expect(message).toHaveValue('a'.repeat(2001));
+    await message.fill('A hybrid wagon');
+    await page.getByRole('link', { name: /^Use only numbers, spaces and/ }).click();
+    const phone = page.getByRole('textbox', { name: /Phone number/ });
+    await expect(phone).toBeFocused();
+    await phone.fill('077ー123ー4567 ext 12');
+    await page.getByRole('button', { name: 'Send quote request' }).click();
+    await expect(page.getByText('DEMO-Q-0001')).toBeVisible();
+  });
+
+  test('a sourcing request asks for a budget in range, in the currency shown', async ({ page }) => {
+    await page.goto('/find-a-car');
+    await fillDetails(page, '77 123 4567');
+    const budget = page.getByRole('textbox', { name: /Maximum budget/ });
+    await budget.fill('0');
+    await page.getByRole('button', { name: 'Send sourcing request' }).click();
+    await page.getByRole('link', { name: /^Enter a budget from USD.1 to USD.10,000,000$/ }).click();
+    await expect(budget).toBeFocused();
+    await budget.fill('15,000');
+    await page.getByRole('button', { name: 'Send sourcing request' }).click();
+    await expect(page.getByText('DEMO-S-0001')).toBeVisible();
+  });
+});
+
+for (const language of ['en', 'ar', 'fr'] as const) {
+  test(`the limits of a request form fit 320 px in ${language}`, async ({ page }) => {
+    test.skip(test.info().project.name === 'chromium-phone', 'the size is set in the test');
+    await page.goto('/find-a-car');
+    await page.getByRole('combobox', { name: 'Language' }).selectOption(language);
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.locator('#sourcing-budget').fill('0');
+    await page.locator('#sourcing-name').fill('a'.repeat(101));
+    await page.locator('#sourcing-email').fill(`${'a'.repeat(250)}@b.co`);
+    await page.locator('#sourcing-phone').fill('call 123456');
+    await page.locator('#sourcing-message').fill('a'.repeat(2001));
+    await page.locator('form button[type="submit"]').click();
+    const problems = page.locator('main [role="alert"] a');
+    await expect(problems).toHaveCount(7);
+    await noHorizontalScroll(page);
+    expect(await scan(page)).toEqual([]);
+  });
+}

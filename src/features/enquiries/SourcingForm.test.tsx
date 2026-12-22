@@ -3,6 +3,7 @@ import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { DestinationSelection } from '@/domain';
+import { CurrencySelect } from '@/features/locale';
 import { SimulatedSourcingService } from '@/services';
 import { renderInApp } from '@/test/renderApp';
 
@@ -25,6 +26,7 @@ async function fillContact(user: UserEvent) {
 }
 
 const send = () => screen.getByRole('button', { name: /Send sourcing request/ });
+const budget = () => screen.getByRole('textbox', { name: /Maximum budget/ });
 
 describe('SourcingForm', () => {
   it('starts from the make, model and body type it was given, and the shared destination', () => {
@@ -62,6 +64,76 @@ describe('SourcingForm', () => {
     expect(screen.getByRole('textbox', { name: /Maximum budget/ })).toHaveAccessibleDescription(
       'Enter the budget as a whole number',
     );
+  });
+
+  it.each([
+    ['0', 'USD', 'Enter a budget from USD 1 to USD 10,000,000'],
+    ['10000001', 'USD', 'Enter a budget from USD 1 to USD 10,000,000'],
+    ['9'.repeat(400), 'USD', 'Enter a budget from USD 1 to USD 10,000,000'],
+    ['50', 'JPY', 'Enter a budget from JPY 150 to JPY 1,500,000,000'],
+  ])('refuses a budget of %s %s with the limits in that currency', async (typed, currency, message) => {
+    const user = userEvent.setup();
+    const service = new SimulatedSourcingService();
+    const submit = vi.spyOn(service, 'submit');
+    renderInApp(
+      <>
+        <SourcingForm prefill={{}} />
+        <CurrencySelect />
+      </>,
+      { sourcingService: service, initialDestination: { countryCode: 'LK', portId: 'LKHBA' } },
+    );
+    await user.selectOptions(screen.getByRole('combobox', { name: /Currency/ }), currency);
+    await user.click(budget());
+    await user.paste(typed);
+    await fillContact(user);
+    await user.click(send());
+    // The amount and its currency are joined by a no-break space.
+    const description = budget().getAttribute('aria-describedby');
+    expect(document.getElementById(description ?? '')?.textContent.replace(/\u00A0/g, ' ')).toContain(
+      message,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(message);
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['12000000', 'USD', 'JPY'],
+    ['50', 'JPY', 'USD'],
+    ['149', 'JPY', 'USD'],
+    ['1', 'AUD', 'USD'],
+    ['1500000074', 'JPY', 'USD'],
+    ['9'.repeat(22), 'USD', 'JPY'],
+    ['9'.repeat(400), 'USD', 'JPY'],
+  ])('keeps a budget of %s %s out of range when the currency becomes %s', async (typed, from, to) => {
+    const user = userEvent.setup();
+    renderInApp(
+      <>
+        <SourcingForm prefill={{}} />
+        <CurrencySelect />
+      </>,
+      { initialDestination: { countryCode: 'LK', portId: 'LKHBA' } },
+    );
+    const currency = screen.getByRole('combobox', { name: /Currency/ });
+    await user.selectOptions(currency, from);
+    await user.click(budget());
+    await user.paste(typed);
+    await user.selectOptions(currency, to);
+    expect((budget() as HTMLInputElement).value).toMatch(/^\d+$/);
+    await fillContact(user);
+    await user.click(send());
+    expect(budget()).toHaveAccessibleDescription(/^Enter a budget from/);
+  });
+
+  it('keeps a message that is too long and says how to correct it', async () => {
+    const user = userEvent.setup();
+    renderSourcing();
+    const message = screen.getByRole('textbox', { name: /Anything else/ });
+    await user.click(message);
+    await user.paste('a'.repeat(2001));
+    await fillContact(user);
+    await user.click(send());
+    expect(message).toHaveValue('a'.repeat(2001));
+    expect(message).toHaveAccessibleDescription('Shorten your message to 2,000 characters or fewer');
   });
 
   it('needs a destination country and links the summary to it', async () => {

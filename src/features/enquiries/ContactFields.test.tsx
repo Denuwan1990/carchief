@@ -149,3 +149,26 @@ describe('ContactFields phone country', () => {
     expect(screen.getByRole('option').textContent).toContain('\u2066+81\u2069');
   });
 });
+
+describe('ContactFields messages', () => {
+  it.each([
+    ['name', 'Full name', 'Shorten your full name to 100 characters or fewer'],
+    ['email', 'Email address', 'Shorten your email address to 254 characters or fewer'],
+    ['phone', 'Phone number', 'Shorten your phone number to 32 characters or fewer'],
+  ] as const)('gives the limit when the %s is too long', (field, label, message) => {
+    renderContact({ initial: { replyBy: 'phone' }, issues: { [field]: 'tooLong' } });
+    expect(screen.getByRole('textbox', { name: new RegExp(label) })).toHaveAccessibleDescription(message);
+  });
+
+  it('says which characters a phone number may hold, and how to add an extension', () => {
+    renderContact({ initial: { replyBy: 'phone' }, issues: { phone: 'phoneCharacters' } });
+    expect(screen.getByRole('textbox', { name: /Phone number/ })).toHaveAccessibleDescription(
+      'Use only numbers, spaces and + ( ) - . / in the phone number. Add an extension after #',
+    );
+  });
+
+  it('does not cut pasted text', () => {
+    renderContact();
+    for (const field of screen.getAllByRole('textbox')) expect(field).not.toHaveAttribute('maxlength');
+  });
+});

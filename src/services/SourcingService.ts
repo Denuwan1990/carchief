@@ -1,4 +1,6 @@
 import {
+  budgetIssue,
+  messageIssue,
   validateRange,
   type BodyType,
   type ContactDetails,
@@ -37,11 +39,15 @@ export class SimulatedSourcingService implements SourcingService {
   }
 
   submit(request: SourcingRequest, signal?: AbortSignal): Promise<RequestConfirmation> {
-    const ranges = [request.wishes.year, request.wishes.budgetUsd].filter((range) => range !== undefined);
+    const { year, budgetUsd } = request.wishes;
+    const ranges = [year, budgetUsd].filter((range) => range !== undefined);
     const invalid =
       contactIssues(request.contact) ||
       !request.destination.countryCode ||
-      ranges.some((range) => !validateRange(range).valid);
+      messageIssue(request.message ?? '', false) !== null ||
+      ranges.some((range) => !validateRange(range).valid) ||
+      // The budget is in US dollars here.
+      [budgetUsd?.from ?? null, budgetUsd?.to ?? null].some((amount) => budgetIssue(amount, 1) !== null);
     if (invalid)
       return Promise.reject(new RequestError('invalidRequest', 'The sourcing request is incomplete.'));
     return this.service.confirm(signal);

@@ -10,6 +10,7 @@
   },
   "include": [
     "vite.config.ts",
+    "security-headers.ts",
     "vitest.config.ts",
     "eslint.config.js",
     "stylelint.config.js",

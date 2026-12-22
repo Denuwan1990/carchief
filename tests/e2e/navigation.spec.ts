@@ -110,3 +110,30 @@ test('the skip link keeps a confirmation on screen', async ({ page }) => {
   await expect(page.locator('main')).toBeFocused();
   await expect(page.getByText('DEMO-Q-0001')).toBeVisible();
 });
+
+test.describe('an address with a malformed fragment', () => {
+  test('keeps the page, its header and a typed draft', async ({ page }) => {
+    await page.goto('/');
+    await (await footerLink(page, 'Buying', 'Request a quote')).click();
+    const name = page.getByRole('textbox', { name: /Full name/ });
+    await name.fill('Test Buyer');
+    await page.evaluate(() => {
+      window.location.hash = '#%';
+    });
+    await expect(page).toHaveURL(/#%$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Request a quote' })).toBeVisible();
+    await expect(page.getByRole('banner')).toBeVisible();
+    await expect(page.getByRole('contentinfo')).toBeVisible();
+    await expect(name).toHaveValue('Test Buyer');
+  });
+
+  test('still opens when Back returns to it', async ({ page }) => {
+    await page.goto('/quote#%');
+    await (await footerLink(page, 'Marketplace', /Find a car for me/i)).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Find a car for me' })).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole('heading', { level: 1, name: 'Request a quote' })).toBeVisible();
+    await expect(page.getByRole('banner')).toBeVisible();
+    await expect(page.locator('main')).toBeFocused();
+  });
+});

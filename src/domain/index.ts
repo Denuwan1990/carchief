@@ -41,5 +41,8 @@ export {
   transmissionOrder,
 } from './filters';
 export type { DiscountBand, MileageStepKm } from './filters';
-export { replyChannels, validateContact } from './contact';
+export { budgetBounds, budgetIssue, convertBudget } from './budget';
+export type { BudgetIssue } from './budget';
+export { cleanText } from './text';
+export { cleanContact, contactLimits, messageIssue, replyChannels, validateContact } from './contact';
 export type { ContactDetails, ContactField, ContactIssue, ContactIssues, ReplyChannel } from './contact';

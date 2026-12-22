@@ -176,85 +176,90 @@ for (const [width, height] of [
   }
 }
 
-for (const width of [768, 1024, 1280, 1440, 1920]) {
-  for (const language of ['en', 'ar', 'fr'] as const) {
-    test(`hero words stay readable over the pictures at ${String(width)} px in ${language}`, async ({
-      page,
-    }) => {
-      test.skip(test.info().project.name !== 'chromium', 'measured once, from the pixels on screen');
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      await page.setViewportSize({ width, height: 900 });
-      await page.goto('/');
-      await page.getByRole('combobox', { name: 'Language' }).selectOption(language);
-      await expect(page.locator('html')).toHaveAttribute('lang', language);
-      const region = page.locator('main section[aria-roledescription]').first();
-      for (const index of [0, 1, 2]) {
-        const slide = region.locator('[role="group"]').nth(index);
-        if (index > 0) {
-          await region.getByRole('button', { name: new RegExp(`${String(index + 1)}.*3.*:`) }).click();
-        }
-        await expect(slide).toHaveAttribute('data-current', 'true');
-        await expect
-          .poll(() => slide.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth))
-          .toBeGreaterThan(1);
-        const words = await slide.locator('> :first-child').evaluate((copy) => {
-          const found: { text: string; color: string; rect: number[] }[] = [];
-          const texts = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
-          while (texts.nextNode()) {
-            const range = document.createRange();
-            range.selectNodeContents(texts.currentNode);
-            const color = getComputedStyle(texts.currentNode.parentElement!).color;
-            for (const { x, y, width: w, height: h } of range.getClientRects())
-              found.push({ text: texts.currentNode.textContent!, color, rect: [x, y, w, h] });
+test.describe('contrast over the pictures', () => {
+  // This test hides the words with a style of its own, which the content policy would block.
+  test.use({ bypassCSP: true });
+
+  for (const width of [768, 1024, 1280, 1440, 1920]) {
+    for (const language of ['en', 'ar', 'fr'] as const) {
+      test(`hero words stay readable over the pictures at ${String(width)} px in ${language}`, async ({
+        page,
+      }) => {
+        test.skip(test.info().project.name !== 'chromium', 'measured once, from the pixels on screen');
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto('/');
+        await page.getByRole('combobox', { name: 'Language' }).selectOption(language);
+        await expect(page.locator('html')).toHaveAttribute('lang', language);
+        const region = page.locator('main section[aria-roledescription]').first();
+        for (const index of [0, 1, 2]) {
+          const slide = region.locator('[role="group"]').nth(index);
+          if (index > 0) {
+            await region.getByRole('button', { name: new RegExp(`${String(index + 1)}.*3.*:`) }).click();
           }
-          return found;
-        });
-        const hidden = await page.addStyleTag({
-          content:
-            'main section:first-of-type * { color: transparent !important; transition: none !important; }',
-        });
-        const screen = (await page.screenshot()).toString('base64');
-        await hidden.evaluate((style) => {
-          (style as HTMLStyleElement).remove();
-        });
-        const lowest = await page.evaluate(
-          async ({ source, lines }) => {
-            const image = new Image();
-            image.src = `data:image/png;base64,${source}`;
-            await image.decode();
-            const canvas = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
-            canvas.drawImage(image, 0, 0);
-            const luminance = (rgb: number[]) => {
-              const [r, g, b] = rgb.map((value) => {
-                const part = value / 255;
-                return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+          await expect(slide).toHaveAttribute('data-current', 'true');
+          await expect
+            .poll(() => slide.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth))
+            .toBeGreaterThan(1);
+          const words = await slide.locator('> :first-child').evaluate((copy) => {
+            const found: { text: string; color: string; rect: number[] }[] = [];
+            const texts = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+            while (texts.nextNode()) {
+              const range = document.createRange();
+              range.selectNodeContents(texts.currentNode);
+              const color = getComputedStyle(texts.currentNode.parentElement!).color;
+              for (const { x, y, width: w, height: h } of range.getClientRects())
+                found.push({ text: texts.currentNode.textContent!, color, rect: [x, y, w, h] });
+            }
+            return found;
+          });
+          const hidden = await page.addStyleTag({
+            content:
+              'main section:first-of-type * { color: transparent !important; transition: none !important; }',
+          });
+          const screen = (await page.screenshot()).toString('base64');
+          await hidden.evaluate((style) => {
+            (style as HTMLStyleElement).remove();
+          });
+          const lowest = await page.evaluate(
+            async ({ source, lines }) => {
+              const image = new Image();
+              image.src = `data:image/png;base64,${source}`;
+              await image.decode();
+              const canvas = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+              canvas.drawImage(image, 0, 0);
+              const luminance = (rgb: number[]) => {
+                const [r, g, b] = rgb.map((value) => {
+                  const part = value / 255;
+                  return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+                });
+                return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+              };
+              return lines.map(({ text, color, rect }) => {
+                const front = luminance(
+                  color
+                    .match(/[\d.]+/g)!
+                    .slice(0, 3)
+                    .map(Number),
+                );
+                const { data } = canvas.getImageData(rect[0]!, rect[1]!, rect[2]!, rect[3]!);
+                let ratio = 21;
+                for (let at = 0; at < data.length; at += 4) {
+                  const back = luminance([data[at]!, data[at + 1]!, data[at + 2]!]);
+                  ratio = Math.min(ratio, (Math.max(front, back) + 0.05) / (Math.min(front, back) + 0.05));
+                }
+                return { text, ratio };
               });
-              return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
-            };
-            return lines.map(({ text, color, rect }) => {
-              const front = luminance(
-                color
-                  .match(/[\d.]+/g)!
-                  .slice(0, 3)
-                  .map(Number),
-              );
-              const { data } = canvas.getImageData(rect[0]!, rect[1]!, rect[2]!, rect[3]!);
-              let ratio = 21;
-              for (let at = 0; at < data.length; at += 4) {
-                const back = luminance([data[at]!, data[at + 1]!, data[at + 2]!]);
-                ratio = Math.min(ratio, (Math.max(front, back) + 0.05) / (Math.min(front, back) + 0.05));
-              }
-              return { text, ratio };
-            });
-          },
-          { source: screen, lines: words },
-        );
-        for (const { text, ratio } of lowest)
-          expect(ratio, `slide ${String(index + 1)}: ${text}`).toBeGreaterThanOrEqual(4.5);
-      }
-    });
+            },
+            { source: screen, lines: words },
+          );
+          for (const { text, ratio } of lowest)
+            expect(ratio, `slide ${String(index + 1)}: ${text}`).toBeGreaterThanOrEqual(4.5);
+        }
+      });
+    }
   }
-}
+});
 
 test('phones keep the words and do not download any hero picture', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

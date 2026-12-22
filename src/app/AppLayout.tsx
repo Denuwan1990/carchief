@@ -7,6 +7,8 @@ import { AnnouncementBar, CompareTraySlot, SiteFooter, SiteHeader } from '@/sect
 import { focusLandmark, SkipLink } from '@/ui';
 
 import styles from './AppLayout.module.css';
+import { decodeFragment } from './decodeFragment';
+import { ErrorBoundary } from './ErrorBoundary';
 import { useScrollRestoration } from './useScrollRestoration';
 
 const messages = defineMessages({
@@ -32,7 +34,8 @@ function focusHashTarget(id: string, attempts = 10) {
 
 /**
  * Page frame shared by every route: skip link, announcements, header, main,
- * footer and the compare tray. It is the one place that decides where a
+ * footer and the compare tray. A page that fails is replaced inside the frame,
+ * so the header, the footer and every link stay. It is the one place that decides where a
  * client-side navigation takes the view and focus:
  *
  * - a hash link: the element it names;
@@ -55,8 +58,9 @@ export function AppLayout() {
     const from = previous.current;
     if (from.key === key) return;
     previous.current = { pathname, search, key };
-    if (hash.length > 1) {
-      focusHashTarget(decodeURIComponent(hash.slice(1)));
+    const target = decodeFragment(hash);
+    if (target !== null) {
+      focusHashTarget(target);
       return;
     }
     const pathChanged = from.pathname !== pathname;
@@ -76,13 +80,21 @@ export function AppLayout() {
     if (mainRef.current) focusLandmark(mainRef.current, { preventScroll: true });
   }, [pathname, search, hash, key, navigationType]);
 
+  /** A page that works again removes the error page, and the focus with it. */
+  const keepFocus = () => {
+    if (document.activeElement === document.body && mainRef.current)
+      focusLandmark(mainRef.current, { preventScroll: true });
+  };
+
   return (
     <div className={styles.frame}>
       <SkipLink targetId={MAIN_ID}>{intl.formatMessage(messages.skipToContent)}</SkipLink>
       <AnnouncementBar />
       <SiteHeader />
       <main id={MAIN_ID} ref={mainRef} className={styles.main}>
-        <Outlet />
+        <ErrorBoundary variant="page" resetKey={key} onRecover={keepFocus}>
+          <Outlet />
+        </ErrorBoundary>
       </main>
       <SiteFooter />
       <CompareTraySlot />

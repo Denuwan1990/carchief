@@ -13,14 +13,15 @@ For a buyer who knows the vehicle.
 
 States:
 
-| State                    | Behaviour                                                                                                                                                                                                                       |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Loading the vehicle      | Skeleton, then the form                                                                                                                                                                                                         |
-| Unknown stock ID         | Notice, then the general quote form                                                                                                                                                                                             |
-| Reserved or unavailable  | Warning with **Find a similar car** (prefilled sourcing) and **Request a general quote**; no stock quote. This is demonstration behaviour, not a confirmed business rule                                                        |
-| Missing or invalid input | Error summary that links to each field; the first invalid field is named                                                                                                                                                        |
-| Send failed              | Error message with **Try again**; every value stays. Trying again checks the form first, the same way as the send button                                                                                                        |
-| Sent                     | Focused confirmation with the demonstration reference and links to all stock and to "What a price includes". It keeps the vehicle, destination and details as they were sent, even if the visitor changes the destination later |
+| State                       | Behaviour                                                                                                                                                                                                                       |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Loading the vehicle         | Skeleton, then the form                                                                                                                                                                                                         |
+| Unknown stock ID            | Notice, then the general quote form                                                                                                                                                                                             |
+| Text that is not a stock ID | A notice that the stock ID in the link is not valid, without the text, then the general quote form. A blank value is a general quote                                                                                            |
+| Reserved or unavailable     | Warning with **Find a similar car** (prefilled sourcing) and **Request a general quote**; no stock quote. This is demonstration behaviour, not a confirmed business rule                                                        |
+| Missing or invalid input    | Error summary that links to each field; the first invalid field is named                                                                                                                                                        |
+| Send failed                 | Error message with **Try again**; every value stays. Trying again checks the form first, the same way as the send button                                                                                                        |
+| Sent                        | Focused confirmation with the demonstration reference and links to all stock and to "What a price includes". It keeps the vehicle, destination and details as they were sent, even if the visitor changes the destination later |
 
 ## General quote
 
@@ -30,7 +31,7 @@ States:
 
 For a first-time buyer who has not found the car. Entry points: the header and footer, the hero, the sourcing prompt, an empty search result and the guides. `/find-a-car` accepts `make`, `model` and `body` to prefill the wish (an unknown body type is ignored).
 
-- Wish: make, model, body type, year from and to, maximum budget in the chosen currency. All optional; the year range is validated.
+- Wish: make, model, body type, year from and to, maximum budget in the chosen currency. All optional; the year range is validated, and a budget must be worth 1 to 10,000,000 US dollars.
 - Destination: a country is required, a port is optional.
 - Contact: the same fields as the quote. The contact country (phone calling code) is independent of the destination.
 - The confirmation shows the wish, the place and a `DEMO-S-` reference.
@@ -41,7 +42,7 @@ Both forms say above the send button that this is a demonstration and that nothi
 
 ## Contact fields
 
-Name and email are required. "How should we reply?" offers email, WhatsApp and phone; WhatsApp and phone need a phone country and a number of 6 to 15 digits. Fields use `autocomplete` (name, email, tel-country-code, tel-national). Values are never added to the URL or stored.
+Name and email are required. "How should we reply?" offers email, WhatsApp and phone; WhatsApp and phone need a phone country and a number of 6 to 15 digits, with an optional extension. A text that is too long stays in the field with a message that names the limit (see [security.md](security.md#field-limits)). Fields use `autocomplete` (name, email, tel-country-code, tel-national). Values are never added to the URL or stored.
 
 ## Unsent drafts
 

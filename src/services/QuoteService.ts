@@ -1,4 +1,10 @@
-import { validateContact, type ContactDetails, type DestinationSelection, type StockId } from '@/domain';
+import {
+  messageIssue,
+  validateContact,
+  type ContactDetails,
+  type DestinationSelection,
+  type StockId,
+} from '@/domain';
 
 import { RequestError, SimulatedRequestService, type RequestConfirmation } from './requestService';
 import type { SimulationOptions } from './simulation';
@@ -31,12 +37,11 @@ export class SimulatedQuoteService implements QuoteService {
   }
 
   submit(request: QuoteRequest, signal?: AbortSignal): Promise<RequestConfirmation> {
-    const needsMessage = request.stockId === null && (request.message ?? '').trim() === '';
     if (
       contactIssues(request.contact) ||
       !request.destination.countryCode ||
       request.destination.portId === null ||
-      needsMessage
+      messageIssue(request.message ?? '', request.stockId === null) !== null
     ) {
       return Promise.reject(new RequestError('invalidRequest', 'The quotation request is incomplete.'));
     }

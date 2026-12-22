@@ -2,8 +2,12 @@ import { useSearchParams } from 'react-router';
 
 import { QuoteRequestPage } from '@/sections';
 
-/** Route /quote. `stock` is optional and validated by the journey; nothing personal is read from the address. */
+/**
+ * Route /quote. `stock` is optional: a blank one is a general quote, any other is validated by the journey.
+ * Nothing personal is read from the address.
+ */
 export function QuotePage() {
   const [params] = useSearchParams();
-  return <QuoteRequestPage stock={params.get('stock')} />;
+  const stock = params.get('stock');
+  return <QuoteRequestPage stock={stock?.trim() === '' ? null : stock} />;
 }

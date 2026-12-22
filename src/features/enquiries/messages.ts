@@ -1,6 +1,6 @@
 import { defineMessages, type NoMessageValues } from 'react-intl';
 
-import type { ContactIssue, ReplyChannel } from '@/domain';
+import type { BudgetIssue, ContactIssue, ReplyChannel } from '@/domain';
 
 type None = NoMessageValues;
 
@@ -23,7 +23,8 @@ export const enquiryMessages = defineMessages<{
   dialCodeEmpty: None;
   phone: { channel: ReplyChannel };
   phoneOptional: None;
-  contactIssue: { field: string; issue: ContactIssue };
+  contactIssue: { field: string; issue: ContactIssue; limit: number };
+  messageTooLong: { limit: number };
   privacyNote: None;
   draftRestored: None;
   draftClear: None;
@@ -67,7 +68,11 @@ export const enquiryMessages = defineMessages<{
   contactIssue: {
     id: 'enquiry.contactIssue',
     defaultMessage:
-      '{issue, select, emailFormat {Enter an email address in the format name@example.com} phoneDigits {Enter a phone number with 6 to 15 digits} other {{field, select, name {Enter your full name} email {Enter your email address} contactCountry {Choose the country for your phone number} phone {Enter your phone number} other {Complete this field}}}}',
+      '{issue, select, emailFormat {Enter an email address in the format name@example.com} phoneDigits {Enter a phone number with 6 to 15 digits} phoneCharacters {Use only numbers, spaces and + ( ) - . / in the phone number. Add an extension after #} tooLong {{field, select, name {Shorten your full name to {limit, number} characters or fewer} email {Shorten your email address to {limit, number} characters or fewer} other {Shorten your phone number to {limit, number} characters or fewer}}} other {{field, select, name {Enter your full name} email {Enter your email address} contactCountry {Choose the country for your phone number} phone {Enter your phone number} other {Complete this field}}}}',
+  },
+  messageTooLong: {
+    id: 'enquiry.messageTooLong',
+    defaultMessage: 'Shorten your message to {limit, number} characters or fewer',
   },
   privacyNote: {
     id: 'enquiry.privacyNote',
@@ -113,6 +118,7 @@ export const quoteMessages = defineMessages<{
   generalMessageError: None;
   submit: None;
   notFound: { stockId: string };
+  invalidStock: None;
   sentTitle: None;
   sentVehicle: { stockId: string; place: string };
   sentGeneral: { place: string };
@@ -129,6 +135,10 @@ export const quoteMessages = defineMessages<{
   notFound: {
     id: 'quote.notFound',
     defaultMessage: 'We could not find stock ID {stockId}. You can still ask for a general quote below.',
+  },
+  invalidStock: {
+    id: 'quote.invalidStock',
+    defaultMessage: 'The stock ID in this link is not valid. You can still ask for a general quote below.',
   },
   sentTitle: { id: 'quote.sentTitle', defaultMessage: 'Quote request complete (demonstration)' },
   sentVehicle: {
@@ -155,7 +165,7 @@ export const sourcingMessages = defineMessages<{
   yearTo: None;
   budget: { currency: string };
   rangeIssue: { issue: string; min: number; max: number };
-  budgetIssue: None;
+  budgetIssue: { issue: BudgetIssue; min: string; max: string };
   destinationHint: None;
   message: None;
   submit: None;
@@ -185,7 +195,11 @@ export const sourcingMessages = defineMessages<{
     defaultMessage:
       '{issue, select, inverted {Year to must be the same as or later than year from} notWholeNumber {Enter the year as four digits} other {Enter a year from {min, number, ::group-off} to {max, number, ::group-off}}}',
   },
-  budgetIssue: { id: 'sourcing.budgetIssue', defaultMessage: 'Enter the budget as a whole number' },
+  budgetIssue: {
+    id: 'sourcing.budgetIssue',
+    defaultMessage:
+      '{issue, select, outOfRange {Enter a budget from {min} to {max}} other {Enter the budget as a whole number}}',
+  },
   destinationHint: {
     id: 'sourcing.destinationHint',
     defaultMessage: 'A country is enough to start. Add a port if you already know it.',

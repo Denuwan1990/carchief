@@ -1,12 +1,21 @@
 import { useCallback, type SyntheticEvent } from 'react';
 import { useIntl } from 'react-intl';
 
-import type { ContactDetails, Port, StockId, VehicleSummary } from '@/domain';
+import {
+  cleanContact,
+  cleanText,
+  contactLimits,
+  messageIssue,
+  type ContactDetails,
+  type Port,
+  type StockId,
+  type VehicleSummary,
+} from '@/domain';
 import type { QuoteRequest } from '@/services';
 import { Alert, Button, ButtonLink, ErrorSummary, TextField, type ErrorSummaryItem } from '@/ui';
 
 import { useDestination, useDestinationNames, DestinationFields } from '../destination';
-import { contactFieldId, contactFieldOrder, ContactFields } from './ContactFields';
+import { contactFieldId, contactFieldOrder, ContactFields, contactIssueText } from './ContactFields';
 import { DraftControls, RestoredDraftNotice } from './DraftControls';
 import styles from './Enquiry.module.css';
 import { useEnquiryServices } from './EnquiryServicesProvider';
@@ -119,14 +128,17 @@ function QuoteFields({
   const shown = attempt > 0;
   const countryMissing = shown && destination.selection.countryCode === null;
   const portMissing = shown && destination.port === null;
-  const messageMissing = shown && isGeneral && message.trim() === '';
+  const badMessage = messageIssue(message, isGeneral);
+  const messageError =
+    !shown || badMessage === null
+      ? undefined
+      : badMessage === 'required'
+        ? intl.formatMessage(m.generalMessageError)
+        : intl.formatMessage(e.messageTooLong, { limit: contactLimits.message });
 
   const summary: ErrorSummaryItem[] = [
     ...(countryMissing ? [{ fieldId: `${ID}-country`, message: intl.formatMessage(e.countryError) }] : []),
     ...(portMissing ? [{ fieldId: `${ID}-port`, message: intl.formatMessage(e.portError) }] : []),
-    ...(messageMissing
-      ? [{ fieldId: `${ID}-message`, message: intl.formatMessage(m.generalMessageError) }]
-      : []),
     ...contactFieldOrder.flatMap((field) => {
       const issue = issues[field];
       return issue === undefined
@@ -134,10 +146,11 @@ function QuoteFields({
         : [
             {
               fieldId: contactFieldId(ID, field),
-              message: intl.formatMessage(e.contactIssue, { field, issue }),
+              message: contactIssueText(intl, field, issue),
             },
           ];
     }),
+    ...(messageError === undefined ? [] : [{ fieldId: `${ID}-message`, message: messageError }]),
   ];
 
   /** The only way to send, used by the submit button and by Try again: every attempt is validated. */
@@ -145,8 +158,7 @@ function QuoteFields({
     if (request.status === 'sending') return;
     const contactValid = markAttempt();
     const { selection, port } = destination;
-    const messageValid = !(isGeneral && message.trim() === '');
-    if (!contactValid || !messageValid || selection.countryCode === null || port === null) {
+    if (!contactValid || badMessage !== null || selection.countryCode === null || port === null) {
       // An earlier send failure no longer describes the problem; the error summary does.
       request.reset();
       return;
@@ -156,8 +168,8 @@ function QuoteFields({
       {
         stockId,
         destination: selection,
-        contact,
-        message: message.trim() === '' ? undefined : message.trim(),
+        contact: cleanContact(contact),
+        message: cleanText(message) || undefined,
       },
       { stockId, port },
     );
@@ -229,7 +241,7 @@ function QuoteFields({
           onChange={(next) => {
             update({ message: next });
           }}
-          errorMessage={messageMissing ? intl.formatMessage(m.generalMessageError) : undefined}
+          errorMessage={messageError}
         />
         <DraftControls canClear={isDirty && !isSending} onClear={clearDraft} />
       </fieldset>

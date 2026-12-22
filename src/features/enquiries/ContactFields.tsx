@@ -1,11 +1,13 @@
 import { useMemo } from 'react';
-import { useIntl } from 'react-intl';
+import { useIntl, type IntlShape } from 'react-intl';
 
 import {
+  contactLimits,
   replyChannels,
   toWesternDigits,
   type ContactDetails,
   type ContactField,
+  type ContactIssue,
   type ContactIssues,
 } from '@/domain';
 import { Combobox, FieldRow, RadioGroup, TextField, type ComboboxItem } from '@/ui';
@@ -30,6 +32,14 @@ export const contactFieldOrder: readonly ContactField[] = ['name', 'email', 'con
 export const contactFieldId = (idPrefix: string, field: ContactField) =>
   `${idPrefix}-${field === 'contactCountry' ? 'dial' : field}`;
 
+/** The text of an issue, the same next to the field and in the error summary. */
+export const contactIssueText = (intl: IntlShape, field: ContactField, issue: ContactIssue) =>
+  intl.formatMessage(m.contactIssue, {
+    field,
+    issue,
+    limit: field === 'contactCountry' ? 0 : contactLimits[field],
+  });
+
 /**
  * Name, email, reply channel and phone, with autocomplete purposes so
  * browsers and assistive tools can fill them (WCAG 1.3.5). The phone country
@@ -44,7 +54,7 @@ export function ContactFields({ idPrefix, value, onChange, issues }: ContactFiel
   const needsPhone = value.replyBy !== 'email';
   const issue = (field: ContactField) => {
     const found = issues[field];
-    return found === undefined ? undefined : intl.formatMessage(m.contactIssue, { field, issue: found });
+    return found === undefined ? undefined : contactIssueText(intl, field, found);
   };
   const set = (patch: Partial<ContactDetails>) => {
     onChange({ ...value, ...patch });

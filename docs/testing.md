@@ -13,7 +13,7 @@
 - Render components with `renderWithProviders` from `@/test/render`. It wraps the locale and currency providers and a memory router, and it takes `language`, `currency` and `route` options. Its `rerender` keeps the same providers, so state survives a re-render.
 - Query by role and accessible name. Use `user-event` for interaction.
 - Test behaviour a user or developer depends on, not implementation details.
-- Every end-to-end test fails on a console error, an uncaught page error or any request to another origin (`tests/e2e/fixtures.ts`).
+- Every end-to-end test fails on a console error, an uncaught page error, a violation of the content security policy or any request to another origin (`tests/e2e/fixtures.ts`).
 
 ## Kinds of tests in the library
 
@@ -34,6 +34,7 @@ Story tests run axe on every story (`a11y.test: 'error'`), so a violation fails 
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `foundation.spec.ts`         | Titles, skip link, not found, interim page, Arabic shell and left-to-right stock IDs, reflow at 320 and 390                                                                                                                                                                                                               |
 | `home.spec.ts`               | Section order, pausing the hero and announcements, reduced motion, destination choice, empty comparison from the header, internal links only, session persistence after reload, Clear all with keyboard Undo, phone Show more, toasts never hiding focus                                                                  |
+| `security-policy.spec.ts`    | The documented headers on every kind of page, an inline script and a frame that the policy must stop, and a build without source maps or inlined fonts                                                                                                                                                                    |
 | `search-url.spec.ts`         | One Enter for a stock ID, a word and text without suggestions, in three languages, with one history entry; full titles and six digits; a stock ID with other filters, old links and Back; campaign parameters; the calendar year; the Stock in Japan link; reload, Back and Forward; a corrected invalid link; no results |
 | `saved-and-compare.spec.ts`  | From the saved list and the comparison to the quote of the right stock ID by mouse and keyboard; a similar car for a reserved vehicle; nested previews and Escape; focus after an emptied comparison on three pages; the saved list inside a phone screen; reflow and axe at 320 in three languages                       |
 | `accessibility.spec.ts`      | Axe scans of the states listed above                                                                                                                                                                                                                                                                                      |

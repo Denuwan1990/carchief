@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -62,6 +62,17 @@ describe('AppRoutes', () => {
       expect(document.title).toBe('Payments | CarChief');
     });
   });
+
+  it.each(['/quote?stock=', '/quote?stock=%20'])(
+    'opens the general quote for %s, without a notice',
+    (route) => {
+      renderInApp(<AppRoutes />, { route: '/quote' });
+      const general = screen.getByRole('main').textContent;
+      cleanup();
+      renderInApp(<AppRoutes />, { route });
+      expect(screen.getByRole('main')).toHaveTextContent(general, { normalizeWhitespace: false });
+    },
+  );
 
   it('opens the vehicle quotation page from its stock ID', async () => {
     renderInApp(<AppRoutes />, { route: '/quote?stock=STK165047' });

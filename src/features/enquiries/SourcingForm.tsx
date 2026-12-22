@@ -3,7 +3,14 @@ import { useIntl } from 'react-intl';
 
 import {
   bodyTypeOrder,
+  budgetBounds,
+  budgetIssue,
+  convertBudget,
+  cleanContact,
+  cleanText,
+  contactLimits,
   latestVehicleYear,
+  messageIssue,
   parseWholeNumber,
   validateRange,
   type BodyType,
@@ -27,7 +34,7 @@ import {
 
 import { DestinationFields, useDestination, useDestinationNames } from '../destination';
 import { useCurrency } from '../locale';
-import { contactFieldId, contactFieldOrder, ContactFields } from './ContactFields';
+import { contactFieldId, contactFieldOrder, ContactFields, contactIssueText } from './ContactFields';
 import { DraftControls, RestoredDraftNotice } from './DraftControls';
 import styles from './Enquiry.module.css';
 import { useEnquiryServices } from './EnquiryServicesProvider';
@@ -132,11 +139,16 @@ export function SourcingForm({ prefill }: { readonly prefill: SourcingPrefill })
   return <SourcingFields prefill={prefill} request={request} />;
 }
 
-/** The typed budget in the display currency. Text that is not a whole number is shown as typed, so it can be corrected. */
+/**
+ * The typed budget in the display currency. A budget that is out of range is
+ * converted too, so it never becomes a valid one in another currency. Text that
+ * is not a whole number, or a number too long to be exact, is shown as typed.
+ */
 function budgetIn(text: string, from: CurrencyDefinition, to: CurrencyDefinition): string {
   const amount = parseWholeNumber(text);
   if (from.code === to.code || amount === null || Number.isNaN(amount)) return text;
-  return String(Math.round((amount / from.ratePerUsd) * to.ratePerUsd));
+  const converted = convertBudget(amount, from.ratePerUsd, to.ratePerUsd);
+  return Number.isSafeInteger(amount) && Number.isSafeInteger(converted) ? String(converted) : text;
 }
 
 /**
@@ -171,14 +183,35 @@ function SourcingFields({
   const budgetAmount = parseWholeNumber(budget);
   const shown = attempt > 0;
   const yearIssue = shown && !yearCheck.valid ? yearCheck : null;
-  const budgetInvalid = shown && budgetAmount !== null && Number.isNaN(budgetAmount);
+  const badBudget = budgetIssue(budgetAmount, currency.ratePerUsd);
+  const budgetLimits = budgetBounds(currency.ratePerUsd);
+  const money = (amount: number) =>
+    intl.formatNumber(amount, {
+      style: 'currency',
+      currency: currency.code,
+      currencyDisplay: 'code',
+      maximumFractionDigits: 0,
+    });
+  const budgetError =
+    shown && badBudget !== null
+      ? intl.formatMessage(m.budgetIssue, {
+          issue: badBudget,
+          min: money(budgetLimits.min),
+          max: money(budgetLimits.max),
+        })
+      : undefined;
+  const badMessage = messageIssue(message, false);
+  const messageError =
+    shown && badMessage !== null
+      ? intl.formatMessage(e.messageTooLong, { limit: contactLimits.message })
+      : undefined;
   const countryMissing = shown && destination.selection.countryCode === null;
   const yearMessage =
     yearIssue === null ? undefined : intl.formatMessage(m.rangeIssue, { issue: yearIssue.issue, ...bounds });
 
   const summary: ErrorSummaryItem[] = [
     ...(yearIssue && yearMessage ? [{ fieldId: `${ID}-year-${yearIssue.field}`, message: yearMessage }] : []),
-    ...(budgetInvalid ? [{ fieldId: `${ID}-budget`, message: intl.formatMessage(m.budgetIssue) }] : []),
+    ...(budgetError === undefined ? [] : [{ fieldId: `${ID}-budget`, message: budgetError }]),
     ...(countryMissing ? [{ fieldId: `${ID}-country`, message: intl.formatMessage(e.countryError) }] : []),
     ...contactFieldOrder.flatMap((field) => {
       const issue = issues[field];
@@ -187,22 +220,30 @@ function SourcingFields({
         : [
             {
               fieldId: contactFieldId(ID, field),
-              message: intl.formatMessage(e.contactIssue, { field, issue }),
+              message: contactIssueText(intl, field, issue),
             },
           ];
     }),
+    ...(messageError === undefined ? [] : [{ fieldId: `${ID}-message`, message: messageError }]),
   ];
 
   const chosenBody = bodyTypeOrder.find((value) => value === bodyType);
-  const wish = [make.trim(), model.trim()].filter((part) => part !== '').join(' ');
+  const wantedMake = cleanText(make);
+  const wantedModel = cleanText(model);
+  const wish = [wantedMake, wantedModel].filter((part) => part !== '').join(' ');
 
   /** The only way to send, used by the submit button and by Try again: every attempt is validated. */
   const attemptSend = () => {
     if (request.status === 'sending') return;
     const contactValid = markAttempt();
-    const budgetValid = budgetAmount === null || !Number.isNaN(budgetAmount);
     const { selection, port } = destination;
-    if (!contactValid || !yearCheck.valid || !budgetValid || selection.countryCode === null) {
+    if (
+      !contactValid ||
+      !yearCheck.valid ||
+      badBudget !== null ||
+      badMessage !== null ||
+      selection.countryCode === null
+    ) {
       // An earlier send failure no longer describes the problem; the error summary does.
       request.reset();
       return;
@@ -210,8 +251,8 @@ function SourcingFields({
     request.submit(
       {
         wishes: {
-          ...(make.trim() === '' ? {} : { make: make.trim() }),
-          ...(model.trim() === '' ? {} : { model: model.trim() }),
+          ...(wantedMake === '' ? {} : { make: wantedMake }),
+          ...(wantedModel === '' ? {} : { model: wantedModel }),
           ...(chosenBody === undefined ? {} : { bodyType: chosenBody }),
           ...(years.from === null && years.to === null ? {} : { year: years }),
           ...(budgetAmount === null
@@ -219,8 +260,8 @@ function SourcingFields({
             : { budgetUsd: { from: null, to: Math.round(budgetAmount / currency.ratePerUsd) } }),
         },
         destination: selection,
-        contact,
-        message: message.trim() === '' ? undefined : message.trim(),
+        contact: cleanContact(contact),
+        message: cleanText(message) || undefined,
       },
       { wish, bodyType: chosenBody, countryCode: selection.countryCode, port },
     );
@@ -326,7 +367,7 @@ function SourcingFields({
           onChange={(next) => {
             update({ budget: next, budgetCurrency: next === '' ? null : currency.code });
           }}
-          errorMessage={budgetInvalid ? intl.formatMessage(m.budgetIssue) : undefined}
+          errorMessage={budgetError}
         />
       </fieldset>
       <fieldset className={styles.fieldset}>
@@ -359,6 +400,7 @@ function SourcingFields({
           onChange={(next) => {
             update({ message: next });
           }}
+          errorMessage={messageError}
         />
         <DraftControls canClear={isDirty && !isSending} onClear={clearDraft} />
       </fieldset>

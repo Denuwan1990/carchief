@@ -23,7 +23,7 @@ Target: WCAG 2.2 level AA. This page lists what the foundation and the component
 - **Text**: `overflow-wrap: break-word` on body text, balanced headings.
 - **Contrast**: unit tests check 16 text pairs at 4.5:1 or more and 5 non-text pairs at 3:1 or more, using the token values.
 - **Status messages**: the language fallback notice uses an always-present `role="status"` region, so updates are announced.
-- **Error boundary** fallback has a heading and a reload button.
+- **Error boundary**: a page that fails is replaced inside `<main>`, so the header, the footer and the skip link stay. Focus goes to the error heading, or to `<main>` after a link, and to `<main>` when the page works again. There is no alert role as well, because the text would be read twice.
 - **Quote and sourcing forms**: visible labels, `autocomplete` on name, email, phone country code and phone number (WCAG 1.3.5); a failed submit focuses an error summary that links to each field; a failed send keeps every value and offers Try again; the send button stays focusable and busy while sending and ignores a second press; the confirmation heading takes focus. Alert headings are h2, to fit the page outline.
 - **Vehicle preview**: the card title is a button named with the title, stock ID and "view details"; the dialog is named by the title and returns focus to it on close.
 - **Pagination**: a named `nav` of real links with `aria-current="page"`; decorative gaps are hidden from assistive technology.

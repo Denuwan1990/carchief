@@ -1,8 +1,9 @@
 import { test as base, expect } from '@playwright/test';
 
 /**
- * Collects console errors, uncaught page errors and any request that leaves
- * the local server, and fails the test if one occurred.
+ * Collects console errors, uncaught page errors, violations of the content
+ * security policy and any request that leaves the local server, and fails the
+ * test if one occurred.
  */
 export const test = base.extend<{ pageProblems: string[] }>({
   pageProblems: [
@@ -16,6 +17,17 @@ export const test = base.extend<{ pageProblems: string[] }>({
       page.on('request', (request) => {
         const url = request.url();
         if (!url.startsWith(origin) && !url.startsWith('data:')) problems.push(`external request: ${url}`);
+      });
+      await page.exposeFunction('reportPolicyViolation', (text: string) => {
+        problems.push(`content policy: ${text}`);
+      });
+      await page.addInitScript(() => {
+        const { reportPolicyViolation } = window as unknown as {
+          reportPolicyViolation: (text: string) => void;
+        };
+        document.addEventListener('securitypolicyviolation', (event) => {
+          reportPolicyViolation(`${event.effectiveDirective} ${event.blockedURI} ${event.sourceFile}`);
+        });
       });
       await use(problems);
       expect(problems).toEqual([]);

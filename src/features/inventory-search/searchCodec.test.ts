@@ -314,6 +314,20 @@ const rows: readonly Row[] = [
     issues: ['trimmed'],
     search: search({ keyword: 'a'.repeat(100) }),
   },
+  {
+    name: 'direction controls are removed from a keyword',
+    url: 'q=%E2%80%AEland%20cruiser%E2%81%A9',
+    canonical: 'q=land+cruiser',
+    issues: [],
+    search: search({ keyword: 'land cruiser' }),
+  },
+  {
+    name: 'a keyword that holds only hidden characters is not a search',
+    url: 'q=%E2%80%AE',
+    canonical: '',
+    issues: [],
+    search: null,
+  },
 ];
 
 describe('parseSearch', () => {

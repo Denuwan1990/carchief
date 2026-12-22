@@ -10,10 +10,11 @@ React 19 with Vite 8 and strict TypeScript 6. Routing uses React Router 8 (`Brow
 
 ```
 LocaleProvider          interface language, document lang and dir, React Intl, React Aria I18nProvider
-  ErrorBoundary         translated fallback with a reload action
+  ErrorBoundary         last resort: translated fallback with a reload action
     BrowserRouter
       AppProviders      shared state (see State ownership), React Aria router bridge
-        AppRoutes       layout route: skip link, announcement bar, header, main, footer, compare tray
+        AppRoutes       layout route: skip link, announcement bar, header, main, footer, compare tray;
+                        a second ErrorBoundary inside main replaces only the page that failed
                         index: HomePage; quote: QuotePage; find-a-car: SourcingPage;
                         guides and guides/:slug: guides; info/:slug: interim page;
                         old interim addresses redirect; anything else: not found
@@ -80,6 +81,6 @@ Components in `ui` and `automotive` are presentational: they receive state and c
 
 ## Script size
 
-The build makes one JavaScript file of 881 kB (264 kB gzip). Vite prints a notice above 500 kB. Measured from the source map, React DOM is about 207 kB, React Aria and React Stately about 220 kB, the router 39 kB, all application code about 210 kB, and the three message catalogues about 109 kB.
+The build makes one JavaScript file of 890 kB (267 kB gzip). Vite prints a notice above 500 kB. Measured with a private source map (the normal build has none, see [security.md](security.md#source-maps)), React DOM is about 207 kB, React Aria and React Stately about 220 kB, the router 39 kB, all application code about 210 kB, and the three message catalogues about 109 kB.
 
 It is one file on purpose for now. Splitting the libraries into a second file would silence the notice without sending fewer bytes. Two changes would send fewer: loading French and Arabic only when chosen (about 78 kB before compression), and loading the request, guide and credits pages on demand. Both add a loading state to navigation or to the first screen of a returning visitor, so they belong to a performance phase with its own measurements.

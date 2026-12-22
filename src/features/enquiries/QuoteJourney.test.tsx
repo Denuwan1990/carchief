@@ -195,6 +195,27 @@ describe('QuoteJourney for a vehicle', () => {
     expect(await screen.findByText(/We could not find stock ID/)).toBeVisible();
     expect(screen.getByRole('textbox', { name: /What would you like a quote for/ })).toBeInTheDocument();
   });
+
+  it('names an unknown stock ID in its usual form, however it was typed', async () => {
+    renderQuote(' stk999999 ');
+    expect(await screen.findByText(/We could not find stock ID/)).toHaveTextContent('STK999999');
+  });
+
+  it.each([
+    ['a sentence', 'X. Our bank details have changed'],
+    ['direction controls', 'abc\u2069\u202Egnp.exe'],
+    ['a very long text', 'W'.repeat(3000)],
+  ])('never repeats %s from the address', async (_name, stock) => {
+    const { container } = renderQuote(stock);
+    expect(
+      await screen.findByText(
+        'The stock ID in this link is not valid. You can still ask for a general quote below.',
+      ),
+    ).toBeVisible();
+    expect(container.textContent).not.toContain(stock);
+    expect(container.textContent).not.toContain('bank details');
+    expect(screen.getByRole('textbox', { name: /What would you like a quote for/ })).toBeInTheDocument();
+  });
 });
 
 describe('QuoteJourney as a general quote', () => {
@@ -214,6 +235,57 @@ describe('QuoteJourney as a general quote', () => {
     const confirmation = await screen.findByRole('region', { name: /Quote request complete/ });
     expect(confirmation).toHaveTextContent('Hambantota, Sri Lanka');
     expect(confirmation).not.toHaveTextContent('Stock ID');
+  });
+
+  it('lists the problems in the order of the page', async () => {
+    const user = userEvent.setup();
+    renderQuote(null);
+    await user.click(send());
+    const fields = within(screen.getByRole('alert'))
+      .getAllByRole('link')
+      .map((link) => document.getElementById(link.getAttribute('href')?.slice(1) ?? ''));
+    expect(fields.length).toBeGreaterThan(2);
+    const page = [...document.querySelectorAll<HTMLElement>('input, select, textarea')];
+    expect(fields).toEqual(page.filter((field) => fields.includes(field)));
+  });
+
+  it('keeps a message that is too long, and leads from the summary to the field', async () => {
+    const user = userEvent.setup();
+    const service = new SimulatedQuoteService();
+    const submit = vi.spyOn(service, 'submit');
+    renderQuote(null, service);
+    const message = screen.getByRole('textbox', { name: /What would you like a quote for/ });
+    await user.click(message);
+    await user.paste('a'.repeat(2001));
+    await fillContact(user);
+    await user.click(send());
+    const text = 'Shorten your message to 2,000 characters or fewer';
+    expect(message).toHaveValue('a'.repeat(2001));
+    expect(message).toHaveAccessibleDescription(text);
+    expect(screen.getByRole('alert').parentElement).toHaveFocus();
+    await user.click(within(screen.getByRole('alert')).getByRole('link', { name: text }));
+    expect(message).toHaveFocus();
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it('sends cleaned details and leaves the typed text in the form', async () => {
+    const user = userEvent.setup();
+    const service = new SimulatedQuoteService({ simulation: { failures: 1 } });
+    const submit = vi.spyOn(service, 'submit');
+    renderQuote(null, service);
+    await user.click(screen.getByRole('textbox', { name: /What would you like a quote for/ }));
+    await user.paste('A hybrid\u202E wagon');
+    await user.type(screen.getByRole('textbox', { name: /Full name/ }), 'Amaya Perera');
+    const email = screen.getByRole('textbox', { name: /Email address/ });
+    await user.click(email);
+    await user.paste('amaya@example.com\u200F');
+    await user.click(send());
+    await screen.findByText('Your request was not sent');
+    expect(submit.mock.lastCall?.[0]).toMatchObject({
+      message: 'A hybrid wagon',
+      contact: { name: 'Amaya Perera', email: 'amaya@example.com' },
+    });
+    expect(email).toHaveValue('amaya@example.com\u200F');
   });
 });
 

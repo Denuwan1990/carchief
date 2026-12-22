@@ -77,6 +77,15 @@ function restrictionsFor(layer) {
   ];
 }
 
+const RAW_HTML_MESSAGE = 'Do not write raw HTML: render text and elements with React (see docs/security.md).';
+const RAW_HTML = [
+  "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+  "Property[key.name='dangerouslySetInnerHTML']",
+  "Property[key.value='dangerouslySetInnerHTML']",
+  'AssignmentExpression[left.property.name=/^(inner|outer)HTML$/]',
+  "CallExpression[callee.property.name='insertAdjacentHTML']",
+].map((selector) => ({ selector, message: RAW_HTML_MESSAGE }));
+
 const TEST_FILES = ['src/**/*.test.{ts,tsx}', 'src/test/**'];
 
 /** @type {import('eslint').Linter.Config[]} */
@@ -198,6 +207,8 @@ export default defineConfig([
     extends: [reactHooks.configs.flat['recommended-latest'], jsxA11y.configs.strict],
     languageOptions: { globals: globals.browser },
     rules: {
+      // React escapes text. Raw HTML would open the way for scripts from an address, a form or a service.
+      'no-restricted-syntax': ['error', ...RAW_HTML],
       // A scrollable region must be focusable so keyboard users can scroll it (WCAG 2.1.1).
       'jsx-a11y-x/no-noninteractive-tabindex': ['error', { tags: [], roles: ['tabpanel', 'region'] }],
     },

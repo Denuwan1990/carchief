@@ -86,5 +86,6 @@ docs/         developer documentation
 - [Testing](docs/testing.md)
 - [Accessibility](docs/accessibility.md)
 - [Localisation and right-to-left support](docs/localisation.md)
+- [Security: rules, field limits, headers, source maps](docs/security.md)
 - [Dependencies, assets and licences](docs/dependencies.md)
 - [Known limitations](docs/limitations.md)

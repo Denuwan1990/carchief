@@ -163,3 +163,28 @@ describe('architecture boundaries: allowed imports pass', () => {
     expect(await boundaryErrors(filePath, code)).toEqual([]);
   });
 });
+
+describe('raw HTML', () => {
+  const rawHtmlErrors = async (code: string) => {
+    const [result] = await eslint.lintText(code, { filePath: 'src/sections/Example.tsx' });
+    return (result?.messages ?? []).filter((m) => m.ruleId === 'no-restricted-syntax').length;
+  };
+
+  it.each([
+    ['dangerouslySetInnerHTML', 'export const A = () => <p dangerouslySetInnerHTML={{ __html: x }} />;'],
+    [
+      'dangerouslySetInnerHTML in an object',
+      'export const props = { dangerouslySetInnerHTML: { __html: x } };',
+    ],
+    ['a quoted key', "export const props = { 'dangerouslySetInnerHTML': { __html: x } };"],
+    ['innerHTML', 'element.innerHTML = x;'],
+    ['outerHTML', 'element.outerHTML = x;'],
+    ['insertAdjacentHTML', "element.insertAdjacentHTML('beforeend', x);"],
+  ])('is refused through %s', async (_name, code) => {
+    expect(await rawHtmlErrors(code)).toBe(1);
+  });
+
+  it('does not refuse ordinary text', async () => {
+    expect(await rawHtmlErrors('element.textContent = x;')).toBe(0);
+  });
+});

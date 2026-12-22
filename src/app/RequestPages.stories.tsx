@@ -58,6 +58,39 @@ export const ValidationErrors: Story = {
   },
 };
 
+/** Text that is too long stays in the field, and every message says how to correct the value. */
+export const FieldLimits: Story = {
+  args: { route: '/quote' },
+  globals: { viewport: { value: 'reflow320' } },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement);
+    const find = (selector: string) => {
+      const found = canvasElement.querySelector<HTMLElement>(selector);
+      if (found === null) throw new Error(`${selector} is missing`);
+      return found;
+    };
+    const field = (name: string) => find(`#quote-${name}`);
+    await page.findByRole('heading', { level: 1 });
+    for (const [name, text] of [
+      ['name', 'a'.repeat(101)],
+      ['phone', 'call me 123456 maybe'],
+      ['message', 'a'.repeat(2001)],
+    ] as const) {
+      await userEvent.click(field(name));
+      await userEvent.paste(text);
+    }
+    await userEvent.click(find('form button[type="submit"]'));
+    for (const name of ['name', 'phone', 'message']) await expect(field(name)).toBeInvalid();
+    await expect(field('message')).toHaveValue('a'.repeat(2001));
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+  },
+};
+
+export const ArabicFieldLimits: Story = {
+  ...FieldLimits,
+  globals: { ...FieldLimits.globals, locale: 'ar' },
+};
+
 /**
  * The calling code belongs to the visitor's phone, so it is separate from the
  * destination. Search by country name or by code; a code shared by several

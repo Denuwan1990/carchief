@@ -17,7 +17,9 @@ export interface QuoteJourneyProps {
 /**
  * Chooses the right quotation path: a vehicle quote for an in-stock vehicle,
  * an explanation with alternatives for a reserved or unavailable one, and the
- * general form (with a notice) when the stock ID is unknown.
+ * general form (with a notice) when the stock ID is unknown or not valid.
+ * Anyone can write an address, so its text is never shown: only a stock ID that
+ * parses is named, in its usual form.
  */
 export function QuoteJourney({ stock }: QuoteJourneyProps) {
   const intl = useIntl();
@@ -41,7 +43,11 @@ export function QuoteJourney({ stock }: QuoteJourneyProps) {
   if (vehicle === null) {
     return (
       <>
-        <Alert tone="info">{intl.formatMessage(m.notFound, { stockId: `\u2068${stock}\u2069` })}</Alert>
+        <Alert tone="info">
+          {stockId === null
+            ? intl.formatMessage(m.invalidStock)
+            : intl.formatMessage(m.notFound, { stockId: `\u2068${stockId}\u2069` })}
+        </Alert>
         <QuoteForm vehicle={null} />
       </>
     );

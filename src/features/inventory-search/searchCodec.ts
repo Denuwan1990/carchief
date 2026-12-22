@@ -1,5 +1,6 @@
 import {
   bodyTypeOrder,
+  cleanText,
   colourOrder,
   discountBands,
   findMake,
@@ -133,7 +134,7 @@ function parseWholeNumber(value: string): number | null {
 }
 
 function normaliseKeyword(raw: string): { value: string; trimmed: boolean } {
-  const collapsed = raw.trim().replace(/\s+/g, ' ');
+  const collapsed = cleanText(raw).replace(/\s+/g, ' ');
   return collapsed.length > keywordMaxLength
     ? { value: collapsed.slice(0, keywordMaxLength).trimEnd(), trimmed: true }
     : { value: collapsed, trimmed: false };
@@ -179,7 +180,7 @@ export function parseSearch(
       issues.push({ kind: 'duplicateKey', key });
       continue;
     }
-    if (raw.trim() !== '') values.set(key, raw);
+    if (cleanText(raw) !== '') values.set(key, raw);
   }
 
   const invalid = (key: string) => issues.push({ kind: 'invalidValue', key });
