@@ -1,0 +1,4 @@
+# Demonstration build. Every page of the application carries a noindex directive in its HTML.
+# Crawling stays allowed on purpose: a crawler that is blocked here cannot read that directive.
+User-agent: *
+Disallow:

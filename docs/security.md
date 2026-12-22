@@ -43,6 +43,16 @@ Lengths count characters (code points) after cleaning, as an OpenAPI `maxLength`
 - **HSTS.** Browsers remember it, so start with a short `max-age`, raise it to a year when all is well, and add subdomains only when every one uses HTTPS.
 - **Missing files.** A host that answers every unknown path with `index.html` should still answer 404 for a missing file under `/assets`.
 
+## Search engines
+
+The vehicles are invented, so `index.html` has `<meta name="robots" content="noindex" />`, and every address of the application is served with it.
+
+- **It is a request, not protection.** Search engines that honour it do not list the page. Anyone who has the address can still open it, and other crawlers may ignore it. A private copy belongs behind a sign-in.
+- **robots.txt allows crawling on purpose.** A crawler that is blocked cannot read the tag, and a blocked address can still be listed.
+- **The application never removes the tag.** A search engine may stop at `noindex` and not run the script. `tests/e2e/indexing.spec.ts` checks the tag before and after rendering.
+
+A host has to serve `robots.txt`, `favicon.ico` and `favicon.svg` as files, not as the application page. For a private copy it should also send `X-Robots-Tag: noindex`, which covers pictures and other files. Do not host the Storybook build openly: its pages have no tag, although it holds a copy of `robots.txt` and the icons. The plan for a public site is in [production-seo.md](production-seo.md).
+
 ## Source maps
 
 The normal build has none, because a map holds the whole source. A hidden map is not private either: anyone who knows its address can fetch it. To make one for an error service, build into a folder that is not uploaded:

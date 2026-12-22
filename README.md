@@ -67,6 +67,7 @@ src/
   pages/       route-level pages: home, quote, find a car, guides and interim pages
   i18n/        languages, catalogues and message files
   test/        shared test helpers and contract suites (tests only)
+public/       files served unchanged: robots.txt and the site icon
 scripts/      token generator, localisation check and translation review export
 tests/
   architecture/  lint-rule fixtures for the import boundaries
@@ -86,6 +87,7 @@ docs/         developer documentation
 - [Testing](docs/testing.md)
 - [Accessibility](docs/accessibility.md)
 - [Localisation and right-to-left support](docs/localisation.md)
-- [Security: rules, field limits, headers, source maps](docs/security.md)
+- [Security: rules, field limits, headers, search engines, source maps](docs/security.md)
+- [Search engines: proposal for a public site](docs/production-seo.md)
 - [Dependencies, assets and licences](docs/dependencies.md)
 - [Known limitations](docs/limitations.md)
