@@ -17,7 +17,8 @@ describe('ConnectedVehicleGrid', () => {
     await user.click(screen.getByRole('button', { name: 'Save 2024 Suzuki Swift Hybrid MZ, STK165047' }));
     const region = screen.getByRole('region', { name: 'Notifications' });
     expect(
-      within(region).getByText('2024 Suzuki Swift Hybrid MZ, STK165047, saved to your shortlist'),
+      // The name is isolated (U+2068, U+2069), so it also keeps its order inside Arabic text.
+      within(region).getByText('\u20682024 Suzuki Swift Hybrid MZ\u2069, STK165047, saved to your shortlist'),
     ).toBeVisible();
   });
 

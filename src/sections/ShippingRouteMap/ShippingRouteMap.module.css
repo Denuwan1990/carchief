@@ -1,0 +1,141 @@
+.figure {
+  display: grid;
+  gap: var(--cc-ref-space-12);
+  align-content: start;
+  min-inline-size: 0;
+  margin: 0;
+}
+
+.map {
+  position: relative;
+  overflow: hidden;
+  border: var(--cc-ref-border-width-1) solid var(--cc-color-border-inverse-subtle);
+  border-radius: var(--cc-radius-card);
+  background-color: var(--cc-color-surface-inverse-deep);
+}
+
+.drawing {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.land {
+  stroke: var(--cc-color-border-inverse-subtle);
+  stroke-width: 4;
+}
+
+/* Every example route: thin and dashed. */
+.route {
+  stroke: var(--cc-color-text-inverse-secondary);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 5;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The chosen one: solid and thicker, so it does not depend on colour. */
+.route[data-selected] {
+  stroke: var(--cc-color-text-inverse);
+  stroke-width: 3;
+  stroke-dasharray: none;
+}
+
+.port {
+  fill: var(--cc-color-surface-inverse-deep);
+  stroke: var(--cc-color-text-inverse-secondary);
+  stroke-width: 2.5;
+}
+
+.port[data-selected] {
+  fill: var(--cc-color-text-inverse);
+  stroke: var(--cc-color-surface-inverse-deep);
+}
+
+.origin {
+  fill: var(--cc-color-text-inverse);
+}
+
+.originRing {
+  stroke: var(--cc-color-text-inverse);
+  stroke-width: 1.5;
+}
+
+/* HTML labels keep a readable size however small the drawing gets. */
+.label {
+  position: absolute;
+  inset-block-start: var(--map-y);
+  inset-inline-start: var(--map-x);
+  display: none;
+  padding-inline: var(--cc-ref-space-4);
+  border-radius: var(--cc-radius-badge);
+  background-color: var(--cc-color-surface-inverse-deep);
+  color: var(--cc-color-text-inverse-secondary);
+  font-family: var(--cc-type-label-family);
+  font-size: var(--cc-type-specification-size);
+  font-weight: var(--cc-type-label-weight);
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+/* On narrow maps only the two ends of the chosen route are named; the list has every port. */
+.label[data-origin],
+.label[data-selected] {
+  display: block;
+  color: var(--cc-color-text-inverse);
+}
+
+.label[data-selected] {
+  background-color: var(--cc-color-text-inverse);
+  color: var(--cc-color-surface-inverse-deep);
+}
+
+.label[data-side='left'] {
+  transform: translate(calc(-100% - 0.75rem), -50%);
+}
+
+.label[data-side='right'] {
+  transform: translate(0.75rem, -50%);
+}
+
+.label[data-side='above'] {
+  transform: translate(-50%, calc(-100% - 0.75rem));
+}
+
+.label[data-side='below'] {
+  transform: translate(-10%, 0.875rem);
+}
+
+.caption {
+  color: var(--cc-color-text-inverse-secondary);
+  font-family: var(--cc-type-specification-family);
+  font-size: var(--cc-type-specification-size);
+  line-height: var(--cc-type-specification-line-height);
+}
+
+@media (width >= 48em) {
+  .label {
+    display: block;
+  }
+}
+
+@media (forced-colors: active) {
+  .land {
+    stroke: GrayText;
+  }
+
+  .route,
+  .route[data-selected],
+  .port,
+  .originRing {
+    stroke: CanvasText;
+  }
+
+  .port[data-selected],
+  .origin {
+    fill: CanvasText;
+  }
+
+  .label {
+    border: var(--cc-ref-border-width-1) solid CanvasText;
+  }
+}

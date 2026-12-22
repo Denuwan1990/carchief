@@ -45,7 +45,7 @@ const meta = {
           '',
           '**Accessibility.** `article` named by its heading (level set by the section outline). Save is an icon toggle with a constant name and `aria-pressed`. Compare keeps the visible word "Compare" at the start of its name (WCAG 2.5.3) and, when the comparison is full, becomes unavailable but stays focusable, with the limit as its description (a vehicle already compared can still be removed). Status uses icon and text, never colour alone. Stock ID and prices are left-to-right isolates inside right-to-left text. A missing photograph shows a fallback whose text is also exposed to assistive technology (a vehicle photo is never decorative). A price on request is a message, never 0.',
           '',
-          '**Keyboard.** Tab order follows the card: Save (on the photo), the title link (when `href` is set), Compare, then Notify me (reserved vehicles). Enter or Space activates buttons; Enter follows the link.',
+          '**Keyboard.** Tab order follows the card: Save (on the photo), the title (a link with `href`, a button with `onOpenDetails`), Compare, then Notify me (reserved vehicles). Enter or Space activates buttons; Enter follows the link.',
         ].join('\n'),
       },
     },
@@ -66,8 +66,14 @@ export const Priced: Story = {
   },
 };
 
+/** A photograph shows the same model, not the listed vehicle, so it always carries the visible label. */
 export const WithImage: Story = {
   args: { vehicle: withOverrides({ image: documentationImage }), href: '#vehicle-STK165047' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('img', { name: /Suzuki Swift.*Representative photo/ })).toBeVisible();
+    await expect(canvas.getByText('Representative photo')).toBeVisible();
+  },
 };
 
 export const Discounted: Story = {
@@ -110,6 +116,21 @@ export const Unavailable: Story = {
 export const MissingPhoto: Story = {
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByText('Photo not available')).toBeInTheDocument();
+  },
+};
+
+/** With `onOpenDetails` the title is a button. Pressing the photo area opens the details too, but it is not a second keyboard stop. */
+export const OpensDetails: Story = {
+  args: { onOpenDetails: fn() },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: /view details/ }));
+    await expect(args.onOpenDetails).toHaveBeenCalledWith('STK165047');
+    const card = canvas.getByRole('article').getBoundingClientRect();
+    const underPhoto = document.elementFromPoint(card.left + card.width / 2, card.top + 100);
+    await expect(underPhoto).toBe(canvas.getByRole('button', { name: /view details/ }));
+    await userEvent.click(canvas.getByRole('button', { name: /^Save / }));
+    await expect(args.onOpenDetails).toHaveBeenCalledTimes(1);
   },
 };
 

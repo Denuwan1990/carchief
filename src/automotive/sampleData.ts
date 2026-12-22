@@ -79,6 +79,8 @@ const englishTransmission: Record<Transmission, string> = {
 export const englishCardText: VehicleCardText = {
   stockIdLabel: 'Stock ID',
   photoUnavailable: 'Photo not available',
+  representativePhoto: 'Representative photo',
+  photoAlt: (v) => `${v.make} ${v.model}, front three-quarter view. Representative photo.`,
   compare: 'Compare',
   notify: 'Notify me',
   priceNote: 'Demonstration price',
@@ -96,6 +98,7 @@ export const englishCardText: VehicleCardText = {
   saveName: (v) => `Save ${title(v)}, ${v.stockId}`,
   compareName: (v) => `Compare ${title(v)}, ${v.stockId}`,
   notifyName: (v) => `Notify me about ${title(v)}, ${v.stockId}`,
+  detailsName: (v) => `${title(v)}, ${v.stockId}, view details`,
 };
 
 const arabicStatus: Record<VehicleStatus, string> = {
@@ -111,6 +114,8 @@ export const arabicCardText: VehicleCardText = {
   ...englishCardText,
   stockIdLabel: 'رقم المخزون',
   photoUnavailable: 'الصورة غير متوفرة',
+  representativePhoto: 'صورة تمثيلية',
+  photoAlt: (v) => `${v.make} ${v.model}، منظر أمامي جانبي. صورة تمثيلية.`,
   compare: 'مقارنة',
   notify: 'أبلغني',
   priceNote: 'سعر توضيحي',
@@ -131,6 +136,7 @@ export const arabicCardText: VehicleCardText = {
   saveName: (v) => `حفظ ${title(v)}، ${v.stockId}`,
   compareName: (v) => `مقارنة ${title(v)}، ${v.stockId}`,
   notifyName: (v) => `أبلغني بشأن ${title(v)}، ${v.stockId}`,
+  detailsName: (v) => `${title(v)}، ${v.stockId}، عرض التفاصيل`,
 };
 
 /**
@@ -145,6 +151,5 @@ export const documentationImage = {
     ),
   width: 800,
   height: 600,
-  alt: 'Illustration of a hatchback (documentation sample, not a photograph)',
   licenceId: 'documentation-illustration',
 } as const;

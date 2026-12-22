@@ -21,10 +21,10 @@ describe('ButtonLink', () => {
   it('keeps decorative icons out of the accessible name', () => {
     render(
       <ButtonLink href="/info/find-a-car" endIcon={ArrowRight}>
-        Find a Car for Me
+        Find a car for me
       </ButtonLink>,
     );
-    expect(screen.getByRole('link', { name: 'Find a Car for Me' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Find a car for me' })).toBeInTheDocument();
   });
 
   it('navigates through the router provider on click, without a full page load', async () => {

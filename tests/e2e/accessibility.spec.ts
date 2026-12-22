@@ -14,6 +14,14 @@ async function scan(page: Page) {
   }));
 }
 
+/** Waits for entry animations (dialog fade and slide), so axe measures the final colours, not a frame mid-fade. */
+async function animationsSettled(page: Page) {
+  // A cancelled animation rejects `finished`; it no longer affects the colours, so ignore it.
+  await page.evaluate(() =>
+    Promise.allSettled(document.getAnimations().map((animation) => animation.finished)),
+  );
+}
+
 async function compareThree(page: Page) {
   const buttons = page
     .locator('#latest-heading')
@@ -62,6 +70,7 @@ test.describe('automated accessibility scan (axe-core)', () => {
     await page.goto('/');
     await page.getByRole('button', { name: 'More filters' }).click();
     await expect(page.getByRole('dialog', { name: 'More filters' })).toBeVisible();
+    await animationsSettled(page);
     expect(await scan(page)).toEqual([]);
   });
 
@@ -72,11 +81,12 @@ test.describe('automated accessibility scan (axe-core)', () => {
     expect(await scan(page)).toEqual([]);
     await page.getByRole('button', { name: 'Compare now' }).click();
     await expect(page.getByRole('dialog', { name: 'Compare vehicles' })).toBeVisible();
+    await animationsSettled(page);
     expect(await scan(page)).toEqual([]);
   });
 
   test('interim page and not found page', async ({ page }) => {
-    await page.goto('/info/find-a-car');
+    await page.goto('/info/payments');
     expect(await scan(page)).toEqual([]);
     await page.goto('/missing');
     expect(await scan(page)).toEqual([]);

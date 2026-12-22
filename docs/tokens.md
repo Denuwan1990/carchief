@@ -24,6 +24,8 @@ The source uses the Design Tokens Community Group style: every token has `$type`
 
 A `typography` token becomes five properties: `--cc-type-<role>-family`, `-size`, `-line-height`, `-weight` and `-tracking`. Font sizes are emitted in `rem`, so they follow the user's text size setting.
 
+`--cc-layout-reading-max` (48rem) is the widest line for forms, guides and interim pages. Use it instead of a fixed width.
+
 ## Breakpoints
 
 Breakpoints are build-time values, because custom properties cannot be used inside media queries: `md` 48em (768px), `lg` 64em (1024px), `xl` 80em (1280px). Write media queries with these exact values, for example `@media (width >= 48em)`. `tokens:check` rejects any other width in a stylesheet. In TypeScript, use `mediaQueries.md` from `tokens.ts`.

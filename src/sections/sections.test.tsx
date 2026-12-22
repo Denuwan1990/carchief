@@ -1,4 +1,4 @@
-import { act, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -34,6 +34,67 @@ afterEach(() => {
 });
 
 describe('Hero', () => {
+  const picture = (name: string) => ({
+    src: `/photos/${name}-1920.webp`,
+    srcSet: `/photos/${name}-768.webp 768w, /photos/${name}-1920.webp 1920w`,
+    sources: [{ type: 'image/avif', srcSet: `/photos/${name}-768.avif 768w` }],
+    width: 1920,
+    height: 960,
+  });
+  const photos = {
+    stock: picture('courtyard'),
+    market: picture('hall'),
+    port: picture('car-carrier'),
+  };
+
+  it.each([
+    ['courtyard', 'Explore stock from Japan', 'Illustrative image, not actual stock'],
+    ['hall', 'Find a vehicle for your market', 'Illustrative image, not actual stock'],
+    ['car-carrier', 'From Japan to your port', 'Illustrative photo, not a CarChief route'],
+  ])('shows the %s picture on its own slide, as labelled decoration', (name, title, note) => {
+    const { container } = renderInApp(<Hero photos={photos} />);
+    const image = container.querySelector(`source[srcset*="${name}"] ~ img`)!;
+    // Decorative: the slide text carries the message, and the label keeps it from reading as an offer or a route.
+    expect(image).toHaveAttribute('alt', '');
+    expect(image).toHaveAttribute('width', '1920');
+    const slide = image.closest('[role="group"]')!;
+    expect(slide).toHaveTextContent(title);
+    expect(slide).toHaveTextContent(note);
+    expect(slide.querySelectorAll('img')).toHaveLength(1);
+  });
+
+  it('names no file on the plain image, because Safari downloads it before it reads the sources', () => {
+    const { container } = renderInApp(<Hero photos={photos} />);
+    for (const image of container.querySelectorAll('img')) {
+      expect(image.getAttribute('src')).toMatch(/^data:/);
+      expect(image).not.toHaveAttribute('srcset');
+    }
+    expect(container.querySelectorAll('source[srcset*=".webp"]')).toHaveLength(3);
+  });
+
+  it('gives the picture of the first slide priority over the others', () => {
+    const { container } = renderInApp(<Hero photos={photos} />);
+    const loading = [...container.querySelectorAll('img')].map((image) => [
+      image.getAttribute('loading'),
+      image.getAttribute('fetchpriority'),
+    ]);
+    expect(loading).toEqual([
+      ['eager', 'high'],
+      ['lazy', 'low'],
+      ['lazy', 'low'],
+    ]);
+  });
+
+  it('falls back to the drawing on the one slide whose picture does not load', () => {
+    const { container } = renderInApp(<Hero photos={photos} />);
+    fireEvent.error(container.querySelector('source[srcset*="hall"] ~ img')!);
+    expect(container.querySelector('source[srcset*="hall"]')).not.toBeInTheDocument();
+    expect(container.querySelectorAll('img')).toHaveLength(2);
+    const slide = screen.getByText('Find a vehicle for your market').closest('[role="group"]')!;
+    expect(slide.querySelector('svg')).toBeInTheDocument();
+    expect(slide).not.toHaveTextContent('Illustrative image');
+  });
+
   it('shows one current slide and makes the others inert', () => {
     renderInApp(<Hero />);
     const slides = screen
@@ -47,10 +108,7 @@ describe('Hero', () => {
   it('links its calls to action to real destinations', () => {
     renderInApp(<Hero />);
     expect(screen.getByRole('link', { name: 'Browse stock' })).toHaveAttribute('href', '/?browse=all');
-    expect(screen.getByRole('link', { name: 'Request a quote' })).toHaveAttribute(
-      'href',
-      '/info/request-quote',
-    );
+    expect(screen.getByRole('link', { name: 'Request a quote' })).toHaveAttribute('href', '/quote');
   });
 
   it('rotates, and pausing stops it (WCAG 2.2.2)', () => {
@@ -141,6 +199,32 @@ describe('ExploreVehicles', () => {
     await user.click(screen.getByRole('tab', { name: 'By body type' }));
     const panel = screen.getByRole('tabpanel');
     expect(within(panel).getAllByRole('link')[0]?.getAttribute('href')).toMatch(/^\/\?body=/);
+  });
+
+  it('offers discount tiles with counts, leaving out empty bands', async () => {
+    const user = userEvent.setup();
+    renderInApp(<ExploreVehicles />);
+    await user.click(screen.getByRole('tab', { name: 'By discount' }));
+    const panel = screen.getByRole('tabpanel');
+    const links = within(panel).getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/?discount=any',
+      '/?discount=upTo5',
+      '/?discount=fiveTo10',
+    ]);
+    expect(within(panel).getByRole('link', { name: /^Up to 5% off\s*2 listed$/ })).toBeInTheDocument();
+  });
+
+  it('offers one source-country tile per country in stock', async () => {
+    const user = userEvent.setup();
+    renderInApp(<ExploreVehicles />);
+    await user.click(screen.getByRole('tab', { name: 'By source country' }));
+    const panel = screen.getByRole('tabpanel');
+    expect(within(panel).getByRole('link', { name: /^United Kingdom\s*2 listed$/ })).toHaveAttribute(
+      'href',
+      '/?source=GB',
+    );
+    expect(within(panel).getAllByRole('link')).toHaveLength(4);
   });
 });
 

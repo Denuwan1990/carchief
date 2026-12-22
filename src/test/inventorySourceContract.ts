@@ -20,7 +20,7 @@ export function describeInventorySourceContract(name: string, createSource: () =
 
     it('returns an empty result, not an error, when nothing matches', async () => {
       const result = await createSource().search({ keyword: 'CCD-999999' });
-      expect(result).toEqual({ items: [], total: 0, matchedStockId: null });
+      expect(result).toEqual({ items: [], total: 0, page: 1, pageCount: 1, matchedStockId: null });
     });
 
     it('gets one vehicle by stock ID and null for an unknown ID', async () => {

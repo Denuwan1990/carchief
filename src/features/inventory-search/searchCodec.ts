@@ -1,12 +1,23 @@
 import {
   bodyTypeOrder,
+  colourOrder,
+  discountBands,
   findMake,
   findModel,
+  fuelOrder,
+  mileageStepsKm,
   parseStockId,
+  steeringOrder,
+  transmissionOrder,
   validateRange,
   type BodyType,
+  type DiscountBand,
+  type FuelType,
   type NumericRange,
   type SearchCatalogue,
+  type Steering,
+  type Transmission,
+  type VehicleColour,
 } from '@/domain';
 import type { InventoryQuery, InventorySort } from '@/services';
 
@@ -23,7 +34,19 @@ export interface AppliedSearch {
   readonly year: NumericRange;
   /** In the base currency (USD), whatever currency the visitor displays. */
   readonly priceUsd: NumericRange;
+  /** More filters. Within one list any value matches; lists are kept in option order. */
+  readonly fuels: readonly FuelType[];
+  readonly transmissions: readonly Transmission[];
+  readonly mileageMaxKm: number | null;
+  readonly colours: readonly VehicleColour[];
+  readonly steerings: readonly Steering[];
+  readonly discount: DiscountBand | null;
+  /** ISO country codes. */
+  readonly sourceCountries: readonly string[];
+  readonly stockLocations: readonly string[];
   readonly sort: InventorySort;
+  /** 1-based results page. Any change of filter or sort starts again at page 1. */
+  readonly page: number;
 }
 
 export const emptySearch: AppliedSearch = {
@@ -33,7 +56,16 @@ export const emptySearch: AppliedSearch = {
   bodyType: null,
   year: { from: null, to: null },
   priceUsd: { from: null, to: null },
+  fuels: [],
+  transmissions: [],
+  mileageMaxKm: null,
+  colours: [],
+  steerings: [],
+  discount: null,
+  sourceCountries: [],
+  stockLocations: [],
   sort: 'recommended',
+  page: 1,
 };
 
 export const inventorySorts: readonly InventorySort[] = [
@@ -47,6 +79,9 @@ export const inventorySorts: readonly InventorySort[] = [
 export const yearBounds = { min: 1990, max: 2030 } as const;
 export const priceBoundsUsd = { min: 0, max: 500_000 } as const;
 export const keywordMaxLength = 60;
+export const pageMax = 999;
+/** Vehicles per results page. */
+export const RESULTS_PAGE_SIZE = 12;
 
 /** Canonical key order. Anything else in the query string is dropped. */
 export const searchKeys = [
@@ -58,8 +93,17 @@ export const searchKeys = [
   'yearTo',
   'priceMin',
   'priceMax',
+  'fuel',
+  'trans',
+  'mileageMax',
+  'colour',
+  'steer',
+  'discount',
+  'source',
+  'location',
   'sort',
   'browse',
+  'page',
 ] as const;
 export type SearchKey = (typeof searchKeys)[number];
 
@@ -175,6 +219,54 @@ export function parseSearch(params: URLSearchParams, catalogue: SearchCatalogue)
   const year = readRange('year', 'yearFrom', 'yearTo', yearBounds);
   const priceUsd = readRange('price', 'priceMin', 'priceMax', priceBoundsUsd);
 
+  /** Comma-separated values, deduplicated and kept in option order; one notice when any is unknown. */
+  const readList = <T extends string>(key: SearchKey, allowed: readonly T[]): T[] => {
+    const raw = values.get(key);
+    if (raw === undefined) return [];
+    const parts = raw
+      .split(',')
+      .map((part) => part.trim())
+      .filter((part) => part !== '');
+    if (parts.some((part) => !(allowed as readonly string[]).includes(part))) invalid(key);
+    return allowed.filter((value) => parts.includes(value));
+  };
+
+  const fuels = readList('fuel', fuelOrder);
+  const transmissions = readList('trans', transmissionOrder);
+  const colours = readList('colour', colourOrder);
+  const steerings = readList('steer', steeringOrder);
+  const sourceCountries = readList(
+    'source',
+    catalogue.sourceCountries.map((option) => option.value),
+  );
+  const stockLocations = readList(
+    'location',
+    catalogue.stockLocations.map((option) => option.value),
+  );
+
+  let mileageMaxKm: number | null = null;
+  const rawMileage = values.get('mileageMax');
+  if (rawMileage !== undefined) {
+    const value = parseWholeNumber(rawMileage);
+    mileageMaxKm = mileageStepsKm.find((step) => step === value) ?? null;
+    if (mileageMaxKm === null) invalid('mileageMax');
+  }
+
+  let discount: DiscountBand | null = null;
+  const rawDiscount = values.get('discount');
+  if (rawDiscount !== undefined) {
+    discount = discountBands.find((band) => band === rawDiscount) ?? null;
+    if (discount === null) invalid('discount');
+  }
+
+  let page = 1;
+  const rawPage = values.get('page');
+  if (rawPage !== undefined) {
+    const value = parseWholeNumber(rawPage);
+    if (value === null || value < 1 || value > pageMax) invalid('page');
+    else page = value;
+  }
+
   let sort: InventorySort = 'recommended';
   const rawSort = values.get('sort');
   if (rawSort !== undefined) {
@@ -187,7 +279,24 @@ export function parseSearch(params: URLSearchParams, catalogue: SearchCatalogue)
   const browseAll = browse === 'all';
   if (browse !== undefined && !browseAll) invalid('browse');
 
-  const search: AppliedSearch = { keyword, make, model, bodyType, year, priceUsd, sort };
+  const search: AppliedSearch = {
+    keyword,
+    make,
+    model,
+    bodyType,
+    year,
+    priceUsd,
+    fuels,
+    transmissions,
+    mileageMaxKm,
+    colours,
+    steerings,
+    discount,
+    sourceCountries,
+    stockLocations,
+    sort,
+    page,
+  };
   const hasFilter = hasAnyFilter(search) || sort !== 'recommended';
   const result = hasFilter || browseAll ? search : null;
   return { search: result, issues, canonical: result === null ? '' : serializeSearch(result) };
@@ -203,7 +312,15 @@ export function hasAnyFilter(search: AppliedSearch): boolean {
     search.year.from !== null ||
     search.year.to !== null ||
     search.priceUsd.from !== null ||
-    search.priceUsd.to !== null
+    search.priceUsd.to !== null ||
+    search.fuels.length > 0 ||
+    search.transmissions.length > 0 ||
+    search.mileageMaxKm !== null ||
+    search.colours.length > 0 ||
+    search.steerings.length > 0 ||
+    search.discount !== null ||
+    search.sourceCountries.length > 0 ||
+    search.stockLocations.length > 0
   );
 }
 
@@ -213,6 +330,9 @@ export function serializeSearch(search: AppliedSearch): string {
   const put = (key: SearchKey, value: string | number | null) => {
     if (value !== null) params.set(key, String(value));
   };
+  const putList = (key: SearchKey, list: readonly string[]) => {
+    if (list.length > 0) params.set(key, list.join(','));
+  };
   put('q', search.keyword);
   put('make', search.make);
   put('model', search.make === null ? null : search.model);
@@ -221,8 +341,17 @@ export function serializeSearch(search: AppliedSearch): string {
   put('yearTo', search.year.to);
   put('priceMin', search.priceUsd.from);
   put('priceMax', search.priceUsd.to);
+  putList('fuel', search.fuels);
+  putList('trans', search.transmissions);
+  put('mileageMax', search.mileageMaxKm);
+  putList('colour', search.colours);
+  putList('steer', search.steerings);
+  put('discount', search.discount);
+  putList('source', search.sourceCountries);
+  putList('location', search.stockLocations);
   if (search.sort !== 'recommended') put('sort', search.sort);
   if (params.size === 0) put('browse', 'all');
+  if (search.page > 1) put('page', search.page);
   return params.toString();
 }
 
@@ -242,6 +371,14 @@ export function toInventoryQuery(search: AppliedSearch): InventoryQuery {
     ...(search.bodyType === null ? {} : { bodyType: search.bodyType }),
     ...(openRange(search.year) ? {} : { year: search.year }),
     ...(openRange(search.priceUsd) ? {} : { priceUsd: search.priceUsd }),
+    ...(search.fuels.length === 0 ? {} : { fuels: search.fuels }),
+    ...(search.transmissions.length === 0 ? {} : { transmissions: search.transmissions }),
+    ...(search.colours.length === 0 ? {} : { colours: search.colours }),
+    ...(search.steerings.length === 0 ? {} : { steerings: search.steerings }),
+    ...(search.sourceCountries.length === 0 ? {} : { sourceCountries: search.sourceCountries }),
+    ...(search.stockLocations.length === 0 ? {} : { stockLocations: search.stockLocations }),
+    ...(search.mileageMaxKm === null ? {} : { mileageMaxKm: search.mileageMaxKm }),
+    ...(search.discount === null ? {} : { discount: search.discount }),
     sort: search.sort,
   };
 }

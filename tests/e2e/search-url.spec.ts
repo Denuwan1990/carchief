@@ -64,7 +64,7 @@ test.describe('search state in the URL', () => {
     await page.goto('/?q=zzzz');
     await expect(page.getByText('No vehicles match your search')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Remove the last filter' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Find a Car for Me' }).first()).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Find a car for me' }).first()).toBeVisible();
     // Removing the only filter widens to all stock rather than closing the results.
     await page.getByRole('button', { name: 'Remove the last filter' }).click();
     await expect(page).toHaveURL('/?browse=all');

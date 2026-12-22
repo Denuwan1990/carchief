@@ -59,8 +59,8 @@ test.describe('application shell', () => {
   });
 
   test('opens a labelled interim page instead of a dead end', async ({ page }) => {
-    await page.goto('/info/request-quote');
-    await expect(page.getByRole('heading', { level: 1, name: 'Request a quote' })).toBeVisible();
+    await page.goto('/info/payments');
+    await expect(page.getByRole('heading', { level: 1, name: 'Payments' })).toBeVisible();
     await expect(page.getByText('Not available in this demonstration')).toBeVisible();
     await page.getByRole('link', { name: 'Back to the home page' }).click();
     await expect(page).toHaveURL('/');

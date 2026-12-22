@@ -1,0 +1,76 @@
+import { useIntl } from 'react-intl';
+
+import { parseStockId, vehicleTitle, type VehicleSummary } from '@/domain';
+import { Alert, ButtonLink, LtrIsolate, Skeleton } from '@/ui';
+
+import { useGuardedRequest, useInventory } from '../inventory';
+import { similarCarHref, vehicleMessages } from '../vehicle-collection';
+import styles from './Enquiry.module.css';
+import { quoteMessages as m } from './messages';
+import { QuoteForm } from './QuoteForm';
+
+export interface QuoteJourneyProps {
+  /** The `stock` query value, unvalidated; null for a general quote. */
+  readonly stock: string | null;
+}
+
+/**
+ * Chooses the right quotation path: a vehicle quote for an in-stock vehicle,
+ * an explanation with alternatives for a reserved or unavailable one, and the
+ * general form (with a notice) when the stock ID is unknown.
+ */
+export function QuoteJourney({ stock }: QuoteJourneyProps) {
+  const intl = useIntl();
+  const { source } = useInventory();
+  const stockId = stock === null ? null : parseStockId(stock);
+  const lookup = useGuardedRequest<VehicleSummary | null>(stockId, (signal) =>
+    stockId === null ? Promise.resolve(null) : source.getByStockId(stockId, signal),
+  );
+
+  // Keyed, so moving between vehicles or to a general quote never carries one request's state into another.
+  if (stock === null) return <QuoteForm key="general" vehicle={null} />;
+  if (stockId !== null && (lookup.status === 'loading' || lookup.status === 'idle')) {
+    return (
+      <div className={styles.loading} role="status" aria-label={intl.formatMessage(vehicleMessages.loading)}>
+        <Skeleton shape="block" blockSize="8rem" />
+      </div>
+    );
+  }
+  // After a failed lookup, `data` still holds the previous vehicle. It must never appear under another stock ID.
+  const vehicle = lookup.status === 'ready' ? (lookup.data ?? null) : null;
+  if (vehicle === null) {
+    return (
+      <>
+        <Alert tone="info">{intl.formatMessage(m.notFound, { stockId: `\u2068${stock}\u2069` })}</Alert>
+        <QuoteForm vehicle={null} />
+      </>
+    );
+  }
+  if (vehicle.availability !== 'inStock') {
+    return (
+      <Alert
+        tone="warning"
+        headingLevel={2}
+        title={intl.formatMessage(vehicleMessages.previewNotQuotable, { availability: vehicle.availability })}
+        action={
+          <div className={styles.actions}>
+            <ButtonLink href={similarCarHref(vehicle)}>
+              {intl.formatMessage(vehicleMessages.findSimilar)}
+            </ButtonLink>
+            <ButtonLink variant="outline" href="/quote">
+              {intl.formatMessage(vehicleMessages.generalQuote)}
+            </ButtonLink>
+          </div>
+        }
+      >
+        <p>
+          <bdi>{vehicleTitle(vehicle)}</bdi>
+        </p>
+        <p>
+          {intl.formatMessage(vehicleMessages.stockIdLabel)} <LtrIsolate>{vehicle.stockId}</LtrIsolate>
+        </p>
+      </Alert>
+    );
+  }
+  return <QuoteForm key={vehicle.stockId} vehicle={vehicle} />;
+}

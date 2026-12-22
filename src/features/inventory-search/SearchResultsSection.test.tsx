@@ -69,10 +69,7 @@ describe('SearchResultsSection', () => {
     renderInApp(section, { route: '/?q=nothing-like-this' });
     expect(await screen.findByRole('heading', { name: 'No vehicles match your search' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Remove the last filter' })).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Find a Car for Me' })).toHaveAttribute(
-      'href',
-      '/info/find-a-car',
-    );
+    expect(screen.getByRole('link', { name: 'Find a car for me' })).toHaveAttribute('href', '/find-a-car');
   });
 
   it('keeps the search after an error and retries', async () => {
@@ -84,7 +81,7 @@ describe('SearchResultsSection', () => {
   });
 
   it('explains a corrected link once, even when nothing valid was left', async () => {
-    renderInApp(section, { route: '/?colour=red' });
+    renderInApp(section, { route: '/?paint=red' });
     expect(await screen.findByRole('heading', { name: 'We adjusted your search link' })).toBeVisible();
     await waitFor(() => {
       expect(location()).toBe('/');
@@ -108,5 +105,62 @@ describe('SearchResultsSection', () => {
     await waitFor(() => {
       expect(field).toHaveFocus();
     });
+  });
+
+  it('shows a removable chip for each More filters value', async () => {
+    const user = userEvent.setup();
+    renderInApp(section, {
+      route: '/?fuel=diesel%2Chybrid&steer=left&mileageMax=50000&discount=any&source=GB&location=AE',
+    });
+    const chips = await screen.findByRole('group', { name: 'Applied filters' });
+    for (const label of [
+      'Fuel: Diesel',
+      'Fuel: Hybrid',
+      'Left-hand drive',
+      'Up to 50,000 km',
+      'Any reduced price',
+      'Sourced from United Kingdom',
+      'Held in United Arab Emirates',
+    ]) {
+      expect(within(chips).getByText(label)).toBeVisible();
+    }
+    await user.click(screen.getByRole('button', { name: 'Remove filter Fuel: Hybrid' }));
+    expect(location()).toBe('/?fuel=diesel&mileageMax=50000&steer=left&discount=any&source=GB&location=AE');
+  });
+
+  it('starts again at page 1 when a filter is removed or the sort changes', async () => {
+    const user = userEvent.setup();
+    renderInApp(section, { route: '/?make=Toyota&yearFrom=2015&page=2' });
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Sort by' }), 'newestYear');
+    expect(location()).toBe('/?make=Toyota&yearFrom=2015&sort=newestYear');
+    await user.click(await screen.findByRole('button', { name: 'Remove filter Year: from 2015' }));
+    expect(location()).toBe('/?make=Toyota&sort=newestYear');
+  });
+
+  it('pages through all stock with links and reports the range shown', async () => {
+    const user = userEvent.setup();
+    renderInApp(section, { route: '/?browse=all' });
+    const pages = await screen.findByRole('navigation', { name: 'Results pages' });
+    expect(within(pages).getByRole('link', { name: 'Page 1' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByText('Showing 1 to 12 of 16')).toBeVisible();
+    await user.click(within(pages).getByRole('link', { name: 'Next page' }));
+    expect(location()).toBe('/?browse=all&page=2');
+    expect(await screen.findByText('Showing 13 to 16 of 16')).toBeVisible();
+    expect(within(screen.getByRole('list', { name: 'All stock' })).getAllByRole('listitem')).toHaveLength(4);
+  });
+
+  it('corrects a page past the end to the last page without a new history entry', async () => {
+    renderInApp(section, { route: '/?browse=all&page=9' });
+    // The address is corrected first and the page is then shown, so wait in that order.
+    await waitFor(() => {
+      expect(location()).toBe('/?browse=all&page=2');
+    });
+    expect(await screen.findByText('Showing 13 to 16 of 16')).toBeVisible();
+  });
+
+  it('shows no page links when every result fits on one page', async () => {
+    renderInApp(section, { route: '/?make=Toyota' });
+    await screen.findByText(/^\d+ vehicles? match$/);
+    expect(screen.queryByRole('navigation', { name: 'Results pages' })).not.toBeInTheDocument();
   });
 });

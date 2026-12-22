@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { englishCardText, sampleVehicle, withOverrides } from '../sampleData';
+import { documentationImage, englishCardText, sampleVehicle, withOverrides } from '../sampleData';
 import { VehicleCard, type VehicleCardProps } from './VehicleCard';
 
 function renderCard(props: Partial<VehicleCardProps> = {}) {
@@ -27,6 +27,18 @@ describe('VehicleCard', () => {
     expect(
       within(card).getByRole('heading', { level: 3, name: '2024 Suzuki Swift Hybrid MZ' }),
     ).toBeInTheDocument();
+  });
+
+  it('labels a photograph as representative, in view and in its text alternative', () => {
+    renderCard({ vehicle: withOverrides({ image: documentationImage }) });
+    expect(screen.getByRole('img', { name: /Suzuki Swift.*representative/i })).toBeInTheDocument();
+    expect(screen.getByText('Representative photo')).toBeInTheDocument();
+  });
+
+  it('shows no photograph label next to the missing-photo state', () => {
+    renderCard({ vehicle: withOverrides({ image: undefined }) });
+    expect(screen.getByText('Photo not available')).toBeInTheDocument();
+    expect(screen.queryByText('Representative photo')).not.toBeInTheDocument();
   });
 
   it('keeps a hyphenated model name on one line', () => {
@@ -55,6 +67,18 @@ describe('VehicleCard', () => {
       'href',
       '/vehicles/STK165047',
     );
+  });
+
+  it('opens details from the title when a handler is given, naming the stock ID after the visible title', async () => {
+    const user = userEvent.setup();
+    const onOpenDetails = vi.fn();
+    renderCard({ onOpenDetails });
+    const button = screen.getByRole('button', {
+      name: '2024 Suzuki Swift Hybrid MZ, STK165047, view details',
+    });
+    expect(within(screen.getByRole('heading', { level: 3 })).getByRole('button')).toBe(button);
+    await user.click(button);
+    expect(onOpenDetails).toHaveBeenCalledWith('STK165047');
   });
 
   it('shows the stock ID as isolated left-to-right text', () => {

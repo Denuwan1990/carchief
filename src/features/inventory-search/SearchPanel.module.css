@@ -101,20 +101,36 @@
 
 .drawerBody {
   display: grid;
-  gap: var(--cc-ref-space-16);
+  gap: var(--cc-ref-space-24);
 }
 
-.drawerNote {
+.drawerFooter {
+  display: grid;
+  gap: var(--cc-ref-space-8);
+}
+
+.drawerStatus {
+  margin: 0;
   color: var(--cc-color-text-secondary);
   font-size: var(--cc-type-specification-size);
   line-height: var(--cc-type-specification-line-height);
+}
+
+.drawerStatus:empty {
+  display: none;
 }
 
 .drawerActions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--cc-ref-space-12);
+  align-items: center;
   justify-content: flex-end;
+}
+
+/* Clear filters sits at the start; Cancel and Show vehicles stay together at the end. */
+.drawerActions > :first-child {
+  margin-inline-end: auto;
 }
 
 @media (width >= 48em) {

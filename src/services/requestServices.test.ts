@@ -8,7 +8,13 @@ import { SimulatedSourcingService, type SourcingRequest } from './SourcingServic
 const quote: QuoteRequest = {
   stockId: 'STK165047' as StockId,
   destination: { countryCode: 'LK', portId: 'LKHBA' },
-  contact: { name: 'Amaya Perera', email: 'amaya@example.com', phone: '+94 77 123 4567' },
+  contact: {
+    name: 'Amaya Perera',
+    email: 'amaya@example.com',
+    contactCountryCode: 'LK',
+    phone: '77 123 4567',
+    replyBy: 'whatsapp',
+  },
   message: 'Please include shipping to Hambantota.',
 };
 
@@ -23,6 +29,9 @@ describe('SimulatedQuoteService', () => {
     ['a blank name', { ...quote, contact: { ...quote.contact, name: '  ' } }],
     ['an email without @', { ...quote, contact: { ...quote.contact, email: 'amaya.example.com' } }],
     ['no destination country', { ...quote, destination: { countryCode: '', portId: null } }],
+    ['no port', { ...quote, destination: { countryCode: 'LK', portId: null } }],
+    ['a WhatsApp reply without a number', { ...quote, contact: { ...quote.contact, phone: '' } }],
+    ['a general quote without a message', { ...quote, stockId: null, message: '  ' }],
   ])('rejects %s as an invalid request', async (_name, request) => {
     await expect(new SimulatedQuoteService().submit(request)).rejects.toMatchObject({
       code: 'invalidRequest',
@@ -48,7 +57,12 @@ describe('SimulatedSourcingService', () => {
   const request: SourcingRequest = {
     wishes: { bodyType: 'suv', year: { from: 2019, to: 2023 }, budgetUsd: { from: null, to: 30000 } },
     destination: { countryCode: 'KE', portId: 'KEMBA' },
-    contact: { name: 'Wanjiru Kamau', email: 'wanjiru@example.com' },
+    contact: {
+      name: 'Wanjiru Kamau',
+      email: 'wanjiru@example.com',
+      contactCountryCode: null,
+      replyBy: 'email',
+    },
   };
 
   it('returns a simulated sourcing confirmation', async () => {

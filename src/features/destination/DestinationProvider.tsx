@@ -6,6 +6,7 @@ import {
   type CountryChange,
   type DestinationSelection,
   type Port,
+  type ValueStore,
 } from '@/domain';
 
 export interface DestinationState {
@@ -27,7 +28,10 @@ const DestinationContext = createContext<DestinationState | null>(null);
 export interface DestinationProviderProps {
   readonly countries: readonly string[];
   readonly ports: readonly Port[];
+  /** Destination to start with (stories and tests). Wins over `store`. */
   readonly initialSelection?: DestinationSelection | undefined;
+  /** Where the choice is kept between page loads (the app passes session storage). Without it nothing is kept. */
+  readonly store?: ValueStore<DestinationSelection> | undefined;
   readonly children: ReactNode;
 }
 
@@ -35,22 +39,29 @@ const none: DestinationSelection = { countryCode: null, portId: null };
 
 /**
  * Owner of the visitor's destination (header, phone bar, shipping section and
- * card estimates read the same value). Session only; never put in the URL
- * unless it scopes a search, and not persisted.
+ * card estimates read the same value). It is never put in the URL and never
+ * changes a shared search; the app keeps it for the visit through `store`.
  */
 export function DestinationProvider({
   countries,
   ports,
-  initialSelection = none,
+  initialSelection,
+  store,
   children,
 }: DestinationProviderProps) {
-  const [selection, setSelection] = useState<DestinationSelection>(initialSelection);
+  const [selection, setSelection] = useState<DestinationSelection>(
+    () => initialSelection ?? store?.load() ?? none,
+  );
   const latest = useRef(selection);
 
-  const update = useCallback((next: DestinationSelection) => {
-    latest.current = next;
-    setSelection(next);
-  }, []);
+  const update = useCallback(
+    (next: DestinationSelection) => {
+      latest.current = next;
+      setSelection(next);
+      store?.save(next.countryCode === null ? null : next);
+    },
+    [store],
+  );
 
   const setCountry = useCallback(
     (countryCode: string | null) => {

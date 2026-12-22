@@ -8,11 +8,13 @@ import { renderWithProviders } from '@/test/render';
 import { ToastProvider, useToast } from './ToastProvider';
 
 let notify: ReturnType<typeof useToast>['notify'] = () => '';
+let dismissPassing: ReturnType<typeof useToast>['dismissPassing'] = () => undefined;
 
 function Probe() {
   const toast = useToast();
   useEffect(() => {
     notify = toast.notify;
+    dismissPassing = toast.dismissPassing;
   });
   return null;
 }
@@ -73,5 +75,34 @@ describe('ToastProvider', () => {
     expect(screen.getByText('Comparison cleared')).toBeInTheDocument();
     expect(screen.queryByText('First added')).not.toBeInTheDocument();
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
+  });
+
+  it('replaces an earlier passing message on the same topic, and keeps other topics', () => {
+    setup();
+    act(() => {
+      notify({ tone: 'success', message: 'Saved to your shortlist', topic: 'saved' });
+      notify({ tone: 'success', message: 'Added (1 of 3)', topic: 'compare' });
+      notify({ tone: 'success', message: 'Added (2 of 3)', topic: 'compare' });
+    });
+    expect(screen.queryByText('Added (1 of 3)')).not.toBeInTheDocument();
+    expect(screen.getByText('Added (2 of 3)')).toBeInTheDocument();
+    expect(screen.getByText('Saved to your shortlist')).toBeInTheDocument();
+  });
+
+  it('keeps an Undo or an error when a newer message on its topic arrives, and when passing messages are dismissed', () => {
+    setup();
+    act(() => {
+      const action = { label: 'Undo', onPress: () => undefined };
+      notify({ tone: 'info', message: 'Comparison cleared', topic: 'compare', action });
+      notify({ tone: 'error', message: 'Not saved', topic: 'compare' });
+      notify({ tone: 'success', message: 'Added (1 of 3)', topic: 'compare' });
+    });
+    expect(screen.getAllByRole('listitem')).toHaveLength(3);
+    act(() => {
+      dismissPassing();
+    });
+    expect(screen.getByText('Comparison cleared')).toBeInTheDocument();
+    expect(screen.getByText('Not saved')).toBeInTheDocument();
+    expect(screen.queryByText('Added (1 of 3)')).not.toBeInTheDocument();
   });
 });

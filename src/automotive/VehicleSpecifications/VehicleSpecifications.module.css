@@ -55,6 +55,9 @@
 
 .list[data-variant='full'] .item {
   flex-direction: column;
+
+  /* `baseline` has no meaning across a column and falls back to the left edge, also in right-to-left. */
+  align-items: start;
 }
 
 .term {

@@ -36,16 +36,36 @@ test.describe('search panel shows every chosen value in full', () => {
     for (const width of WIDTHS) {
       test(`${language} at ${String(width)} px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
+        await page.goto('/');
+        await page.getByRole('combobox', { name: 'Language' }).selectOption(language);
         for (const route of ROUTES) {
+          // The tab remembers the language, so it is chosen once.
           await page.goto(route);
-          if (language !== 'en') {
-            await page.getByRole('combobox', { name: 'Language' }).selectOption(language);
-            await expect(page.locator('html')).toHaveAttribute('lang', language);
-          }
+          await expect(page.locator('html')).toHaveAttribute('lang', language);
           await expect(page.getByRole('search')).toBeVisible();
           expect(await page.evaluate(truncatedSearchFields)).toEqual([]);
         }
       });
     }
+  }
+});
+
+test.describe('fields that share a row line up', () => {
+  for (const width of [1024, 1440]) {
+    test(`keyword, make and model at ${String(width)} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/');
+      const search = page.getByRole('search', { name: 'Search vehicles' });
+      const boxes = await Promise.all(
+        ['Stock ID, make or model', 'Make', 'Model'].map((name) =>
+          search
+            .getByRole('combobox', { name, exact: true })
+            .locator('xpath=ancestor::*[@data-field-part="control"][1]')
+            .boundingBox(),
+        ),
+      );
+      const edges = boxes.map((found) => [found?.y, found?.height]);
+      expect(edges).toEqual([edges[0], edges[0], edges[0]]);
+    });
   }
 });

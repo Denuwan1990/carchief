@@ -5,18 +5,26 @@ export type Availability = 'inStock' | 'reserved' | 'unavailable';
 export type FuelType = 'petrol' | 'diesel' | 'hybrid' | 'pluginHybrid' | 'electric';
 export type Transmission = 'automatic' | 'manual' | 'cvt';
 export type BodyType = 'hatchback' | 'sedan' | 'suv' | 'mpv' | 'pickup' | 'van' | 'wagon' | 'coupe';
+export type VehicleColour =
+  'white' | 'pearlWhite' | 'black' | 'silver' | 'grey' | 'blue' | 'red' | 'green' | 'beige';
+/** Side of the steering wheel. Many destinations accept only one. */
+export type Steering = 'right' | 'left';
 
 /** Status shown on a card, derived from availability, price and arrival. */
 export type VehicleStatus = 'unavailable' | 'reserved' | 'priceReduced' | 'newArrival' | 'inStock';
 
-/** A licensed vehicle photograph. Every image refers to a row in the asset licence register. */
+/**
+ * A licensed photograph of the same model, not of the listed vehicle. The text
+ * alternative is built from the record in the visitor's language, and says so.
+ * Every image refers to an entry in the asset licence register.
+ */
 export interface VehicleImage {
   readonly src: string;
   readonly width: number;
   readonly height: number;
   readonly srcSet?: string | undefined;
-  /** Describes the photographed vehicle, for example "Silver 2021 Toyota Sienta, front three-quarter view". */
-  readonly alt: string;
+  /** Smaller formats of the same picture, for example AVIF. */
+  readonly sources?: readonly { readonly type: string; readonly srcSet: string }[] | undefined;
   readonly licenceId: string;
 }
 
@@ -38,6 +46,11 @@ export interface VehicleSummary {
   readonly isNewArrival: boolean;
   /** ISO country code where the vehicle is held before shipping. */
   readonly stockLocationCountryCode: string;
+  /** ISO country code of the market the vehicle was bought in (it can differ from where it is held). */
+  readonly sourceCountryCode?: string | undefined;
+  /** Optional: a record without it is excluded once a colour filter is set, and shows "Not stated". */
+  readonly colour?: VehicleColour | undefined;
+  readonly steering?: Steering | undefined;
   /** Missing photography is a real state: the interface shows a labelled fallback. */
   readonly image?: VehicleImage | undefined;
 }

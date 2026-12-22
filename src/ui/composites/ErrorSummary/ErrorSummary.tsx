@@ -19,8 +19,9 @@ export interface ErrorSummaryProps {
   readonly title: ReactNode;
   readonly errors: readonly ErrorSummaryItem[];
   /**
-   * Move focus to the summary when it appears with errors (after a failed
-   * submit). Defaults to true. Turn it off only when focus is managed elsewhere.
+   * Move focus to the summary when it mounts with errors. Defaults to true.
+   * Give the summary a `key` that changes with every submit attempt, so each
+   * failed attempt mounts it again. Turn it off only when focus is managed elsewhere.
    */
   readonly focusOnMount?: boolean | undefined;
   /** Heading level of the title. Defaults to 2. */
@@ -43,10 +44,11 @@ export function ErrorSummary({
   const containerRef = useRef<HTMLDivElement>(null);
   const hasErrors = errors.length > 0;
 
-  // Focus moves only when the summary appears, never on later re-renders, so it cannot steal focus while the visitor fixes fields.
+  // Focus moves only on mount. An error that comes back while the visitor edits a field must not take focus from it.
+  const shouldFocus = useRef(hasErrors && focusOnMount);
   useEffect(() => {
-    if (hasErrors && focusOnMount) containerRef.current?.focus();
-  }, [hasErrors, focusOnMount]);
+    if (shouldFocus.current) containerRef.current?.focus();
+  }, []);
 
   if (!hasErrors) return null;
 

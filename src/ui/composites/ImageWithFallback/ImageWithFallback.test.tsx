@@ -43,6 +43,27 @@ describe('ImageWithFallback', () => {
     expect(image.parentElement).toHaveStyle({ aspectRatio: '16 / 9' });
   });
 
+  it('offers modern formats first and keeps the image as the last choice', () => {
+    render(
+      <ImageWithFallback
+        {...base}
+        src="/stock/swift-800.webp"
+        srcSet="/stock/swift-400.webp 400w, /stock/swift-800.webp 800w"
+        sources={[{ type: 'image/avif', srcSet: '/stock/swift-400.avif 400w, /stock/swift-800.avif 800w' }]}
+        sizes="50vw"
+      />,
+    );
+    const image = screen.getByRole('img', { name: base.alt });
+    const picture = image.closest('picture');
+    const source = picture?.querySelector('source');
+    expect(source).toHaveAttribute('type', 'image/avif');
+    expect(source).toHaveAttribute('srcset', '/stock/swift-400.avif 400w, /stock/swift-800.avif 800w');
+    expect(source).toHaveAttribute('sizes', '50vw');
+    expect(picture?.lastElementChild).toBe(image);
+    fireEvent.error(image);
+    expect(screen.getByText('Photo not available')).toBeInTheDocument();
+  });
+
   it('shows the fallback when there is no source', () => {
     const { container } = render(<ImageWithFallback {...base} />);
     expect(screen.queryByRole('img')).not.toBeInTheDocument();

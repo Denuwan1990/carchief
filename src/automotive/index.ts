@@ -7,6 +7,8 @@ export type { DemoLabelProps } from './DemoLabel';
 export { VehicleCard, VehicleCardSkeleton } from './VehicleCard';
 export type { VehicleCardProps, VehicleCardSkeletonProps, VehicleCardText } from './VehicleCard';
 export { VehicleGrid } from './VehicleGrid';
+export { VehiclePreview } from './VehiclePreview';
+export type { VehiclePreviewProps } from './VehiclePreview';
 export type { VehicleGridProps } from './VehicleGrid';
 export { VehiclePrice } from './VehiclePrice';
 export type { VehiclePriceDisplay, VehiclePriceProps } from './VehiclePrice';

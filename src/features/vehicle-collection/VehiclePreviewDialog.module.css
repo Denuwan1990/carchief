@@ -1,0 +1,36 @@
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cc-ref-space-16);
+  align-items: center;
+  justify-content: space-between;
+  inline-size: 100%;
+}
+
+.price {
+  min-inline-size: 0;
+}
+
+.estimate {
+  margin: 0;
+  color: var(--cc-color-text-secondary);
+  font-family: var(--cc-type-specification-family);
+  font-size: var(--cc-type-specification-size);
+  line-height: var(--cc-type-specification-line-height);
+}
+
+.alternatives,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cc-ref-space-8);
+}
+
+.notice {
+  margin: 0;
+  color: var(--cc-color-text-secondary);
+}
+
+.photoNote {
+  margin: 0;
+}

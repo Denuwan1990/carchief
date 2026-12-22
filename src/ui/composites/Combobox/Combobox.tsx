@@ -15,6 +15,7 @@ import {
 } from 'react-aria-components';
 
 import { cx } from '@/ui/internal/cx';
+import { RequiredMark } from '@/ui/primitives/Field';
 import { Icon } from '@/ui/primitives/Icon';
 import styles from './Combobox.module.css';
 
@@ -53,12 +54,21 @@ export interface ComboboxProps {
   readonly errorMessage?: string | undefined;
   readonly isDisabled?: boolean | undefined;
   readonly isRequired?: boolean | undefined;
+  /** Visually hidden text added to the label when required, for example "required". */
+  readonly requiredLabel?: string | undefined;
   /** Example text only; never a substitute for the label. */
   readonly placeholder?: string | undefined;
   /** Accept text that matches no option (for example a free keyword search). */
   readonly allowsCustomValue?: boolean | undefined;
   /** Form field name. Submits the selected id, or the text when custom values are allowed. */
   readonly name?: string | undefined;
+  /**
+   * Native autocomplete token when the field holds something about the visitor,
+   * for example `tel-country-code` (WCAG 1.3.5). Browser suggestions stay off without it.
+   */
+  readonly autoComplete?: string | undefined;
+  /** Id of the input, for example to link an error summary to the field. Generated when omitted. */
+  readonly id?: string | undefined;
   /** `compact` keeps the 44 px phone height at every width, for dense filter panels. */
   readonly size?: ComboboxSize | undefined;
   readonly className?: string | undefined;
@@ -67,6 +77,7 @@ export interface ComboboxProps {
 interface ComboboxControlProps {
   readonly toggleLabel: string;
   readonly placeholder?: string | undefined;
+  readonly autoComplete?: string | undefined;
 }
 
 /**
@@ -79,7 +90,7 @@ interface ComboboxControlProps {
  * The handler runs in the capture phase so React Aria's handler is skipped for
  * these cases only.
  */
-function ComboboxControl({ toggleLabel, placeholder }: ComboboxControlProps) {
+function ComboboxControl({ toggleLabel, placeholder, autoComplete }: ComboboxControlProps) {
   const state = use(ComboBoxStateContext);
 
   const handleKeyDownCapture = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -98,11 +109,12 @@ function ComboboxControl({ toggleLabel, placeholder }: ComboboxControlProps) {
   };
 
   return (
-    <div className={styles.control}>
+    <div className={styles.control} data-field-part="control">
       <Input
         className={cx(styles.input)}
         onKeyDownCapture={handleKeyDownCapture}
         {...(placeholder === undefined ? {} : { placeholder })}
+        {...(autoComplete === undefined ? {} : { autoComplete })}
       />
       <AriaButton className={cx(styles.toggle)} aria-label={toggleLabel}>
         <Icon icon={ChevronDown} size={20} />
@@ -131,9 +143,12 @@ export function Combobox({
   errorMessage,
   isDisabled = false,
   isRequired = false,
+  requiredLabel,
   placeholder,
   allowsCustomValue = false,
   name,
+  autoComplete,
+  id,
   size = 'default',
   className,
 }: ComboboxProps) {
@@ -154,12 +169,14 @@ export function Combobox({
           },
         }),
     ...(name === undefined ? {} : { name }),
+    ...(id === undefined ? {} : { id }),
   };
 
   return (
     <ComboBox
       className={cx(styles.combobox, className)}
       data-size={size}
+      data-field=""
       defaultItems={items}
       allowsEmptyCollection
       allowsCustomValue={allowsCustomValue}
@@ -168,15 +185,18 @@ export function Combobox({
       isInvalid={isInvalid}
       {...optionalProps}
     >
-      <Label className={cx(styles.label)}>{label}</Label>
-      <ComboboxControl toggleLabel={toggleLabel} placeholder={placeholder} />
+      <Label className={cx(styles.label)} data-field-part="label">
+        {label}
+        <RequiredMark isRequired={isRequired} requiredLabel={requiredLabel} />
+      </Label>
+      <ComboboxControl toggleLabel={toggleLabel} placeholder={placeholder} autoComplete={autoComplete} />
       {hasDescription && (
-        <Text slot="description" className={cx(styles.description)}>
+        <Text slot="description" className={cx(styles.description)} data-field-part="description">
           {description}
         </Text>
       )}
-      <FieldError className={cx(styles.error)}>
-        <Icon icon={CircleExclamationPoint} size={16} />
+      <FieldError className={cx(styles.error)} data-field-part="error">
+        <Icon icon={CircleExclamationPoint} size={16} className={styles.errorIcon} />
         <span>{errorMessage}</span>
       </FieldError>
       <Popover className={cx(styles.popover)} offset={4}>

@@ -3,7 +3,7 @@
 
   display: flex;
   flex-direction: column;
-  gap: var(--cc-ref-space-4);
+  gap: var(--cc-ref-space-8);
   min-inline-size: 0;
 }
 
@@ -88,12 +88,17 @@
 .error {
   display: flex;
   gap: var(--cc-ref-space-4);
-  align-items: center;
+  align-items: flex-start;
   color: var(--cc-color-status-error-text);
   font-family: var(--cc-type-label-family);
   font-size: var(--cc-type-label-size);
   font-weight: var(--cc-type-label-weight);
   line-height: var(--cc-type-label-line-height);
+}
+
+/* Centre the 16 px icon on the first 20 px line, as the other fields do. */
+.errorIcon {
+  margin-block-start: 2px;
 }
 
 .popover {
@@ -168,6 +173,10 @@
   color: var(--cc-color-text-secondary);
   font-family: var(--cc-type-body-family);
   font-size: var(--cc-type-body-size);
+}
+
+.combobox[data-size='compact'] {
+  gap: var(--cc-ref-space-4);
 }
 
 .combobox[data-size='compact'] .label {

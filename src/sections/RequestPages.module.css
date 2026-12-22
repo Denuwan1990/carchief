@@ -1,0 +1,25 @@
+/* A readable single column: forms are easier to complete without side-by-side sections. */
+.page {
+  display: grid;
+  gap: var(--cc-ref-space-32);
+  max-inline-size: var(--cc-layout-reading-max);
+  padding-block: var(--cc-ref-space-48);
+}
+
+.header {
+  display: grid;
+  gap: var(--cc-ref-space-12);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--cc-type-hero-compact-family);
+  font-size: var(--cc-type-section-size);
+  font-weight: var(--cc-type-hero-compact-weight);
+  line-height: var(--cc-type-section-line-height);
+}
+
+.intro {
+  margin: 0;
+  color: var(--cc-color-text-secondary);
+}

@@ -1,5 +1,5 @@
 import { RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
-import { useId, useMemo, useReducer, useState } from 'react';
+import { useCallback, useId, useMemo, useReducer, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { Link } from 'react-router';
 
@@ -8,16 +8,18 @@ import { Button, Combobox, Select, type ComboboxItem, type SelectOption } from '
 import { useDestination, useDestinationNames } from '../destination';
 import { useInventory } from '../inventory';
 import { useCurrency } from '../locale';
-import { focusWhenAvailable } from './focusWhenAvailable';
+import { focusResults, focusWhenAvailable } from './focusWhenAvailable';
 import { searchMessages as m } from './messages';
 import { MoreFiltersDrawer } from './MoreFiltersDrawer';
-import { serializeSearch } from './searchCodec';
+import { serializeSearch, toInventoryQuery } from './searchCodec';
 import {
   draftFromSearch,
+  drawerFrom,
   searchDraftReducer,
   validateDraft,
   type DraftErrors,
   type DraftField,
+  type DrawerDraft,
 } from './searchDraft';
 import styles from './SearchPanel.module.css';
 import { useSharedAppliedSearch } from './AppliedSearchProvider';
@@ -26,7 +28,6 @@ import { useSharedAppliedSearch } from './AppliedSearchProvider';
 export const priceStepsUsd = [5000, 10000, 15000, 20000, 25000, 30000, 40000, 50000, 75000, 100000] as const;
 const firstYear = 2008;
 const lastYear = 2026;
-export const RESULTS_HEADING_ID = 'search-results-heading';
 export const SEARCH_FORM_ID = 'vehicle-search';
 
 /** Prefix of the stock ID suggestions in the keyword field. */
@@ -46,7 +47,7 @@ export function focusSearchField(): void {
  */
 export function SearchPanel() {
   const intl = useIntl();
-  const { catalogue } = useInventory();
+  const { catalogue, source } = useInventory();
   const { currency, convertFromUsd } = useCurrency();
   const { port } = useDestination();
   const { portName } = useDestinationNames();
@@ -84,7 +85,7 @@ export function SearchPanel() {
     }
     setErrors({});
     applied.apply(result.search);
-    focusWhenAvailable(RESULTS_HEADING_ID);
+    focusResults();
   };
 
   /**
@@ -136,11 +137,23 @@ export function SearchPanel() {
       currency: currency.code,
       currencyDisplay: 'code',
       notation: 'compact',
+      // Set explicitly: older engines derive a minimum from the currency and show "10.0K".
+      minimumFractionDigits: 0,
       maximumFractionDigits: 1,
     }),
   }));
   const any = intl.formatMessage(m.any);
-  const drawerCount = draft.bodyType === '' ? 0 : 1;
+
+  // The drawer asks how many vehicles its edited filters would match, combined with the panel fields.
+  const countMatches = useCallback(
+    async (drawer: DrawerDraft, signal: AbortSignal) => {
+      const result = validateDraft({ ...draft, ...drawer }, 'recommended');
+      if (!result.ok) return Promise.reject(new Error('Invalid range'));
+      const found = await source.search(toInventoryQuery(result.search), signal);
+      return found.total;
+    },
+    [draft, source],
+  );
 
   return (
     <form
@@ -163,7 +176,6 @@ export function SearchPanel() {
           emptyMessage={intl.formatMessage(m.keywordEmpty)}
           toggleLabel={intl.formatMessage(m.keywordToggle)}
           allowsCustomValue
-          size="compact"
           inputValue={draft.keyword}
           onInputChange={set('keyword')}
           onSelectionChange={chooseSuggestion}
@@ -243,13 +255,13 @@ export function SearchPanel() {
       <div className={styles.secondary}>
         <div className={styles.tools}>
           <MoreFiltersDrawer
-            count={drawerCount}
-            bodyType={draft.bodyType}
-            bodyTypes={catalogue.bodyTypes.map((entry) => entry.bodyType)}
+            value={drawerFrom(draft)}
+            catalogue={catalogue}
+            countMatches={countMatches}
             triggerIcon={SlidersHorizontal}
-            onApply={(bodyType) => {
-              const next = searchDraftReducer(draft, { type: 'set', field: 'bodyType', value: bodyType });
-              dispatch({ type: 'set', field: 'bodyType', value: bodyType });
+            onApply={(drawer) => {
+              const next = searchDraftReducer(draft, { type: 'setDrawer', value: drawer });
+              dispatch({ type: 'setDrawer', value: drawer });
               submit(next);
             }}
           />
@@ -273,10 +285,10 @@ export function SearchPanel() {
               <Link to="/#how-heading">{intl.formatMessage(m.howImporting)}</Link>
             </li>
             <li>
-              <Link to="/info/price-includes">{intl.formatMessage(m.priceIncludes)}</Link>
+              <Link to="/guides/price-includes">{intl.formatMessage(m.priceIncludes)}</Link>
             </li>
             <li>
-              <Link to="/info/shipping-guide">
+              <Link to="/guides/shipping">
                 {intl.formatMessage(m.shippingTo, { port: port === null ? 'none' : portName(port) })}
               </Link>
             </li>

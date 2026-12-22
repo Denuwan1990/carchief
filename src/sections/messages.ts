@@ -21,6 +21,7 @@ export const navMessages = defineMessages<{
   latest: None;
   premium: None;
   findCar: None;
+  requestQuote: None;
   howToBuy: None;
   shippingGuide: None;
   payments: None;
@@ -74,7 +75,8 @@ export const navMessages = defineMessages<{
   allStock: { id: 'nav.allStock', defaultMessage: 'All stock' },
   latest: { id: 'nav.latest', defaultMessage: 'Latest arrivals' },
   premium: { id: 'nav.premium', defaultMessage: 'Premium Collection' },
-  findCar: { id: 'nav.findCar', defaultMessage: 'Find a Car for Me' },
+  findCar: { id: 'nav.findCar', defaultMessage: 'Find a car for me' },
+  requestQuote: { id: 'nav.requestQuote', defaultMessage: 'Request a quote' },
   howToBuy: { id: 'nav.howToBuy', defaultMessage: 'How to buy' },
   shippingGuide: { id: 'nav.shippingGuide', defaultMessage: 'Shipping guide' },
   payments: { id: 'nav.payments', defaultMessage: 'Payments' },
@@ -171,7 +173,8 @@ export const heroMessages = defineMessages<{
   previous: None;
   next: None;
   slide: { n: number; total: number };
-  illustration: None;
+  photoNote: None;
+  vehiclesNote: None;
 }>({
   region: { id: 'hero.region', defaultMessage: 'Featured stories' },
   carousel: { id: 'hero.carousel', defaultMessage: 'carousel' },
@@ -203,7 +206,8 @@ export const heroMessages = defineMessages<{
   previous: { id: 'hero.previous', defaultMessage: 'Previous slide' },
   next: { id: 'hero.next', defaultMessage: 'Next slide' },
   slide: { id: 'hero.slide', defaultMessage: 'Slide {n, number} of {total, number}' },
-  illustration: { id: 'hero.illustration', defaultMessage: 'Illustration, not a photograph of stock' },
+  photoNote: { id: 'hero.photoNote', defaultMessage: 'Illustrative photo, not a CarChief route' },
+  vehiclesNote: { id: 'hero.vehiclesNote', defaultMessage: 'Illustrative image, not actual stock' },
 });
 
 export const collectionMessages = defineMessages<{
@@ -274,6 +278,9 @@ export const sectionMessages = defineMessages<{
   byMake: None;
   byBody: None;
   byPrice: None;
+  byDiscount: None;
+  bySource: None;
+  discountBand: { band: string };
   listed: { count: number };
   allMakes: None;
   underPrice: { amount: string };
@@ -294,6 +301,8 @@ export const sectionMessages = defineMessages<{
   shippingGuide: None;
   shippingLegend: None;
   shippingHint: { port: string };
+  shippingOrigin: None;
+  shippingMapCaption: { port: string };
   shippingSelected: None;
   servicesTitle: None;
   serviceShipping: None;
@@ -327,7 +336,7 @@ export const sectionMessages = defineMessages<{
     id: 'sourcing.body',
     defaultMessage: 'Tell us the make, model, year and budget, and we will look for it.',
   },
-  sourcingAction: { id: 'sourcing.action', defaultMessage: 'Find a Car for Me' },
+  sourcingAction: { id: 'sourcing.action', defaultMessage: 'Find a car for me' },
   exploreTitle: { id: 'explore.title', defaultMessage: 'Explore vehicles' },
   exploreDescription: {
     id: 'explore.description',
@@ -337,6 +346,13 @@ export const sectionMessages = defineMessages<{
   byMake: { id: 'explore.byMake', defaultMessage: 'By make' },
   byBody: { id: 'explore.byBody', defaultMessage: 'By body type' },
   byPrice: { id: 'explore.byPrice', defaultMessage: 'By price' },
+  byDiscount: { id: 'explore.byDiscount', defaultMessage: 'By discount' },
+  bySource: { id: 'explore.bySource', defaultMessage: 'By source country' },
+  discountBand: {
+    id: 'explore.discountBand',
+    defaultMessage:
+      '{band, select, upTo5 {Up to 5% off} fiveTo10 {5 to 10% off} over10 {More than 10% off} other {Any reduced price}}',
+  },
   listed: { id: 'explore.listed', defaultMessage: '{count, plural, =0 {None listed} other {# listed}}' },
   allMakes: { id: 'explore.allMakes', defaultMessage: 'All makes' },
   underPrice: { id: 'explore.underPrice', defaultMessage: 'Up to {amount}' },
@@ -360,6 +376,12 @@ export const sectionMessages = defineMessages<{
     id: 'shipping.hint',
     defaultMessage:
       '{port, select, none {Choose a port to see shipping information and request a quote.} other {Shipping information and quotes now use {port}.}}',
+  },
+  shippingOrigin: { id: 'shipping.origin', defaultMessage: 'Japan' },
+  shippingMapCaption: {
+    id: 'shipping.mapCaption',
+    defaultMessage:
+      'Schematic drawing of example routes, not a chart or a sailing schedule.{port, select, none {} other { The solid line shows the example route to {port}.}}',
   },
   shippingSelected: { id: 'shipping.selected', defaultMessage: 'Selected' },
   servicesTitle: { id: 'shipping.servicesTitle', defaultMessage: 'Shipping services' },
@@ -386,7 +408,7 @@ export const sectionMessages = defineMessages<{
       'Ask which documents your clearing agent may need. Duties and taxes are set by your destination country.',
   },
   whyTitle: { id: 'why.title', defaultMessage: 'Why choose CarChief' },
-  whyPrice: { id: 'why.price', defaultMessage: 'What the price includes' },
+  whyPrice: { id: 'why.price', defaultMessage: 'What a price includes' },
   why1Title: { id: 'why.1title', defaultMessage: 'Auction verification' },
   why1: { id: 'why.1', defaultMessage: 'For auction vehicles, ask for the auction sheet with your quote.' },
   why2Title: { id: 'why.2title', defaultMessage: 'Inspection' },
@@ -462,11 +484,95 @@ export const infoMessages = defineMessages<{
   title: {
     id: 'info.title',
     defaultMessage:
-      '{slug, select, howToBuy {How to buy} priceIncludes {What the price includes} shippingGuide {Shipping guide} payments {Payments} requestQuote {Request a quote} findACar {Find a Car for Me} about {About CarChief} story {Our story} figures {Company figures} stories {Customer stories} guides {Guides and FAQ} faq {FAQ} reviews {Reviews} contact {Contact} concierge {Concierge desk} assistant {Ask the assistant} whatsapp {Chat on WhatsApp} portal {Customer portal} signin {Sign in} register {Register} account {My account} terms {Terms} privacy {Privacy} cookies {Cookies} imageCredits {Image credits} other {Page}}',
+      '{slug, select, payments {Payments} about {About CarChief} story {Our story} figures {Company figures} stories {Customer stories} faq {FAQ} reviews {Reviews} contact {Contact} concierge {Concierge desk} assistant {Ask the assistant} whatsapp {Chat on WhatsApp} portal {Customer portal} signin {Sign in} register {Register} account {My account} terms {Terms} privacy {Privacy} cookies {Cookies} imageCredits {Image credits} other {Page}}',
   },
   body: {
     id: 'info.body',
     defaultMessage:
-      '{slug, select, howToBuy {The full buying guide is planned for the next phase. The five steps on the home page show the journey.} priceIncludes {A breakdown of what a quoted price includes is planned for the next phase. Your quote confirms every cost.} shippingGuide {The shipping guide is planned for the next phase. Ask about sailings to your port in a quote.} payments {Ask how payment works when you request a quote. Online payment is not available.} requestQuote {The quotation form is planned for the next phase. Nothing is sent from this page.} findACar {The sourcing request form is planned for the next phase. Nothing is sent from this page.} privacy {This demonstration does not store personal data. Your saved and compared vehicles are kept as stock numbers in this browser tab only, and are removed when you close the tab. Nothing is sent to a server.} cookies {This demonstration sets no cookies. Saved and compared vehicles use the session storage of this tab, which the browser clears when the tab closes.} imageCredits {No photographs are used yet. Vehicle cards show a photo placeholder, and the hero uses original line illustrations.} signin {Sign in is not available. You can browse, compare and request quotes without an account.} register {Registration is not available. No account is created.} other {This page is not part of the demonstration yet.}}',
+      '{slug, select, payments {Ask how payment works when you request a quote. Online payment is not available.} privacy {This demonstration does not store personal data. This browser tab keeps your saved and compared vehicles (as stock numbers), language, currency and destination until you close it. A request you have not sent is kept only while the page is open. Nothing is sent to a server.} cookies {This demonstration sets no cookies. Saved and compared vehicles, language, currency and destination use the session storage of this tab, which the browser clears when the tab closes.} signin {Sign in is not available. You can browse, compare and request quotes without an account.} register {Registration is not available. No account is created.} other {This page is not part of the demonstration yet.}}',
+  },
+});
+
+/** Image credits page. */
+export const imageCreditMessages = defineMessages<{
+  intro: None;
+  representative: None;
+  listLabel: None;
+  original: None;
+  author: None;
+  licence: None;
+  changes: None;
+  change: { change: string };
+  notesTitle: None;
+  licenceScope: None;
+  noEndorsement: None;
+  generated: None;
+  drawings: None;
+}>({
+  intro: {
+    id: 'credits.intro',
+    defaultMessage:
+      'The photographs come from Wikimedia Commons. Each one keeps the licence its author chose, and we list what we changed. Source and licence links open in a new tab.',
+  },
+  representative: {
+    id: 'credits.representative',
+    defaultMessage:
+      'Vehicle photos show the same model as a listing, not the listed vehicle. The ship photo is an illustration. It does not show a CarChief shipment or route.',
+  },
+  listLabel: { id: 'credits.listLabel', defaultMessage: 'Photographs' },
+  original: { id: 'credits.original', defaultMessage: 'Original' },
+  author: { id: 'credits.author', defaultMessage: 'Author' },
+  licence: { id: 'credits.licence', defaultMessage: 'Licence' },
+  changes: { id: 'credits.changes', defaultMessage: 'Changes' },
+  change: {
+    id: 'credits.change',
+    defaultMessage:
+      '{change, select, cropped {cropped} extendedBackground {background extended above and below} softenedPrices {price sheets blurred} softenedSigns {signs blurred} softenedPlate {number plate blurred} softenedStickers {stickers blurred} softenedShipName {ship name and logo blurred} other {resized and compressed}}',
+  },
+  notesTitle: { id: 'credits.notesTitle', defaultMessage: 'About these licences' },
+  licenceScope: {
+    id: 'credits.licenceScope',
+    defaultMessage:
+      'These licences cover the photographs only, not this website or its code. Our edited versions of the CC BY-SA photographs are shared under the same licence, CC BY-SA 4.0.',
+  },
+  noEndorsement: {
+    id: 'credits.noEndorsement',
+    defaultMessage:
+      'The photographers, vehicle makers, dealers and shipping companies have no link with this demonstration and do not endorse it.',
+  },
+  generated: {
+    id: 'credits.generated',
+    defaultMessage:
+      'The pictures on the first two hero slides were made with AI (Figma Make) for this demonstration. They show no real vehicle, place or CarChief stock.',
+  },
+  drawings: {
+    id: 'credits.drawings',
+    defaultMessage:
+      'The line drawings that replace a hero picture when it cannot load, and the shipping route map, were made for this demonstration.',
+  },
+});
+
+/** Quotation and sourcing pages. */
+export const requestPageMessages = defineMessages<{
+  quoteTitle: None;
+  quoteIntroVehicle: None;
+  quoteIntroGeneral: None;
+  sourcingTitle: None;
+  sourcingIntro: None;
+}>({
+  quoteTitle: { id: 'requestPage.quoteTitle', defaultMessage: 'Request a quote' },
+  quoteIntroVehicle: {
+    id: 'requestPage.quoteIntroVehicle',
+    defaultMessage: 'Ask for a full price for this vehicle, including delivery to your port.',
+  },
+  quoteIntroGeneral: {
+    id: 'requestPage.quoteIntroGeneral',
+    defaultMessage: 'Tell us what you need and where it should go. You do not need a stock ID.',
+  },
+  sourcingTitle: { id: 'requestPage.sourcingTitle', defaultMessage: 'Find a car for me' },
+  sourcingIntro: {
+    id: 'requestPage.sourcingIntro',
+    defaultMessage:
+      "Can't find the right car in stock? Describe it, and the CarChief team would search auctions and dealers for you.",
   },
 });

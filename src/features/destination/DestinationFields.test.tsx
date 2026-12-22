@@ -44,3 +44,24 @@ describe('DestinationFields', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Destination cleared');
   });
 });
+
+describe('DestinationFields in a form', () => {
+  it('uses stable ids, marks both fields required and shows field errors', () => {
+    renderInApp(
+      <DestinationFields
+        idPrefix="quote"
+        isRequired
+        requiredLabel="required"
+        countryErrorMessage="Choose a destination country"
+        portErrorMessage="Choose a port of arrival"
+      />,
+    );
+    const country = screen.getByRole('combobox', { name: /Destination country/ });
+    const port = screen.getByRole('combobox', { name: /Port of arrival/ });
+    expect(country).toHaveAttribute('id', 'quote-country');
+    expect(port).toHaveAttribute('id', 'quote-port');
+    expect(port).toBeRequired();
+    expect(country).toHaveAccessibleDescription('Choose a destination country');
+    expect(port).toHaveAccessibleDescription('Choose a port of arrival');
+  });
+});

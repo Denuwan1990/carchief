@@ -1,0 +1,151 @@
+.form {
+  display: grid;
+  gap: var(--cc-ref-space-32);
+}
+
+.fieldset {
+  display: grid;
+  gap: var(--cc-ref-space-16);
+  min-inline-size: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.legend {
+  margin-block-end: var(--cc-ref-space-8);
+  padding: 0;
+  font-family: var(--cc-type-subheading-family);
+  font-size: var(--cc-type-subheading-size);
+  font-weight: var(--cc-type-subheading-weight);
+  line-height: var(--cc-type-subheading-line-height);
+  letter-spacing: var(--cc-type-subheading-tracking);
+}
+
+.hint {
+  margin: 0;
+  color: var(--cc-color-text-secondary);
+}
+
+.fields {
+  display: grid;
+  gap: var(--cc-ref-space-16);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cc-ref-space-12);
+  align-items: center;
+}
+
+.submit {
+  display: grid;
+  gap: var(--cc-ref-space-12);
+  justify-items: start;
+}
+
+/* How long the draft is kept, and the button that removes it. */
+.draft {
+  display: grid;
+  gap: var(--cc-ref-space-12);
+  justify-items: start;
+}
+
+/* Simulation note next to the send button: readable, not louder than the button. */
+.demoBeforeSend {
+  display: flex;
+  gap: var(--cc-ref-space-8);
+  align-items: flex-start;
+  margin: 0;
+  color: var(--cc-color-text-primary);
+}
+
+.loading {
+  /* Keeps the footer below the window, so nothing jumps when the form arrives. */
+  min-block-size: 100dvb;
+  display: grid;
+}
+
+.vehicle {
+  display: grid;
+  grid-template-columns: minmax(6rem, 8rem) 1fr;
+  gap: var(--cc-ref-space-16);
+  align-items: center;
+  padding: var(--cc-ref-space-16);
+  border: var(--cc-ref-border-width-1) solid var(--cc-color-border-decorative);
+  border-radius: var(--cc-radius-card);
+  background-color: var(--cc-color-surface-raised);
+}
+
+.vehicleMedia {
+  overflow: hidden;
+  border-radius: var(--cc-radius-input);
+}
+
+.photoNote {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--cc-color-text-secondary);
+  font-family: var(--cc-type-label-family);
+  font-size: var(--cc-type-label-size);
+  line-height: var(--cc-type-label-line-height);
+}
+
+.vehicleText {
+  display: grid;
+  gap: var(--cc-ref-space-4);
+  min-inline-size: 0;
+}
+
+.vehicleTitle {
+  margin: 0;
+  font-family: var(--cc-type-vehicle-title-family);
+  font-size: var(--cc-type-vehicle-title-size);
+  font-weight: var(--cc-type-vehicle-title-weight);
+  line-height: var(--cc-type-vehicle-title-line-height);
+  overflow-wrap: anywhere;
+}
+
+.stockId {
+  margin: 0;
+  color: var(--cc-color-text-secondary);
+  font-family: var(--cc-type-stock-id-family);
+  font-size: var(--cc-type-stock-id-size);
+  font-weight: var(--cc-type-stock-id-weight);
+}
+
+.confirmation {
+  display: grid;
+  gap: var(--cc-ref-space-16);
+  justify-items: start;
+  padding: var(--cc-ref-space-24);
+  border: var(--cc-ref-border-width-1) solid var(--cc-color-border-decorative);
+  border-radius: var(--cc-radius-card);
+  background-color: var(--cc-color-surface-raised);
+}
+
+.confirmationIcon {
+  color: var(--cc-color-status-success-text);
+}
+
+.confirmationTitle {
+  font-family: var(--cc-type-subheading-family);
+  font-size: var(--cc-type-subheading-size);
+  font-weight: var(--cc-type-subheading-weight);
+  line-height: var(--cc-type-subheading-line-height);
+}
+
+.confirmationBody p,
+.reference,
+.note {
+  margin: 0;
+}
+
+.reference {
+  font-weight: var(--cc-type-label-weight);
+}
+
+.note {
+  color: var(--cc-color-text-secondary);
+}

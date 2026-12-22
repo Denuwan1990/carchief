@@ -24,7 +24,7 @@ const waitsForVisitor = (toast: ToastItem) => toast.tone === 'error' || toast.ac
  * Keeps at most `MAX_TOASTS`. Passing messages leave first (oldest first), so
  * an Undo or an error is never pushed out by later confirmations.
  */
-function trimQueue(queue: readonly ToastItem[]): readonly ToastItem[] {
+function trimQueue(queue: readonly QueuedToast[]): readonly QueuedToast[] {
   const result = [...queue];
   while (result.length > MAX_TOASTS) {
     const passing = result.findIndex((toast) => !waitsForVisitor(toast));
@@ -33,12 +33,23 @@ function trimQueue(queue: readonly ToastItem[]): readonly ToastItem[] {
   return result;
 }
 
-export type ToastInput = Omit<ToastItem, 'id'>;
+export interface ToastInput extends Omit<ToastItem, 'id'> {
+  /**
+   * What the message is about, for example the comparison. A newer message
+   * replaces an earlier passing one on the same topic, so quick repeated
+   * actions do not pile up over the page.
+   */
+  readonly topic?: string | undefined;
+}
+
+type QueuedToast = ToastItem & Pick<ToastInput, 'topic'>;
 
 export interface ToastState {
   /** Shows a short status message. Info and success dismiss themselves; errors and toasts with an action stay. */
   readonly notify: (toast: ToastInput) => string;
   readonly dismiss: (id: string) => void;
+  /** Removes passing messages, for example before a dialog opens beneath them. An Undo or an error stays. */
+  readonly dismissPassing: () => void;
 }
 
 const ToastContext = createContext<ToastState | null>(null);
@@ -50,7 +61,7 @@ const ToastContext = createContext<ToastState | null>(null);
  */
 export function ToastProvider({ children }: { readonly children: ReactNode }) {
   const intl = useIntl();
-  const [toasts, setToasts] = useState<readonly ToastItem[]>([]);
+  const [toasts, setToasts] = useState<readonly QueuedToast[]>([]);
   const counter = useRef(0);
 
   const dismiss = useCallback((id: string) => {
@@ -61,12 +72,23 @@ export function ToastProvider({ children }: { readonly children: ReactNode }) {
     counter.current += 1;
     const id = `toast-${String(counter.current)}`;
     setToasts((current) =>
-      trimQueue([...current.filter((existing) => existing.message !== toast.message), { ...toast, id }]),
+      trimQueue([
+        ...current.filter(
+          (existing) =>
+            existing.message !== toast.message &&
+            (toast.topic === undefined || existing.topic !== toast.topic || waitsForVisitor(existing)),
+        ),
+        { ...toast, id },
+      ]),
     );
     return id;
   }, []);
 
-  const value = useMemo(() => ({ notify, dismiss }), [notify, dismiss]);
+  const dismissPassing = useCallback(() => {
+    setToasts((current) => current.filter(waitsForVisitor));
+  }, []);
+
+  const value = useMemo(() => ({ notify, dismiss, dismissPassing }), [notify, dismiss, dismissPassing]);
 
   return (
     <ToastContext value={value}>

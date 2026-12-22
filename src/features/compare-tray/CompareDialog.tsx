@@ -105,7 +105,9 @@ export function CompareDialog({ isOpen, onOpenChange, vehicles, onRemove }: Comp
                 <td className={styles.corner} />
                 {vehicles.map((vehicle) => (
                   <th key={vehicle.stockId} scope="col" className={styles.columnHeader}>
-                    <span className={styles.vehicleTitle}>{vehicleTitle(vehicle)}</span>
+                    <span className={styles.vehicleTitle}>
+                      <bdi>{vehicleTitle(vehicle)}</bdi>
+                    </span>
                     <Button
                       variant="text"
                       size="sm"

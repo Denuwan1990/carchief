@@ -1,4 +1,6 @@
 .hero {
+  position: relative;
+  isolation: isolate;
   background-color: var(--cc-color-surface-inverse);
   color: var(--cc-color-text-inverse);
 }
@@ -74,17 +76,118 @@
   block-size: auto;
 }
 
+/* The words and the controls stay above the photograph. */
+.copy,
+.controls {
+  position: relative;
+  z-index: var(--cc-z-index-raised);
+}
+
+/*
+ * A photograph sits at the end of the hero, edge to edge. It is out of the
+ * flow, so it never changes the height of the hero, and it keeps its own
+ * proportions, so the subject is not cut on tablets. It fades towards the
+ * words, so they keep their contrast, and at its lower edge. Phones keep the words only.
+ */
+.photo {
+  display: none;
+  overflow: hidden;
+}
+
+.photo img {
+  --photo-fade-to: right;
+
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  mask-image:
+    linear-gradient(to var(--photo-fade-to), transparent 14%, black 46%),
+    linear-gradient(to bottom, black 72%, transparent);
+  mask-composite: intersect;
+}
+
+:global([dir='rtl']) .photo img {
+  --photo-fade-to: left;
+}
+
+.photoNote {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  margin: 0;
+  padding: var(--cc-ref-space-4) var(--cc-ref-space-12);
+  border-start-start-radius: var(--cc-radius-input);
+  background-color: var(--cc-color-surface-inverse);
+  color: var(--cc-color-text-inverse-secondary);
+  font-family: var(--cc-type-label-family);
+  font-size: var(--cc-type-label-size);
+  line-height: var(--cc-type-label-line-height);
+}
+
 .controls {
   margin-block-start: var(--cc-ref-space-16);
 }
 
-@media (width >= 64em) {
+/* From tablets up the picture sits beside the copy, so the right half is never an empty band. */
+@media (width >= 48em) {
   .slide {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    /* Narrow enough to end before a picture is bright, also for long French lines. */
+    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
   }
 
   .art {
     display: block;
+  }
+
+  .photo {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    display: block;
+    inline-size: 60%;
+  }
+
+  /*
+   * A row of cars fills the end of a wide picture (1956 by 768). Its calm side
+   * lies under the fade, so every car stays whole and clear of the words. The
+   * picture is one tenth wider than its box: the box cuts off the spare strip.
+   */
+  .photo[data-subject='vehicles'] {
+    container-type: size;
+    inline-size: min(60%, 72rem);
+  }
+
+  .photo[data-subject='vehicles'] img {
+    --photo-fade-from: 20%;
+    --photo-fade-middle: 26%;
+    --photo-fade-until: 32%;
+
+    inline-size: 110%;
+    max-inline-size: none;
+
+    /* On wide screens the picture is taller than the hero. It moves up, so the wheels (at 71%) stay in view. */
+    margin-block-start: min(0px, 100cqb - 33cqi);
+    mask-image:
+      linear-gradient(
+        to var(--photo-fade-to),
+        transparent var(--photo-fade-from),
+        var(--photo-fade-middle),
+        black var(--photo-fade-until)
+      ),
+      linear-gradient(to bottom, black 74%, transparent);
+  }
+
+  /*
+   * Arabic puts the picture on the left. It is moved, never flipped, because a
+   * flipped car would have its steering wheel on the wrong side. The spare strip
+   * after the last car now lies under the fade.
+   */
+  :global([dir='rtl']) .photo[data-subject='vehicles'] img {
+    --photo-fade-from: 0%;
+    --photo-fade-middle: 6%;
+    --photo-fade-until: 9%;
+
+    margin-inline-start: 20%;
   }
 }
 

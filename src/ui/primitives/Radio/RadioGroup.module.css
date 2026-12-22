@@ -1,0 +1,126 @@
+.group {
+  --radio-size: var(--cc-icon-standard);
+  --radio-gap: var(--cc-ref-space-12);
+
+  min-inline-size: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.groupText {
+  margin-block-end: var(--cc-ref-space-8);
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+}
+
+.group[data-orientation='row'] .options {
+  flex-flow: row wrap;
+  column-gap: var(--cc-ref-space-24);
+}
+
+/* Circle and label text form one target, at least 44 px tall. */
+.target {
+  position: relative;
+  display: flex;
+  gap: var(--radio-gap);
+  align-items: flex-start;
+  min-block-size: var(--cc-target-project);
+  padding-block: calc((var(--cc-target-project) - var(--radio-size)) / 2);
+  color: var(--cc-color-text-primary);
+  font-family: var(--cc-type-body-family);
+  font-size: var(--cc-type-body-size);
+  font-weight: var(--cc-type-body-weight);
+  line-height: var(--cc-type-body-line-height);
+  cursor: pointer;
+}
+
+/* The native input sits exactly over the circle: invisible, but focusable and announced. */
+.input {
+  position: absolute;
+  inset-block-start: calc((var(--cc-target-project) - var(--radio-size)) / 2);
+  inset-inline-start: 0;
+  inline-size: var(--radio-size);
+  block-size: var(--radio-size);
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.circle {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  inline-size: var(--radio-size);
+  block-size: var(--radio-size);
+  border: var(--cc-ref-border-width-2) solid var(--cc-color-border-input);
+  border-radius: var(--cc-radius-circle);
+  background-color: var(--cc-color-surface-raised);
+}
+
+.circle::after {
+  inline-size: 50%;
+  block-size: 50%;
+  border-radius: var(--cc-radius-circle);
+  background-color: var(--cc-color-action-secondary-on-light-bg);
+  content: '';
+  scale: 0;
+}
+
+.target:hover .circle {
+  border-color: var(--cc-color-border-strong);
+}
+
+.input:checked + .circle {
+  border-color: var(--cc-color-action-secondary-on-light-bg);
+}
+
+.input:checked + .circle::after {
+  scale: 1;
+}
+
+.input:focus-visible + .circle {
+  outline: var(--cc-focus-width) solid var(--cc-color-focus-ring-on-light);
+  outline-offset: var(--cc-focus-offset);
+  box-shadow: 0 0 0 var(--cc-focus-gap) var(--cc-color-focus-gap);
+}
+
+.group[data-invalid] .circle {
+  border-color: var(--cc-color-status-error-border);
+}
+
+.input:disabled + .circle {
+  border-color: var(--cc-color-action-disabled-border);
+  background-color: var(--cc-color-action-disabled-bg);
+}
+
+.labelText {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (forced-colors: active) {
+  .circle {
+    border-color: ButtonText;
+  }
+
+  .input:checked + .circle {
+    border-color: Highlight;
+  }
+
+  .input:checked + .circle::after {
+    background-color: Highlight;
+  }
+
+  .input:focus-visible + .circle {
+    outline-color: Highlight;
+  }
+}

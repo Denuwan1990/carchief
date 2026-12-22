@@ -1,0 +1,112 @@
+import type { Locator, Page } from '@playwright/test';
+
+import { expect, test } from './fixtures';
+
+/**
+ * Where a navigation takes the view and focus. A new page starts at the top,
+ * a link to a search shows its results, and Back and Forward return to the
+ * position the visitor left, even when the page in between was shorter.
+ */
+
+const WIDTHS = [390, 1440] as const;
+
+/** Distance of the element's top edge from the top of the viewport, as a share of the viewport height. */
+const topShare = (locator: Locator) =>
+  locator.evaluate((element) => element.getBoundingClientRect().top / window.innerHeight);
+
+const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
+
+/** A footer link; on phones its group is a closed accordion that must be opened first. */
+async function footerLink(page: Page, group: string, name: string | RegExp) {
+  const footer = page.getByRole('contentinfo');
+  const toggle = footer.getByRole('button', { name: group });
+  if (await toggle.isVisible()) await toggle.click();
+  return footer.getByRole('link', { name });
+}
+
+test.beforeEach(() => {
+  // Widths are set per test, so the phone project would only repeat the 390 px run.
+  test.skip(test.info().project.name === 'chromium-phone', 'widths are set per test');
+});
+
+for (const width of WIDTHS) {
+  test.describe(`at ${String(width)} px`, () => {
+    test.use({ viewport: { width, height: 900 } });
+
+    test('a footer link opens the new page at its heading', async ({ page }) => {
+      await page.goto('/');
+      await (await footerLink(page, 'Marketplace', /Find a car for me/i)).click();
+      const heading = page.getByRole('heading', { level: 1, name: 'Find a car for me' });
+      await expect(heading).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('main')).toBeFocused();
+      expect(await scrollY(page)).toBe(0);
+    });
+
+    test('a link to the page already open returns to its top', async ({ page }) => {
+      await page.goto('/quote?stock=STK165047');
+      await expect(page.getByRole('region', { name: 'Vehicle' })).toBeVisible();
+      await (await footerLink(page, 'Buying', 'Request a quote')).click();
+      await expect(page).toHaveURL(/\/quote$/);
+      await expect(page.getByRole('heading', { level: 1 })).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('main')).toBeFocused();
+    });
+
+    test('links to a search show the results, from the hero and from the footer', async ({ page }) => {
+      const results = page.getByRole('heading', { level: 2, name: 'All stock' });
+      await page.goto('/');
+      await page.getByRole('main').getByRole('link', { name: 'Browse stock' }).first().click();
+      await expect(results).toBeFocused();
+      await expect.poll(() => topShare(results)).toBeLessThan(0.5);
+      expect(await topShare(results)).toBeGreaterThanOrEqual(0);
+
+      await page.goto('/');
+      await (await footerLink(page, 'Marketplace', 'All stock')).click();
+      await expect(results).toBeFocused();
+      await expect.poll(() => topShare(results)).toBeLessThan(0.5);
+      expect(await topShare(results)).toBeGreaterThanOrEqual(0);
+    });
+
+    test('Back and Forward return to the position left, across a shorter page', async ({ page }) => {
+      await page.goto('/');
+      const link = page.getByRole('main').getByRole('link', { name: 'Shipping guide' }).last();
+      await link.scrollIntoViewIfNeeded();
+      await expect(link).toBeInViewport();
+      // Let the scroll event that records the position fire.
+      await page.evaluate(
+        () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+      );
+      const left = await scrollY(page);
+      expect(left).toBeGreaterThan(1000);
+      await link.click();
+      await expect(page.getByRole('heading', { level: 1, name: 'Shipping to your port' })).toBeInViewport();
+      await page.goBack();
+      await expect.poll(() => scrollY(page)).toBe(left);
+      await page.goForward();
+      await expect(page.getByRole('heading', { level: 1, name: 'Shipping to your port' })).toBeInViewport();
+      expect(await scrollY(page)).toBe(0);
+    });
+
+    test('a hash link still opens the section it names', async ({ page }) => {
+      await page.goto('/quote');
+      await (await footerLink(page, 'Marketplace', 'Latest arrivals')).click();
+      const heading = page.getByRole('heading', { level: 2, name: 'Latest arrivals' });
+      await expect(heading).toBeFocused();
+      await expect(heading).toBeInViewport({ ratio: 1 });
+    });
+  });
+}
+
+test('the skip link keeps a confirmation on screen', async ({ page }) => {
+  await page.goto('/quote?stock=STK165047');
+  await page.getByRole('combobox', { name: /Destination country/ }).selectOption('LK');
+  await page.getByRole('combobox', { name: /Port of arrival/ }).selectOption('LKHBA');
+  await page.getByRole('textbox', { name: /Full name/ }).fill('Test Buyer');
+  await page.getByRole('textbox', { name: /Email address/ }).fill('buyer@example.test');
+  await page.getByRole('button', { name: 'Send quote request' }).click();
+  await expect(page.getByText('DEMO-Q-0001')).toBeVisible();
+  const skip = page.getByRole('link', { name: 'Skip to main content' });
+  await skip.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('main')).toBeFocused();
+  await expect(page.getByText('DEMO-Q-0001')).toBeVisible();
+});

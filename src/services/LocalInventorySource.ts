@@ -1,6 +1,7 @@
 import {
   comparablePrice,
   comparePriceAscending,
+  matchesDiscount,
   parseStockId,
   validateRange,
   type NumericRange,
@@ -29,6 +30,30 @@ export interface LocalInventorySourceOptions {
 
 const inRange = (value: number, range: NumericRange | undefined) =>
   !range || ((range.from === null || value >= range.from) && (range.to === null || value <= range.to));
+
+/** True when no values are chosen, or the value is one of them. */
+const anyOf = <T>(chosen: readonly T[] | undefined, value: T | undefined) =>
+  !chosen || chosen.length === 0 || (value !== undefined && chosen.includes(value));
+
+/** Cuts one page out of the sorted matches; a page past the end gives the last page. */
+function paginate(
+  items: readonly VehicleSummary[],
+  query: InventoryQuery,
+  matchedStockId: StockId | null,
+): SearchResult {
+  const size =
+    query.pageSize !== undefined && query.pageSize > 0 ? query.pageSize : Math.max(items.length, 1);
+  const pageCount = Math.max(1, Math.ceil(items.length / size));
+  const page = Math.min(Math.max(1, Math.trunc(query.page ?? 1)), pageCount);
+  const slice = items.slice((page - 1) * size, page * size);
+  return Object.freeze({
+    items: Object.freeze(slice),
+    total: items.length,
+    page,
+    pageCount,
+    matchedStockId,
+  });
+}
 
 const sorters: Record<
   Exclude<InventorySort, 'recommended'>,
@@ -98,11 +123,7 @@ export class LocalInventorySource implements InventorySource {
     const stockId = keyword === '' ? null : parseStockId(keyword);
     if (stockId !== null) {
       const match = this.vehicles.filter((vehicle) => vehicle.stockId === stockId);
-      return Object.freeze({
-        items: Object.freeze(match),
-        total: match.length,
-        matchedStockId: match.length > 0 ? stockId : null,
-      });
+      return paginate(match, query, match.length > 0 ? stockId : null);
     }
     const words = keyword.toLocaleLowerCase('en').split(/\s+/).filter(Boolean);
     const matches = this.vehicles.filter((vehicle) => {
@@ -116,10 +137,18 @@ export class LocalInventorySource implements InventorySource {
         const price = comparablePrice(vehicle.price);
         if (price === null || !inRange(price, query.priceUsd)) return false;
       }
+      if (!anyOf(query.fuels, vehicle.fuel)) return false;
+      if (!anyOf(query.transmissions, vehicle.transmission)) return false;
+      if (!anyOf(query.colours, vehicle.colour)) return false;
+      if (!anyOf(query.steerings, vehicle.steering)) return false;
+      if (!anyOf(query.sourceCountries, vehicle.sourceCountryCode)) return false;
+      if (!anyOf(query.stockLocations, vehicle.stockLocationCountryCode)) return false;
+      if (query.mileageMaxKm !== undefined && vehicle.mileageKm > query.mileageMaxKm) return false;
+      if (query.discount !== undefined && !matchesDiscount(vehicle.price, query.discount)) return false;
       return true;
     });
     const sort = query.sort ?? 'recommended';
     const items = sort === 'recommended' ? matches : [...matches].sort(sorters[sort]);
-    return Object.freeze({ items: Object.freeze(items), total: items.length, matchedStockId: null });
+    return paginate(items, query, null);
   }
 }

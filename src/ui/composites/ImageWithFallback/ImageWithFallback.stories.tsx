@@ -40,7 +40,7 @@ const meta = {
         component: [
           'A responsive image in a frame that reserves its aspect ratio before the image loads, with a neutral, labelled fallback when the photo is missing or fails.',
           '',
-          '**Use** for vehicle photos in cards, galleries and the vehicle page. Pass `srcSet` and `sizes` for responsive sources. Use `loading="eager"` and `fetchPriority="high"` only for the largest image above the fold. **Do not** use it for icons or decorative backgrounds.',
+          '**Use** for vehicle photos in cards, galleries and the vehicle page. Pass `srcSet` and `sizes` for responsive sources, and `sources` to offer a smaller format such as AVIF before `src`. Use `loading="eager"` and `fetchPriority="high"` only for the largest image above the fold. **Do not** use it for icons or decorative backgrounds.',
           '',
           '**Keyboard.** Not interactive.',
           '',
@@ -60,6 +60,14 @@ export const Loaded: Story = {
   play: async ({ canvasElement }) => {
     const image = within(canvasElement).getByRole('img', { name: /Suzuki Swift Hybrid/ });
     await expect(image).toHaveAttribute('loading', 'lazy');
+  },
+};
+
+export const ModernFormatFirst: Story = {
+  args: { sources: [{ type: 'image/svg+xml', srcSet: `${documentationIllustration} 800w` }], sizes: '360px' },
+  play: async ({ canvasElement }) => {
+    const image = within(canvasElement).getByRole('img');
+    await expect(image.closest('picture')?.querySelector('source')).toHaveAttribute('type', 'image/svg+xml');
   },
 };
 

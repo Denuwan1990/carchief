@@ -70,7 +70,7 @@ export const NoResults: Story = {
 export const EmptyPremiumCollection: Story = {
   args: {
     title: 'No premium vehicles right now',
-    description: 'New premium stock arrives every week. Ask us to source a specific model.',
+    description: 'Ask us to source a specific model.',
     icon: Crown,
     actions: <Button variant="secondary">Find a car for me</Button>,
   },

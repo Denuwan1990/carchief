@@ -6,3 +6,6 @@ export type { VehicleCollectionGridProps } from './VehicleCollectionGrid';
 export { ConnectedVehicleGrid } from './ConnectedVehicleGrid';
 export type { ConnectedVehicleGridProps } from './ConnectedVehicleGrid';
 export { vehicleTitle } from '@/domain';
+export { PhotoNote } from './PhotoNote';
+export { VehiclePreviewDialog, similarCarHref } from './VehiclePreviewDialog';
+export type { VehiclePreviewDialogProps } from './VehiclePreviewDialog';

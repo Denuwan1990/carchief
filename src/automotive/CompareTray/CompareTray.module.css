@@ -106,6 +106,7 @@
   font-weight: var(--cc-type-stock-id-weight);
   line-height: var(--cc-type-stock-id-line-height);
   letter-spacing: var(--cc-type-stock-id-tracking);
+  white-space: nowrap;
 }
 
 .title {
@@ -153,7 +154,7 @@
   .limit {
     grid-column: 1;
     grid-row: 2;
-    max-inline-size: 16rem;
+    max-inline-size: 11rem;
   }
 
   .list {
@@ -165,5 +166,11 @@
     grid-column: 3;
     grid-row: 1 / span 2;
     flex-wrap: nowrap;
+  }
+}
+
+@media (width >= 80em) {
+  .limit {
+    max-inline-size: 16rem;
   }
 }

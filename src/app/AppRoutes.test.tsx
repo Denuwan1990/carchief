@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -55,11 +55,86 @@ describe('AppRoutes', () => {
   });
 
   it('opens a labelled interim page for a journey that a later phase builds', async () => {
-    renderInApp(<AppRoutes />, { route: '/info/request-quote' });
-    expect(screen.getByRole('heading', { level: 1, name: 'Request a quote' })).toBeInTheDocument();
+    renderInApp(<AppRoutes />, { route: '/info/payments' });
+    expect(screen.getByRole('heading', { level: 1, name: 'Payments' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Not available in this demonstration' })).toBeInTheDocument();
     await waitFor(() => {
+      expect(document.title).toBe('Payments | CarChief');
+    });
+  });
+
+  it('opens the vehicle quotation page from its stock ID', async () => {
+    renderInApp(<AppRoutes />, { route: '/quote?stock=STK165047' });
+    expect(screen.getByRole('heading', { level: 1, name: 'Request a quote' })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Vehicle' })).toHaveTextContent('STK165047');
+    await waitFor(() => {
       expect(document.title).toBe('Request a quote | CarChief');
+    });
+  });
+
+  it('opens the sourcing page with a prefilled wish and ignores an unknown body type', () => {
+    renderInApp(<AppRoutes />, { route: '/find-a-car?make=Nissan&model=X-Trail&body=boat' });
+    expect(screen.getByRole('heading', { level: 1, name: 'Find a car for me' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /^Make/ })).toHaveValue('Nissan');
+    expect(screen.getByRole('combobox', { name: /Body type/ })).toHaveValue('');
+  });
+
+  it.each([
+    ['/info/request-quote', '/quote'],
+    ['/info/find-a-car', '/find-a-car'],
+  ])('sends the old interim address %s to %s', async (from, to) => {
+    renderInApp(<AppRoutes />, { route: from });
+    await waitFor(() => {
+      expect(screen.getByTestId('location').textContent).toBe(to);
+    });
+  });
+
+  it.each([
+    ['/guides/how-to-buy', 'How to buy a vehicle from abroad'],
+    ['/guides/auctions', 'Buying at auction'],
+    ['/guides/shipping', 'Shipping to your port'],
+    ['/guides/price-includes', 'What a price includes'],
+  ])('opens the guide %s with a demonstration note and next steps', async (route, title) => {
+    renderInApp(<AppRoutes />, { route });
+    expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 2 }).length).toBeGreaterThanOrEqual(3);
+    expect(screen.getByText(/General guidance for a demonstration/)).toBeVisible();
+    const main = screen.getByRole('main');
+    expect(within(main).getByRole('link', { name: 'Request a quote' })).toHaveAttribute('href', '/quote');
+    expect(within(main).getByRole('link', { name: 'Find a car for me' })).toHaveAttribute(
+      'href',
+      '/find-a-car',
+    );
+    await waitFor(() => {
+      expect(document.title).toBe(`${title} | CarChief`);
+    });
+  });
+
+  it('lists every guide on the guides page', () => {
+    renderInApp(<AppRoutes />, { route: '/guides' });
+    expect(screen.getByRole('heading', { level: 1, name: 'Buying guides' })).toBeInTheDocument();
+    const list = screen.getByRole('list', { name: 'Buying guides' });
+    expect(
+      within(list)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href')),
+    ).toEqual(['/guides/how-to-buy', '/guides/auctions', '/guides/shipping', '/guides/price-includes']);
+  });
+
+  it('shows not found for an unknown guide', () => {
+    renderInApp(<AppRoutes />, { route: '/guides/no-such-guide' });
+    expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['/info/how-to-buy', '/guides/how-to-buy'],
+    ['/info/shipping-guide', '/guides/shipping'],
+    ['/info/price-includes', '/guides/price-includes'],
+    ['/info/guides', '/guides'],
+  ])('sends the old interim guide address %s to %s', async (from, to) => {
+    renderInApp(<AppRoutes />, { route: from });
+    await waitFor(() => {
+      expect(screen.getByTestId('location').textContent).toBe(to);
     });
   });
 

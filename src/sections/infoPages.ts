@@ -3,17 +3,11 @@
  * Each opens a labelled simulated page instead of a dead end.
  */
 export const infoSlugs = [
-  'how-to-buy',
-  'price-includes',
-  'shipping-guide',
   'payments',
-  'request-quote',
-  'find-a-car',
   'about',
   'story',
   'figures',
   'stories',
-  'guides',
   'faq',
   'reviews',
   'contact',
@@ -37,6 +31,11 @@ export function isInfoSlug(value: string | undefined): value is InfoSlug {
 }
 
 export const infoHref = (slug: InfoSlug) => `/info/${slug}`;
+
+/** The quotation and sourcing pages (they replaced the interim pages of the same journeys). */
+export const quoteHref = '/quote';
+export const sourcingHref = '/find-a-car';
+export const quoteHrefFor = (stockId: string) => `/quote?stock=${encodeURIComponent(stockId)}`;
 
 /** ICU select keys cannot contain hyphens: "how-to-buy" becomes "howToBuy". */
 export const infoMessageKey = (slug: InfoSlug) =>

@@ -258,6 +258,7 @@
   --cc-easing-enter: var(--cc-ref-easing-enter);
   --cc-easing-exit: var(--cc-ref-easing-exit);
   --cc-z-index-base: 0;
+  --cc-z-index-raised: 1;
   --cc-z-index-sticky: 100;
   --cc-z-index-tray: 200;
   --cc-z-index-overlay: 300;
@@ -299,6 +300,7 @@
   --cc-vehicle-card-image-ratio: 4 / 3;
   --cc-vehicle-card-min-width: 272px;
   --cc-layout-content-max: 1216px;
+  --cc-layout-reading-max: 48rem;
   --cc-layout-page-margin: 16px;
   --cc-layout-gutter: 16px;
   --cc-layout-columns: 4;

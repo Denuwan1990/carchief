@@ -88,6 +88,7 @@ export function TextField({
   const shared = {
     id: ids.inputId,
     className: cx(styles.control),
+    'data-field-part': 'control',
     name,
     placeholder,
     autoComplete,
@@ -110,7 +111,7 @@ export function TextField({
   };
 
   return (
-    <div className={cx(styles.field, className)} data-invalid={isInvalid || undefined}>
+    <div className={cx(styles.field, className)} data-field="" data-invalid={isInvalid || undefined}>
       <FieldLabel htmlFor={ids.inputId} isRequired={isRequired} requiredLabel={requiredLabel}>
         {label}
       </FieldLabel>

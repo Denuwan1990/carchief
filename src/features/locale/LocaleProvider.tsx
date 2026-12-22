@@ -1,7 +1,8 @@
-import { createContext, use, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, use, useCallback, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import { I18nProvider } from 'react-aria-components';
 import { IntlProvider } from 'react-intl';
 
+import type { ValueStore } from '@/domain';
 import {
   catalogues,
   contentLanguageFor,
@@ -26,7 +27,10 @@ export interface LanguageState {
 const LanguageContext = createContext<LanguageState | null>(null);
 
 export interface LocaleProviderProps {
-  readonly initialLanguage?: InterfaceLanguage;
+  /** Language to start with (stories and tests). Wins over `store`. */
+  readonly initialLanguage?: InterfaceLanguage | undefined;
+  /** Where the choice is kept between page loads (the app passes session storage). Without it nothing is kept. */
+  readonly store?: ValueStore<InterfaceLanguage> | undefined;
   readonly children: ReactNode;
 }
 
@@ -34,10 +38,14 @@ export interface LocaleProviderProps {
  * Single owner of the interface language. Feeds the same locale to
  * React Intl (messages and formatting) and React Aria (component behaviour and
  * direction), and keeps the document's lang and dir attributes in step.
- * Currency is a separate preference and never derives from the language.
+ * Currency is a separate preference and never derives from the language. A
+ * stored language is read before the first render, so the page never appears
+ * in one language and then changes to another.
  */
-export function LocaleProvider({ initialLanguage = defaultLanguage, children }: LocaleProviderProps) {
-  const [language, setLanguage] = useState<InterfaceLanguage>(initialLanguage);
+export function LocaleProvider({ initialLanguage, store, children }: LocaleProviderProps) {
+  const [language, setLanguageState] = useState<InterfaceLanguage>(
+    () => initialLanguage ?? store?.load() ?? defaultLanguage,
+  );
   const contentLanguage = contentLanguageFor(language);
   const direction = directionOf(contentLanguage);
 
@@ -47,6 +55,14 @@ export function LocaleProvider({ initialLanguage = defaultLanguage, children }: 
     root.dir = direction;
   }, [contentLanguage, direction]);
 
+  const setLanguage = useCallback(
+    (next: InterfaceLanguage) => {
+      setLanguageState(next);
+      store?.save(next);
+    },
+    [store],
+  );
+
   const state = useMemo<LanguageState>(
     () => ({
       language,
@@ -55,7 +71,7 @@ export function LocaleProvider({ initialLanguage = defaultLanguage, children }: 
       isFallback: language !== contentLanguage,
       setLanguage,
     }),
-    [language, contentLanguage, direction],
+    [language, contentLanguage, direction, setLanguage],
   );
 
   return (

@@ -1,4 +1,5 @@
 import { Pencil, X } from 'lucide-react';
+import { useEffect } from 'react';
 import { useIntl } from 'react-intl';
 import { Link } from 'react-router';
 
@@ -12,15 +13,23 @@ import {
   ErrorState,
   FilterChip,
   LiveRegion,
+  Pagination,
   Select,
 } from '@/ui';
 
 import { ConnectedVehicleGrid } from '../vehicle-collection';
 import { useSharedAppliedSearch } from './AppliedSearchProvider';
-import { focusWhenAvailable } from './focusWhenAvailable';
+import { focusResults, RESULTS_HEADING_ID } from './focusWhenAvailable';
 import { resultsMessages as r } from './messages';
-import { emptySearch, hasAnyFilter, inventorySorts, type AppliedSearch } from './searchCodec';
-import { focusSearchField, RESULTS_HEADING_ID } from './SearchPanel';
+import {
+  emptySearch,
+  hasAnyFilter,
+  inventorySorts,
+  RESULTS_PAGE_SIZE,
+  searchHref,
+  type AppliedSearch,
+} from './searchCodec';
+import { focusSearchField } from './SearchPanel';
 import styles from './SearchResultsSection.module.css';
 import { useInventorySearch } from './useInventorySearch';
 import { useSearchChips } from './useSearchChips';
@@ -39,8 +48,17 @@ export function SearchResultsSection() {
   const chips = useSearchChips(search);
 
   const go = (next: AppliedSearch | null) => {
-    if (applied.apply(next)) focusWhenAvailable(RESULTS_HEADING_ID);
+    if (applied.apply(next)) focusResults();
   };
+
+  // A page past the end (an old link, or fewer results now) is answered with the last page; the URL follows without a new entry.
+  const servedPage = results.status === 'ready' ? results.result?.page : undefined;
+  const { apply } = applied;
+  useEffect(() => {
+    if (search !== null && servedPage !== undefined && servedPage !== search.page) {
+      apply({ ...search, page: servedPage }, { replace: true });
+    }
+  }, [search, servedPage, apply]);
 
   const notice =
     applied.notice === null ? null : (
@@ -88,6 +106,15 @@ export function SearchResultsSection() {
             <p role="status" className={styles.count}>
               {isReady ? intl.formatMessage(r.count, { count: result.total }) : ''}
             </p>
+            {isReady && result.pageCount > 1 && (
+              <p className={styles.range}>
+                {intl.formatMessage(r.range, {
+                  from: (result.page - 1) * RESULTS_PAGE_SIZE + 1,
+                  to: (result.page - 1) * RESULTS_PAGE_SIZE + result.items.length,
+                  total: result.total,
+                })}
+              </p>
+            )}
             <p className={styles.sample}>{intl.formatMessage(r.sample)}</p>
           </div>
           <div className={styles.tools}>
@@ -101,7 +128,7 @@ export function SearchResultsSection() {
               }))}
               onChange={(value) => {
                 const sort = inventorySorts.find((candidate) => candidate === value);
-                if (sort !== undefined) go({ ...search, sort: sort satisfies InventorySort });
+                if (sort !== undefined) go({ ...search, sort: sort satisfies InventorySort, page: 1 });
               }}
             />
             <Button variant="outline" size="sm" startIcon={Pencil} onPress={focusSearchField}>
@@ -171,19 +198,34 @@ export function SearchResultsSection() {
                     {intl.formatMessage(r.removeLast)}
                   </Button>
                 )}
-                <ButtonLink variant="outline" href="/info/find-a-car">
+                <ButtonLink variant="outline" href="/find-a-car">
                   {intl.formatMessage(r.findCar)}
                 </ButtonLink>
               </>
             }
           />
         ) : (
-          <ConnectedVehicleGrid
-            labelledBy={RESULTS_HEADING_ID}
-            vehicles={result?.items ?? []}
-            isLoading={result === undefined}
-            headingLevel={3}
-          />
+          <>
+            <ConnectedVehicleGrid
+              labelledBy={RESULTS_HEADING_ID}
+              vehicles={result?.items ?? []}
+              isLoading={result === undefined}
+              headingLevel={3}
+            />
+            {isReady && (
+              <Pagination
+                className={styles.pagination}
+                label={intl.formatMessage(r.pages)}
+                page={result.page}
+                pageCount={result.pageCount}
+                hrefFor={(page) => searchHref({ ...search, page })}
+                previousLabel={intl.formatMessage(r.previousPage)}
+                nextLabel={intl.formatMessage(r.nextPage)}
+                pageLabel={(page) => intl.formatMessage(r.page, { page })}
+                onNavigate={focusResults}
+              />
+            )}
+          </>
         )}
       </Container>
     </section>

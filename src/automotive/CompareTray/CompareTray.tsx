@@ -105,7 +105,7 @@ export function CompareTray({ items, text, onRemove, onClear, onCompare, ref, id
               <li key={item.stockId} className={styles.item}>
                 <span className={styles.itemText}>
                   <LtrIsolate className={styles.stockId}>{item.stockId}</LtrIsolate>
-                  <span className={styles.title}>{item.title}</span>
+                  <bdi className={styles.title}>{item.title}</bdi>
                 </span>
                 <span data-remove-wrapper="" className={styles.remove}>
                   <IconButton

@@ -1,6 +1,7 @@
 import type { MouseEvent, ReactNode } from 'react';
 
 import { cx } from '@/ui/internal/cx';
+import { focusLandmark } from '@/ui/internal/focusLandmark';
 import styles from './SkipLink.module.css';
 
 export interface SkipLinkProps {
@@ -21,9 +22,7 @@ export function SkipLink({ targetId, children, className }: SkipLinkProps) {
     const target = document.getElementById(targetId);
     if (target === null) return;
     event.preventDefault();
-    // A landmark such as <main> is not focusable by default; -1 makes it a programmatic focus target only.
-    if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
-    target.focus();
+    focusLandmark(target);
   };
 
   return (

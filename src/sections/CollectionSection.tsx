@@ -7,7 +7,7 @@ import { useCollection } from '@/features/inventory';
 import { ConnectedVehicleGrid } from '@/features/vehicle-collection';
 import { Button, ButtonLink, Container, EmptyState, ErrorState, Surface, cx, useMediaQuery } from '@/ui';
 
-import { infoHref } from './infoPages';
+import { sourcingHref } from './infoPages';
 import { collectionMessages as m, sectionMessages } from './messages';
 import section from './section.module.css';
 import { SectionHeading } from './SectionHeading';
@@ -101,7 +101,7 @@ export function CollectionSection({ kind }: { readonly kind: CollectionKind }) {
                 <ButtonLink variant="secondary" href="/?browse=all">
                   {intl.formatMessage(m.browseAll)}
                 </ButtonLink>
-                <ButtonLink variant="outline" href={infoHref('find-a-car')}>
+                <ButtonLink variant="outline" href={sourcingHref}>
                   {intl.formatMessage(sectionMessages.sourcingAction)}
                 </ButtonLink>
               </>

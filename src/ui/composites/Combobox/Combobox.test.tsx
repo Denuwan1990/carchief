@@ -193,4 +193,26 @@ describe('Combobox', () => {
     );
     expect(container.querySelector('input[name="make"]')).toHaveValue('toyota');
   });
+
+  it('takes a known id, an autocomplete purpose and a hidden required text', () => {
+    render(
+      <Combobox
+        {...required}
+        items={makes}
+        id="known-id"
+        autoComplete="tel-country-code"
+        isRequired
+        requiredLabel="required"
+      />,
+    );
+    const input = screen.getByRole('combobox', { name: 'Make or model required' });
+    expect(input).toHaveAttribute('id', 'known-id');
+    expect(input).toHaveAttribute('autocomplete', 'tel-country-code');
+    expect(input).toBeRequired();
+  });
+
+  it('keeps browser suggestions off unless a purpose is given', () => {
+    render(<Combobox {...required} items={makes} />);
+    expect(screen.getByRole('combobox')).toHaveAttribute('autocomplete', 'off');
+  });
 });

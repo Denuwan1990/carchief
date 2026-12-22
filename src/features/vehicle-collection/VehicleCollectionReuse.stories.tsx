@@ -188,7 +188,7 @@ export const EmptyPremiumCollection: Story = {
         <EmptyState
           headingLevel={3}
           title="No premium vehicles right now"
-          description="New premium stock arrives every week. Tell us what you are looking for and we will source it."
+          description="Tell us what you are looking for and we will source it."
           actions={<Button variant="secondary">Find a car for me</Button>}
         />
       </div>

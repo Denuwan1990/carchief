@@ -119,7 +119,8 @@ export function Dialog({
               <div className={styles.header}>
                 <div className={styles.heading}>
                   <Heading slot="title" level={2} className={cx(styles.title)}>
-                    {title}
+                    {/* Isolated, so a Latin name that starts with a year keeps its order in right-to-left. */}
+                    <bdi>{title}</bdi>
                   </Heading>
                   {hasDescription && (
                     <p id={descriptionId} className={styles.description}>

@@ -114,7 +114,7 @@ describe('SearchPanel', () => {
     const again = await screen.findByRole('dialog', { name: 'More filters' });
     expect(within(again).getByRole('combobox', { name: 'Body type' })).toHaveValue('');
     await user.selectOptions(within(again).getByRole('combobox', { name: 'Body type' }), 'suv');
-    await user.click(within(again).getByRole('button', { name: 'Apply filters' }));
+    await user.click(within(again).getByRole('button', { name: /^Show \d+ vehicles?$/ }));
     expect(location()).toBe('/?body=suv');
     expect(screen.getByRole('button', { name: 'More filters (1)' })).toBeInTheDocument();
   });

@@ -12,9 +12,11 @@ import {
   usePrefersReducedMotion,
 } from '@/ui';
 
-import { infoHref } from '../infoPages';
+import { guideHref } from '../guides';
+import { quoteHref, sourcingHref } from '../infoPages';
 import { heroMessages as m, navMessages } from '../messages';
 import styles from './Hero.module.css';
+import { HeroPhoto, type HeroPicture } from './HeroPhoto';
 import { HeroIllustration, type HeroIllustrationKind } from './HeroIllustration';
 
 interface Slide {
@@ -26,13 +28,20 @@ interface Slide {
   readonly extra?: { readonly label: string; readonly href: string } | undefined;
 }
 
+/** A picture for each story. A story without one keeps its drawing. */
+export type HeroPhotos = Readonly<Partial<Record<HeroIllustrationKind, HeroPicture>>>;
+
+export interface HeroProps {
+  readonly photos?: HeroPhotos | undefined;
+}
+
 /**
  * Three hero stories in one grid cell, so the height never
  * changes. Rotation pauses on hover and focus, can be paused, stops when the
  * visitor moves it, and never starts under reduced motion. Inactive slides
  * are inert. The page's h1 is visually hidden; the search panel below never rotates.
  */
-export function Hero() {
+export function Hero({ photos = {} }: HeroProps) {
   const intl = useIntl();
   const { port } = useDestination();
   const { portName } = useDestinationNames();
@@ -45,22 +54,22 @@ export function Hero() {
       title: intl.formatMessage(m.s1Title),
       support: intl.formatMessage(m.s1Support),
       primary: { label: intl.formatMessage(m.browse), href: '/?browse=all' },
-      secondary: { label: intl.formatMessage(m.requestQuote), href: infoHref('request-quote') },
+      secondary: { label: intl.formatMessage(m.requestQuote), href: quoteHref },
     },
     {
       id: 'market',
       title: intl.formatMessage(m.s2Title),
       support: intl.formatMessage(m.s2Support),
       primary: { label: intl.formatMessage(m.exploreStock), href: '/?browse=all' },
-      secondary: { label: intl.formatMessage(m.getQuote), href: infoHref('request-quote') },
-      extra: { label: intl.formatMessage(m.cantFind), href: infoHref('find-a-car') },
+      secondary: { label: intl.formatMessage(m.getQuote), href: quoteHref },
+      extra: { label: intl.formatMessage(m.cantFind), href: sourcingHref },
     },
     {
       id: 'port',
       title: intl.formatMessage(m.s3Title),
       support: intl.formatMessage(m.s3Support, { port: port === null ? 'none' : portName(port) }),
       primary: { label: intl.formatMessage(m.browse), href: '/?browse=all' },
-      secondary: { label: intl.formatMessage(navMessages.shippingGuide), href: infoHref('shipping-guide') },
+      secondary: { label: intl.formatMessage(navMessages.shippingGuide), href: guideHref('shipping') },
     },
   ];
   const carousel = useCarousel({ count: slides.length, intervalMs: 8000, isReducedMotion });
@@ -84,6 +93,12 @@ export function Hero() {
         <div className={styles.stage}>
           {slides.map((slide, index) => {
             const isCurrent = index === carousel.index;
+            const picture = photos[slide.id];
+            const drawing = (
+              <div className={styles.art}>
+                <HeroIllustration kind={slide.id} />
+              </div>
+            );
             return (
               <div
                 key={slide.id}
@@ -112,9 +127,17 @@ export function Hero() {
                     </ButtonLink>
                   )}
                 </div>
-                <div className={styles.art}>
-                  <HeroIllustration kind={slide.id} />
-                </div>
+                {picture ? (
+                  <HeroPhoto
+                    picture={picture}
+                    subject={slide.id === 'port' ? 'ship' : 'vehicles'}
+                    isFirst={index === 0}
+                    note={intl.formatMessage(slide.id === 'port' ? m.photoNote : m.vehiclesNote)}
+                    fallback={drawing}
+                  />
+                ) : (
+                  drawing
+                )}
               </div>
             );
           })}

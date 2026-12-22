@@ -22,6 +22,7 @@
     "tokens:check": "node scripts/tokens/build-tokens.mjs --check",
     "i18n:extract": "formatjs extract \"src/**/*.{ts,tsx}\" --ignore \"src/**/*.{test,stories}.{ts,tsx}\" --format simple --out-file src/i18n/messages/en.json",
     "i18n:check": "node scripts/i18n/check-catalogues.mjs",
+    "i18n:review-export": "node scripts/i18n/review-export.mjs",
     "test": "vitest run --project unit --project tooling",
     "test:watch": "vitest --project unit",
     "test:stories": "vitest run --project storybook",

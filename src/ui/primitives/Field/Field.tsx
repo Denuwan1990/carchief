@@ -38,13 +38,13 @@ export function joinIds(...ids: readonly (string | false | null | undefined)[]):
   return joined === '' ? undefined : joined;
 }
 
-interface RequiredMarkProps {
+export interface RequiredMarkProps {
   readonly isRequired: boolean;
-  readonly requiredLabel: string | undefined;
+  readonly requiredLabel?: string | undefined;
 }
 
 /** Decorative asterisk (drawn in CSS) plus optional hidden text, so the name can say "required". */
-function RequiredMark({ isRequired, requiredLabel }: RequiredMarkProps) {
+export function RequiredMark({ isRequired, requiredLabel }: RequiredMarkProps) {
   if (!isRequired) return null;
   return (
     <>
@@ -82,7 +82,7 @@ export function FieldLabel({
   className,
 }: FieldLabelProps) {
   return (
-    <label htmlFor={htmlFor} className={cx(styles.label, className)}>
+    <label htmlFor={htmlFor} className={cx(styles.label, className)} data-field-part="label">
       {children}
       <RequiredMark isRequired={isRequired} requiredLabel={requiredLabel} />
     </label>
@@ -118,7 +118,7 @@ export interface FieldDescriptionProps {
 /** Hint text below a label, for example the expected format. Linked through `aria-describedby`. */
 export function FieldDescription({ id, children, className }: FieldDescriptionProps) {
   return (
-    <p id={id} className={cx(styles.description, className)}>
+    <p id={id} className={cx(styles.description, className)} data-field-part="description">
       {children}
     </p>
   );
@@ -139,7 +139,7 @@ export interface FieldErrorProps {
  */
 export function FieldError({ id, children, className }: FieldErrorProps) {
   return (
-    <p id={id} className={cx(styles.error, className)}>
+    <p id={id} className={cx(styles.error, className)} data-field-part="error">
       <Icon icon={CircleAlert} size={16} className={styles.errorIcon} />
       <span>{children}</span>
     </p>

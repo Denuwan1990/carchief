@@ -4,7 +4,8 @@ import { Link } from 'react-router';
 import { CurrencySelect, LanguageSelect } from '@/features/locale';
 import { Accordion, Container, Surface } from '@/ui';
 
-import { infoHref } from './infoPages';
+import { guideHref } from './guides';
+import { infoHref, quoteHref, sourcingHref } from './infoPages';
 import { footerMessages as f, navMessages as n } from './messages';
 import styles from './SiteFooter.module.css';
 
@@ -35,16 +36,17 @@ const groups: readonly {
       { label: n.allStock, href: '/?browse=all' },
       { label: n.latest, href: '/#latest-heading' },
       { label: n.premium, href: '/#premium-heading' },
-      { label: n.findCar, href: infoHref('find-a-car') },
+      { label: n.findCar, href: sourcingHref },
     ],
   },
   {
     id: 'buying',
     title: f.buying,
     links: [
-      { label: n.howToBuy, href: infoHref('how-to-buy') },
-      { label: n.shippingGuide, href: infoHref('shipping-guide') },
+      { label: n.howToBuy, href: guideHref('how-to-buy') },
+      { label: n.shippingGuide, href: guideHref('shipping') },
       { label: n.payments, href: infoHref('payments') },
+      { label: n.requestQuote, href: quoteHref },
     ],
   },
   {

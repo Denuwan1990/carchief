@@ -5,6 +5,11 @@
   background-color: var(--cc-color-surface-muted);
 }
 
+/* The picture element only chooses a format; the image keeps filling the frame. */
+.picture {
+  display: contents;
+}
+
 .image {
   display: block;
   inline-size: 100%;

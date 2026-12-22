@@ -7,8 +7,14 @@
   list-style: none;
 }
 
+/* Each link fills its grid cell, so tiles in one row share a height when a label wraps. */
+.item {
+  display: grid;
+}
+
 .tile {
   display: grid;
+  align-content: start;
   gap: var(--cc-ref-space-4);
   min-block-size: 4.5rem;
   padding: var(--cc-ref-space-12) var(--cc-ref-space-16);

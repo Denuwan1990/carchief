@@ -1,6 +1,12 @@
-import { validateRange, type BodyType, type DestinationSelection, type NumericRange } from '@/domain';
+import {
+  validateRange,
+  type BodyType,
+  type ContactDetails,
+  type DestinationSelection,
+  type NumericRange,
+} from '@/domain';
 
-import { contactIssues, type ContactDetails } from './QuoteService';
+import { contactIssues } from './QuoteService';
 import { RequestError, SimulatedRequestService, type RequestConfirmation } from './requestService';
 import type { SimulationOptions } from './simulation';
 

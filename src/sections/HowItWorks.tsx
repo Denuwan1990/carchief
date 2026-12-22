@@ -4,7 +4,7 @@ import { useIntl } from 'react-intl';
 import { ButtonLink, Container } from '@/ui';
 
 import styles from './HowItWorks.module.css';
-import { infoHref } from './infoPages';
+import { guideHref } from './guides';
 import { sectionMessages as m } from './messages';
 import section from './section.module.css';
 import { SectionHeading } from './SectionHeading';
@@ -27,7 +27,7 @@ export function HowItWorks() {
           id="how-heading"
           title={intl.formatMessage(m.howTitle)}
           action={
-            <ButtonLink variant="outline" size="sm" href={infoHref('how-to-buy')} endIcon={ArrowRight}>
+            <ButtonLink variant="outline" size="sm" href={guideHref('how-to-buy')} endIcon={ArrowRight}>
               {intl.formatMessage(m.howGuide)}
             </ButtonLink>
           }

@@ -73,10 +73,16 @@ export function Button({
   form,
 }: ButtonProps) {
   const labelId = useId();
+  const progressId = useId();
   const content = (
     <>
       {isPending ? (
-        <ProgressBar isIndeterminate aria-label={pendingLabel ?? ''} className={cx(styles.spinner)}>
+        <ProgressBar
+          id={progressId}
+          isIndeterminate
+          aria-label={pendingLabel ?? ''}
+          className={cx(styles.spinner)}
+        >
           <span className={styles.spinnerRing} aria-hidden="true" />
         </ProgressBar>
       ) : (
@@ -95,13 +101,15 @@ export function Button({
     'data-variant': variant,
     'data-size': size,
     'data-full-width': fullWidth || undefined,
-    // Naming by the label element lets React Aria append the pending status to the name.
-    ...(accessibleName === undefined ? { 'aria-labelledby': labelId } : { 'aria-label': accessibleName }),
+    // While pending, the name also carries the pending label.
+    ...(accessibleName === undefined
+      ? { 'aria-labelledby': isPending ? `${labelId} ${progressId}` : labelId }
+      : { 'aria-label': isPending ? `${accessibleName} ${pendingLabel ?? ''}` : accessibleName }),
     ...(describedBy === undefined ? {} : { 'aria-describedby': describedBy }),
     ...(isUnavailable ? { 'aria-disabled': true, 'data-unavailable': true } : {}),
   };
   const press = () => {
-    if (!isUnavailable) onPress?.();
+    if (!isUnavailable && !isPending) onPress?.();
   };
 
   if (isPressed !== undefined) {
@@ -112,15 +120,27 @@ export function Button({
     );
   }
 
+  /*
+   * The pending state is built here rather than with React Aria's `isPending`,
+   * whose announcement points at the button by id and stays in the page as an
+   * unnamed image when the form is replaced by its confirmation.
+   */
   return (
-    <AriaButton
-      {...shared}
-      type={type}
-      isPending={isPending}
-      {...(form === undefined ? {} : { form })}
-      {...(onPress === undefined ? {} : { onPress: press })}
-    >
-      {content}
-    </AriaButton>
+    <>
+      <AriaButton
+        {...shared}
+        type={isPending ? 'button' : type}
+        {...(isPending ? { 'aria-disabled': true, 'data-pending': true } : {})}
+        {...(form === undefined ? {} : { form })}
+        {...(onPress === undefined ? {} : { onPress: press })}
+      >
+        {content}
+      </AriaButton>
+      {pendingLabel !== undefined && (
+        <span role="status" className="cc-visually-hidden">
+          {isPending ? pendingLabel : ''}
+        </span>
+      )}
+    </>
   );
 }

@@ -111,7 +111,85 @@ describe('LocalInventorySource with custom fixtures', () => {
       vehicles: [],
       collections: { latestArrivals: [], premium: [], recommended: [] },
     });
-    await expect(source.search({})).resolves.toEqual({ items: [], total: 0, matchedStockId: null });
+    await expect(source.search({})).resolves.toEqual({
+      items: [],
+      total: 0,
+      page: 1,
+      pageCount: 1,
+      matchedStockId: null,
+    });
     await expect(source.getByStockId('STK165047' as StockId)).resolves.toBeNull();
+  });
+});
+
+describe('LocalInventorySource secondary filters', () => {
+  const source = new LocalInventorySource();
+  const ids = async (query: Parameters<LocalInventorySource['search']>[0]) =>
+    (await source.search(query)).items.map((vehicle) => vehicle.stockId);
+
+  it('matches any of the chosen values within one filter', async () => {
+    expect(await ids({ fuels: ['diesel', 'electric'] })).toEqual([
+      'CCD-104233',
+      'CCD-104700',
+      'CCD-104801',
+      'CCD-104804',
+    ]);
+  });
+
+  it('combines different filters with AND', async () => {
+    expect(await ids({ fuels: ['hybrid'], transmissions: ['automatic'] })).toEqual(['CCD-104311']);
+  });
+
+  it.each([
+    [{ colours: ['grey' as const] }, ['CCD-104610', 'CCD-104806']],
+    [{ steerings: ['left' as const] }, ['CCD-104233']],
+    [{ sourceCountries: ['GB'] }, ['CCD-104802', 'CCD-104804']],
+    [{ stockLocations: ['TH', 'AE'] }, ['CCD-104233', 'CCD-104801']],
+    [{ mileageMaxKm: 10000 }, ['CCD-104610', 'CCD-104805']],
+  ])('filters by %o', async (query, expected) => {
+    expect(await ids(query)).toEqual(expected);
+  });
+
+  it('finds reduced prices by discount band and never counts a price on request', async () => {
+    expect(await ids({ discount: 'any' })).toEqual(['CCD-104233', 'CCD-104804', 'CCD-104806']);
+    expect(await ids({ discount: 'upTo5' })).toEqual(['CCD-104233', 'CCD-104804']);
+    expect(await ids({ discount: 'fiveTo10' })).toEqual(['CCD-104806']);
+    expect(await ids({ discount: 'over10' })).toEqual([]);
+  });
+});
+
+describe('LocalInventorySource pages', () => {
+  const source = new LocalInventorySource();
+
+  it('returns one page of results with the full total and page count', async () => {
+    const first = await source.search({ page: 1, pageSize: 12 });
+    expect(first.items).toHaveLength(12);
+    expect(first.total).toBe(16);
+    expect(first.page).toBe(1);
+    expect(first.pageCount).toBe(2);
+    const second = await source.search({ page: 2, pageSize: 12 });
+    expect(second.items.map((vehicle) => vehicle.stockId)).toEqual([
+      'CCD-104803',
+      'CCD-104804',
+      'CCD-104805',
+      'CCD-104806',
+    ]);
+  });
+
+  it('answers a page past the end with the last page, so the interface can correct the link', async () => {
+    const result = await source.search({ page: 9, pageSize: 12 });
+    expect(result.page).toBe(2);
+    expect(result.items).toHaveLength(4);
+  });
+
+  it('returns every match on one page when no page size is given', async () => {
+    const result = await source.search({});
+    expect(result.items).toHaveLength(16);
+    expect(result.pageCount).toBe(1);
+  });
+
+  it('reports page 1 of 1 for no results', async () => {
+    const result = await source.search({ colours: ['red'], fuels: ['electric'], page: 3, pageSize: 12 });
+    expect(result).toMatchObject({ total: 0, page: 1, pageCount: 1 });
   });
 });

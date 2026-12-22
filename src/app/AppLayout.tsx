@@ -1,11 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { defineMessages, useIntl } from 'react-intl';
-import { Outlet, useLocation } from 'react-router';
+import { NavigationType, Outlet, useLocation, useNavigationType } from 'react-router';
 
+import { focusResults } from '@/features/inventory-search';
 import { AnnouncementBar, CompareTraySlot, SiteFooter, SiteHeader } from '@/sections';
-import { SkipLink } from '@/ui';
+import { focusLandmark, SkipLink } from '@/ui';
 
 import styles from './AppLayout.module.css';
+import { useScrollRestoration } from './useScrollRestoration';
 
 const messages = defineMessages({
   skipToContent: { id: 'app.skipToContent', defaultMessage: 'Skip to main content' },
@@ -30,35 +32,56 @@ function focusHashTarget(id: string, attempts = 10) {
 
 /**
  * Page frame shared by every route: skip link, announcements, header, main,
- * footer and the compare tray. After a client-side navigation focus moves to
- * the main landmark, or to the element a hash link names, so keyboard and
- * screen reader users start at the new content.
+ * footer and the compare tray. It is the one place that decides where a
+ * client-side navigation takes the view and focus:
+ *
+ * - a hash link: the element it names;
+ * - Back and Forward: the earlier scroll position (useScrollRestoration), focus on main;
+ * - a link to a search: the results heading;
+ * - any other link, including one to the page already open: the top of the page, focus on main.
+ *
+ * Corrections of the address (a replaced entry on the same page) and the end
+ * of a search on the homepage move nothing: the control that caused them does.
  */
 export function AppLayout() {
   const intl = useIntl();
-  const { pathname, hash, key } = useLocation();
+  const { pathname, search, hash, key } = useLocation();
+  const navigationType = useNavigationType();
+  useScrollRestoration();
   const mainRef = useRef<HTMLElement>(null);
-  const previousPath = useRef(pathname);
-  const previousKey = useRef(key);
+  const previous = useRef({ pathname, search, key });
 
   useEffect(() => {
-    if (previousKey.current === key) return;
-    previousKey.current = key;
-    const pathChanged = previousPath.current !== pathname;
-    previousPath.current = pathname;
+    const from = previous.current;
+    if (from.key === key) return;
+    previous.current = { pathname, search, key };
     if (hash.length > 1) {
       focusHashTarget(decodeURIComponent(hash.slice(1)));
       return;
     }
-    if (pathChanged) mainRef.current?.focus();
-  }, [pathname, hash, key]);
+    const pathChanged = from.pathname !== pathname;
+    if (navigationType === NavigationType.Pop) {
+      if (pathChanged && mainRef.current) focusLandmark(mainRef.current, { preventScroll: true });
+      return;
+    }
+    const isSameAddress = !pathChanged && from.search === search;
+    // The router replaces the entry when a link opens the current address; any other replace is a correction.
+    if (navigationType === NavigationType.Replace && !pathChanged && !isSameAddress) return;
+    if (pathname === '/' && search !== '') {
+      focusResults();
+      return;
+    }
+    if (pathname === '/' && !pathChanged) return;
+    window.scrollTo(0, 0);
+    if (mainRef.current) focusLandmark(mainRef.current, { preventScroll: true });
+  }, [pathname, search, hash, key, navigationType]);
 
   return (
     <div className={styles.frame}>
       <SkipLink targetId={MAIN_ID}>{intl.formatMessage(messages.skipToContent)}</SkipLink>
       <AnnouncementBar />
       <SiteHeader />
-      <main id={MAIN_ID} ref={mainRef} tabIndex={-1} className={styles.main}>
+      <main id={MAIN_ID} ref={mainRef} className={styles.main}>
         <Outlet />
       </main>
       <SiteFooter />

@@ -1,7 +1,7 @@
 import type { SearchResult } from '@/services';
 
 import { useGuardedRequest, useInventory, type RequestStatus } from '../inventory';
-import { serializeSearch, toInventoryQuery, type AppliedSearch } from './searchCodec';
+import { RESULTS_PAGE_SIZE, serializeSearch, toInventoryQuery, type AppliedSearch } from './searchCodec';
 
 export interface InventorySearchState {
   readonly status: RequestStatus;
@@ -10,14 +10,17 @@ export interface InventorySearchState {
   readonly retry: () => void;
 }
 
-/** Runs the applied search; keyed by its canonical form so only a real change searches again. */
+/** Runs the applied search, one page at a time; keyed by its canonical form so only a real change searches again. */
 export function useInventorySearch(search: AppliedSearch | null): InventorySearchState {
   const { source } = useInventory();
   const request = useGuardedRequest(search === null ? null : serializeSearch(search), (signal) =>
     // Never called without a search: the key is null then and the request stays idle.
     search === null
       ? Promise.reject(new Error('No applied search'))
-      : source.search(toInventoryQuery(search), signal),
+      : source.search(
+          { ...toInventoryQuery(search), page: search.page, pageSize: RESULTS_PAGE_SIZE },
+          signal,
+        ),
   );
   return { status: request.status, result: request.data, retry: request.retry };
 }

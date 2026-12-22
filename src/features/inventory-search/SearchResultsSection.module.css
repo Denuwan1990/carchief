@@ -70,3 +70,14 @@
   align-items: center;
   margin-block-end: var(--cc-ref-space-24);
 }
+
+.range {
+  margin: 0;
+  color: var(--cc-color-text-secondary);
+  font-size: var(--cc-type-specification-size);
+  line-height: var(--cc-type-specification-line-height);
+}
+
+.pagination {
+  margin-block-start: var(--cc-ref-space-32);
+}

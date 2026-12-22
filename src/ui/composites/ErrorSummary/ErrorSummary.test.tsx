@@ -60,6 +60,21 @@ describe('ErrorSummary', () => {
     expect(screen.getByLabelText('Full name')).toHaveFocus();
   });
 
+  it('never takes focus from a field when errors appear while the visitor is typing', () => {
+    const view = (current: typeof errors | readonly []) => (
+      <>
+        <ErrorSummary title="There is a problem" errors={current} />
+        <label htmlFor="full-name">Full name</label>
+        <input id="full-name" />
+      </>
+    );
+    const { rerender } = render(view([]));
+    screen.getByLabelText('Full name').focus();
+    rerender(view(errors));
+    expect(screen.getByRole('heading', { name: 'There is a problem' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Full name')).toHaveFocus();
+  });
+
   it('honours the heading level', () => {
     render(<ErrorSummary title="There is a problem" headingLevel={3} errors={errors} focusOnMount={false} />);
     expect(screen.getByRole('heading', { level: 3 })).toBeInTheDocument();

@@ -54,6 +54,23 @@ describe('Button', () => {
     expect(button).toHaveFocus();
   });
 
+  it('announces the pending label once and leaves nothing behind when the button goes away', async () => {
+    const button = (isPending: boolean) => (
+      <Button type="submit" isPending={isPending} pendingLabel="Sending">
+        Send request
+      </Button>
+    );
+    const { rerender, unmount } = render(button(false));
+    screen.getByRole('button').focus();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    rerender(button(true));
+    expect(screen.getByRole('status')).toHaveTextContent('Sending');
+    expect(screen.getByRole('button')).toHaveAttribute('type', 'button');
+    unmount();
+    await Promise.resolve();
+    expect(document.querySelectorAll('[aria-live] [role="img"]')).toHaveLength(0);
+  });
+
   it('is disabled natively when isDisabled is set', () => {
     render(<Button isDisabled>Search vehicles</Button>);
     expect(screen.getByRole('button')).toBeDisabled();

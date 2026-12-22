@@ -2,14 +2,17 @@ import { useIntl } from 'react-intl';
 
 import type { NumericRange } from '@/domain';
 
-import { useCurrency } from '../locale';
+import { useCountryName, useCurrency } from '../locale';
+import { vehicleMessages as v } from '../vehicle-collection';
+import { filterMessages as f } from './filterMessages';
 import { resultsMessages as r, searchMessages as s } from './messages';
 import type { AppliedSearch } from './searchCodec';
 
 export interface SearchChip {
-  readonly id: 'keyword' | 'make' | 'model' | 'body' | 'year' | 'price';
+  /** Stable key, for example `make` or `fuel:hybrid`. */
+  readonly id: string;
   readonly label: string;
-  /** The applied search without this filter. */
+  /** The applied search without this filter, back on page 1. */
   readonly without: AppliedSearch;
 }
 
@@ -19,6 +22,7 @@ const open: NumericRange = { from: null, to: null };
 export function useSearchChips(search: AppliedSearch | null): readonly SearchChip[] {
   const intl = useIntl();
   const { currency, convertFromUsd } = useCurrency();
+  const countryName = useCountryName();
   if (search === null) return [];
 
   const range = (value: NumericRange, format: (n: number) => string) => {
@@ -82,5 +86,50 @@ export function useSearchChips(search: AppliedSearch | null): readonly SearchChi
       without: { ...search, priceUsd: open },
     });
   }
-  return chips;
+  /** One chip per chosen value of a list filter; removing it keeps the other values. */
+  const addList = <
+    K extends 'fuels' | 'transmissions' | 'colours' | 'steerings' | 'sourceCountries' | 'stockLocations',
+  >(
+    field: K,
+    label: (value: AppliedSearch[K][number]) => string,
+  ) => {
+    const values = search[field] as readonly AppliedSearch[K][number][];
+    for (const value of values) {
+      chips.push({
+        id: `${field}:${value}`,
+        label: label(value),
+        without: { ...search, [field]: values.filter((entry) => entry !== value) },
+      });
+    }
+  };
+  addList('fuels', (fuel) =>
+    intl.formatMessage(f.chipFuel, { value: intl.formatMessage(v.fuelValue, { fuel }) }),
+  );
+  addList('transmissions', (transmission) =>
+    intl.formatMessage(f.chipTransmission, {
+      value: intl.formatMessage(v.transmissionValue, { transmission }),
+    }),
+  );
+  addList('colours', (colour) =>
+    intl.formatMessage(f.chipColour, { value: intl.formatMessage(v.colourValue, { colour }) }),
+  );
+  addList('steerings', (steering) => intl.formatMessage(v.steeringValue, { steering }));
+  addList('sourceCountries', (code) => intl.formatMessage(f.chipSourceCountry, { value: countryName(code) }));
+  addList('stockLocations', (code) => intl.formatMessage(f.chipStockLocation, { value: countryName(code) }));
+  if (search.mileageMaxKm !== null) {
+    chips.push({
+      id: 'mileage',
+      label: intl.formatMessage(f.mileageUpTo, { km: search.mileageMaxKm }),
+      without: { ...search, mileageMaxKm: null },
+    });
+  }
+  if (search.discount !== null) {
+    chips.push({
+      id: 'discount',
+      label: intl.formatMessage(f.discountBand, { band: search.discount }),
+      without: { ...search, discount: null },
+    });
+  }
+  // Removing a filter changes the result set, so the list starts again at page 1.
+  return chips.map((chip) => ({ ...chip, without: { ...chip.without, page: 1 } }));
 }

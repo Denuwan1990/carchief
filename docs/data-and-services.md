@@ -14,6 +14,9 @@ Pure TypeScript with no React. Each rule has table-driven tests next to it.
 | `compare.ts`      | Up to three vehicles. Adding a fourth returns `limitReached` and leaves the selection unchanged.                                                                                                                                                                              |
 | `wishlist.ts`     | Saving toggles by stock ID and returns a new set.                                                                                                                                                                                                                             |
 | `destinations.ts` | A port must belong to the chosen country. Changing the country clears an incompatible port and says so (`portCleared`).                                                                                                                                                       |
+| `contact.ts`      | Contact details for a request: name and email are required; a phone or WhatsApp reply needs a phone country and 6 to 15 digits, typed in any script. Returns field-level issues.                                                                                              |
+| `digits.ts`       | Numbers as people type them: digits of any script (for example Arabic) and thousands separators (`15,000`, `1,50,000`). An ambiguous value such as `15.5` is rejected instead of guessed.                                                                                     |
+| `filters.ts`      | Drawer filter values (fuel, transmission, colour, steering, discount bands, mileage) and their matching rules.                                                                                                                                                                |
 | `ranges.ts`       | Year, price and mileage ranges must be whole numbers inside their bounds, and "from" may not exceed "to" (reported on the "to" field).                                                                                                                                        |
 | `vehicle.ts`      | Vehicle types, the display title, status precedence (unavailable, reserved, price reduced, new arrival, in stock) and duplicate stock ID detection.                                                                                                                           |
 
@@ -23,22 +26,33 @@ Pure TypeScript with no React. Each rule has table-driven tests next to it.
 - `edgeCases.ts`: named fixtures for the cases every component must handle: discounted, price on request, reserved, unavailable, missing photo, long title, and two vehicles with the same display name but different stock IDs.
 - `collections.ts`: Latest arrivals, Premium and Recommended, as lists of stock IDs.
 - `destinations.ts`: five example countries and their ports. Sri Lanka is one example among several, not the product's scope.
+- `contactCountries.ts`: 245 countries and territories offered for a phone number. See [Phone countries](#phone-countries).
 - `currencies.ts`: demonstration exchange rates and rounding steps. They are not live rates.
-- `imageLicences.ts`: the register of licensed vehicle photos. It is empty, so every vehicle currently shows the "photo unavailable" state. See [dependencies.md](dependencies.md#assets).
+- `photos.ts` and `photos/`: the optimised pictures: photographs of seven vehicles and one ship, and two hero pictures made with AI. The colours of the photographed demo vehicles match their photographs.
+- `imageLicences.ts`: the register of licensed photographs (source, author, licence, changes). The image credits page is built from it. See [dependencies.md](dependencies.md#assets).
 
 `fixtures.test.ts` checks that every stock ID is canonical and unique, every price is valid, every collection points at real vehicles, every port belongs to a listed country, and every image has a registered licence.
+
+### Phone countries
+
+- **Source**: the calling-code to region map of Google's libphonenumber v9.0.46 (Apache-2.0), restructured into one small table. No package is installed. Non-geographic services such as satellite and freephone codes are left out. Every code was checked against the ITU-T list of assigned E.164 country codes (position on 15 December 2016).
+- **Identity**: a region code such as `GB`, never the calling code, because 206 codes serve 245 entries (`+44` is the United Kingdom, Guernsey, Isle of Man and Jersey).
+- **Names** come from the browser's locale data, so they follow the interface language.
+- **Independence**: the phone country is where the person can be reached. It never changes the delivery destination, and the destination never changes it.
+- **Typing a code**: `+94`, `0094` and `94` choose a country when exactly one has the code. A shared code stays a search, so the visitor chooses.
+- **Updating**: replace the table from a newer release, update the version in the file header and run the tests.
 
 ## Services (`src/services`)
 
 Components never read `src/data` directly. Features call a service interface, so a real API can replace the local adapter later without changing components.
 
-| Interface         | Local adapter              | Operations                                                  |
-| ----------------- | -------------------------- | ----------------------------------------------------------- |
-| `InventorySource` | `LocalInventorySource`     | `search(query)`, `getByStockId(id)`, `listCollection(name)` |
-| `QuoteService`    | `SimulatedQuoteService`    | `submit(request)` returns a `DEMO-Q-` reference             |
-| `SourcingService` | `SimulatedSourcingService` | `submit(request)` returns a `DEMO-S-` reference             |
+| Interface         | Local adapter              | Operations                                                                                                                              |
+| ----------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `InventorySource` | `LocalInventorySource`     | `search(query)`, `getByStockId(id)`, `listCollection(name)`                                                                             |
+| `QuoteService`    | `SimulatedQuoteService`    | `submit(request)` returns a `DEMO-Q-` reference; rejects a missing port, invalid contact details, and a general quote without a message |
+| `SourcingService` | `SimulatedSourcingService` | `submit(request)` returns a `DEMO-S-` reference                                                                                         |
 
-Search rules: an exact stock ID match comes first and is reported as `matchedStockId`. Keywords match whole words of make, model and variant. Filters cover make, body type, year range and price range. Sorting puts "price on request" and unknown prices last. An invalid range throws `InventoryError` with the code `invalidQuery`.
+Search rules: an exact stock ID match comes first and is reported as `matchedStockId`. Keywords match whole words of make, model and variant. Filters cover make, body type, year range, price range and the drawer filters (fuel, transmission, mileage, colour, steering, discount, source country, stock location). Results are paged 12 at a time; a page past the end returns the last page. Sorting puts "price on request" and unknown prices last. An invalid range throws `InventoryError` with the code `invalidQuery`.
 
 ### Simulation options
 

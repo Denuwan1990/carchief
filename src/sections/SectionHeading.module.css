@@ -10,7 +10,7 @@
 .text {
   display: grid;
   gap: var(--cc-ref-space-8);
-  max-inline-size: 48rem;
+  max-inline-size: var(--cc-layout-reading-max);
 }
 
 .title {

@@ -1,8 +1,10 @@
 # CarChief web app
 
-The React front end for CarChief, a global used-vehicle sourcing service. This repository holds the **engineering foundation** (tooling, design tokens, global styles, fonts, localisation, routing, an accessible application shell, Storybook and the test setup) and the **component library core**: domain rules, synthetic demo data, local services, generic and vehicle-specific components, and their Storybook documentation. It also holds the **homepage**: announcement bar, header, hero with a joined search, vehicle collections, guided sourcing, explore, how it works, shipping, footer and a comparison tray, with search state in the URL. Journeys that a later version builds (quotes, sourcing requests, accounts, guides) open labelled interim pages that send nothing.
+The React front end for CarChief, a global used-vehicle sourcing service. This repository holds the **engineering foundation** (tooling, design tokens, global styles, fonts, localisation, routing, an accessible application shell, Storybook and the test setup) and the **component library core**: domain rules, synthetic demo data, local services, generic and vehicle-specific components, and their Storybook documentation. It also holds the **homepage**: announcement bar, header, hero with a joined search, vehicle collections, guided sourcing, explore, how it works, shipping, footer and a comparison tray, with search state, filters and the results page in the URL. On top of the homepage it holds the two **demonstration journeys**: a stock quote (search a stock ID, preview the vehicle, choose a destination port, request a quote) and **Find a car for me** (describe a car and ask for it to be found), plus a general quote and four short buying guides. Requests go to local simulated services and send nothing. Journeys that a later version builds (accounts, payments, the full vehicle page) open labelled interim pages.
 
 All vehicles, prices, ports and request references are synthetic demonstration data. Nothing is sent to a real service.
+
+The photographs are representative: they show the same model, never a listed vehicle. They come from Wikimedia Commons and keep their own licences, separate from the source code. The pictures on the first two hero slides were made with AI for the prototype and show no real vehicle, place or stock. See [src/data/photos/LICENCES.md](src/data/photos/LICENCES.md).
 
 ## Requirements
 
@@ -37,6 +39,7 @@ Browser tests also need the Playwright browsers once per machine: `npx playwrigh
 | `tokens:check`                 | Fail if the generated token files are stale or a stylesheet uses an undeclared breakpoint |
 | `i18n:extract`                 | Extract English messages from the source into `src/i18n/messages/en.json`                 |
 | `i18n:check`                   | Fail if `en.json` is stale, or if French or Arabic miss a key or break a placeholder      |
+| `i18n:review-export <file>`    | Write all messages as one CSV for a translation reviewer                                  |
 | `test`                         | Unit, component and tooling tests (Vitest)                                                |
 | `test:stories`                 | Storybook stories as browser tests, including axe checks (Vitest browser mode)            |
 | `test:coverage`                | `test` with V8 coverage in `coverage/`                                                    |
@@ -60,10 +63,11 @@ src/
   automotive/  vehicle components: card, price, status, specifications, save, compare
   features/    stateful behaviour: locale and currency, inventory, search, destination, wishlist, compare, announcements
   sections/    homepage sections: header, hero, collections, explore, footer and others
-  pages/       route-level pages: home and interim pages
+  features/enquiries/  quote and sourcing forms, contact fields, simulated submit
+  pages/       route-level pages: home, quote, find a car, guides and interim pages
   i18n/        languages, catalogues and message files
   test/        shared test helpers and contract suites (tests only)
-scripts/      token generator and localisation check
+scripts/      token generator, localisation check and translation review export
 tests/
   architecture/  lint-rule fixtures for the import boundaries
   e2e/           Playwright tests
@@ -75,6 +79,7 @@ docs/         developer documentation
 
 - [Architecture, import boundaries and state ownership](docs/architecture.md)
 - [Homepage: sections, search URL and shared state](docs/homepage.md)
+- [Journeys: stock quote, find a car, guides](docs/journeys.md)
 - [Component library](docs/components.md)
 - [Domain rules, demo data and services](docs/data-and-services.md)
 - [Design tokens](docs/tokens.md)
@@ -82,3 +87,4 @@ docs/         developer documentation
 - [Accessibility](docs/accessibility.md)
 - [Localisation and right-to-left support](docs/localisation.md)
 - [Dependencies, assets and licences](docs/dependencies.md)
+- [Known limitations](docs/limitations.md)

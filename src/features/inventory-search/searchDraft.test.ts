@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import { emptySearch, type AppliedSearch } from './searchCodec';
 import {
+  clearDrawer,
+  countDrawerFilters,
   draftFromSearch,
+  drawerFrom,
   emptyDraft,
   searchDraftReducer,
   validateDraft,
@@ -111,5 +114,67 @@ describe('validateDraft', () => {
 
   it('accepts equal ends', () => {
     expect(validateDraft(draft({ yearFrom: '2020', yearTo: '2020' }), 'recommended').ok).toBe(true);
+  });
+});
+
+describe('More filters in the draft', () => {
+  const drawer = {
+    ...drawerFrom(emptyDraft),
+    bodyType: 'suv',
+    fuels: ['hybrid', 'diesel'],
+    steerings: ['left'],
+    mileageMax: '50000',
+    discount: 'any',
+    sourceCountries: ['GB'],
+  };
+
+  it('replaces every drawer field at once and keeps the panel fields', () => {
+    const next = searchDraftReducer(draft({ make: 'Toyota' }), { type: 'setDrawer', value: drawer });
+    expect(next.make).toBe('Toyota');
+    expect(drawerFrom(next)).toEqual(drawer);
+  });
+
+  it('counts each chosen drawer value', () => {
+    expect(countDrawerFilters(drawerFrom(emptyDraft))).toBe(0);
+    expect(countDrawerFilters(drawer)).toBe(7);
+  });
+
+  it('clears the drawer fields only', () => {
+    expect(clearDrawer()).toEqual(drawerFrom(emptyDraft));
+    expect(countDrawerFilters(drawer)).toBeGreaterThan(0);
+  });
+
+  it('turns drawer values into the applied search in option order, starting at page 1', () => {
+    const result = validateDraft(
+      searchDraftReducer(emptyDraft, { type: 'setDrawer', value: drawer }),
+      'recommended',
+    );
+    expect(result).toEqual({
+      ok: true,
+      search: {
+        ...emptySearch,
+        bodyType: 'suv',
+        fuels: ['diesel', 'hybrid'],
+        steerings: ['left'],
+        mileageMaxKm: 50000,
+        discount: 'any',
+        sourceCountries: ['GB'],
+        page: 1,
+      },
+    });
+  });
+
+  it('ignores drawer values that are not valid options', () => {
+    const odd = { ...drawerFrom(emptyDraft), fuels: ['rocket'], mileageMax: '123', discount: 'half' };
+    const result = validateDraft(
+      searchDraftReducer(emptyDraft, { type: 'setDrawer', value: odd }),
+      'recommended',
+    );
+    expect(result).toEqual({ ok: true, search: emptySearch });
+  });
+
+  it('reads drawer values from the applied search', () => {
+    const applied: AppliedSearch = { ...emptySearch, colours: ['black'], mileageMaxKm: 20000, page: 3 };
+    expect(drawerFrom(draftFromSearch(applied))).toMatchObject({ colours: ['black'], mileageMax: '20000' });
   });
 });

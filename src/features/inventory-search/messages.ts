@@ -35,11 +35,8 @@ export const searchMessages = defineMessages<{
   priceIncludes: None;
   shippingTo: { port: string };
   drawerTitle: None;
-  drawerDescription: None;
   bodyType: None;
   anyBodyType: None;
-  drawerLater: None;
-  apply: None;
   cancel: None;
   close: None;
   bodyTypeValue: { bodyType: string };
@@ -84,24 +81,14 @@ export const searchMessages = defineMessages<{
   },
   newToImporting: { id: 'search.newToImporting', defaultMessage: 'New to importing?' },
   howImporting: { id: 'search.howImporting', defaultMessage: 'How importing works' },
-  priceIncludes: { id: 'search.priceIncludes', defaultMessage: 'What the price includes' },
+  priceIncludes: { id: 'search.priceIncludes', defaultMessage: 'What a price includes' },
   shippingTo: {
     id: 'search.shippingTo',
     defaultMessage: '{port, select, none {Shipping to your port} other {Shipping to {port}}}',
   },
   drawerTitle: { id: 'search.drawerTitle', defaultMessage: 'More filters' },
-  drawerDescription: {
-    id: 'search.drawerDescription',
-    defaultMessage: 'Changes apply when you select Apply filters. Cancel keeps your current search.',
-  },
   bodyType: { id: 'search.bodyType', defaultMessage: 'Body type' },
   anyBodyType: { id: 'search.anyBodyType', defaultMessage: 'Any body type' },
-  drawerLater: {
-    id: 'search.drawerLater',
-    defaultMessage:
-      'Fuel, transmission, mileage, colour, steering, discount and stock location filters are planned for a later version of this demonstration.',
-  },
-  apply: { id: 'search.apply', defaultMessage: 'Apply filters' },
   cancel: { id: 'search.cancel', defaultMessage: 'Cancel' },
   close: { id: 'search.close', defaultMessage: 'Close' },
   bodyTypeValue: {
@@ -115,6 +102,11 @@ export const resultsMessages = defineMessages<{
   title: None;
   allStock: None;
   count: { count: number };
+  range: { from: number; to: number; total: number };
+  pages: None;
+  page: { page: number };
+  previousPage: None;
+  nextPage: None;
   loading: None;
   sample: None;
   exactMatch: { stockId: string };
@@ -148,6 +140,14 @@ export const resultsMessages = defineMessages<{
 }>({
   title: { id: 'results.title', defaultMessage: 'Search results' },
   allStock: { id: 'results.allStock', defaultMessage: 'All stock' },
+  range: {
+    id: 'results.range',
+    defaultMessage: 'Showing {from, number} to {to, number} of {total, number}',
+  },
+  pages: { id: 'results.pages', defaultMessage: 'Results pages' },
+  page: { id: 'results.page', defaultMessage: 'Page {page, number}' },
+  previousPage: { id: 'results.previousPage', defaultMessage: 'Previous page' },
+  nextPage: { id: 'results.nextPage', defaultMessage: 'Next page' },
   count: {
     id: 'results.count',
     defaultMessage:
@@ -183,7 +183,7 @@ export const resultsMessages = defineMessages<{
       'Remove a filter or widen a range. If you cannot find the car you want, we can look for it.',
   },
   removeLast: { id: 'results.removeLast', defaultMessage: 'Remove the last filter' },
-  findCar: { id: 'results.findCar', defaultMessage: 'Find a Car for Me' },
+  findCar: { id: 'results.findCar', defaultMessage: 'Find a car for me' },
   errorTitle: { id: 'results.errorTitle', defaultMessage: 'We could not load the results' },
   errorDescription: {
     id: 'results.errorDescription',

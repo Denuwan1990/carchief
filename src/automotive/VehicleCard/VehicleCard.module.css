@@ -1,5 +1,6 @@
 .card {
   position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   block-size: 100%;
@@ -34,8 +35,31 @@
   inset-inline-start: var(--cc-ref-space-12);
 }
 
+/* A solid background keeps the label readable on any photograph. */
+.photoLabel {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  margin: 0;
+  padding: var(--cc-ref-space-4) var(--cc-ref-space-8);
+  border-start-end-radius: var(--cc-radius-input);
+  background-color: var(--cc-color-surface-raised);
+  color: var(--cc-color-text-secondary);
+  font-family: var(--cc-type-label-family);
+  font-size: var(--cc-type-label-size);
+  line-height: var(--cc-type-label-line-height);
+}
+
+.card[data-layout='premium'] .photoLabel {
+  background-color: var(--cc-color-surface-inverse-raised);
+  color: var(--cc-color-text-inverse-secondary);
+}
+
 .save {
   position: absolute;
+
+  /* Above the photo target, so Save keeps its own presses. */
+  z-index: var(--cc-z-index-raised);
   inset-block-start: var(--cc-ref-space-8);
   inset-inline-end: var(--cc-ref-space-8);
 }
@@ -61,13 +85,41 @@
   white-space: nowrap;
 }
 
+/*
+ * The title opens the details, as a button or a link. It stays underlined, so
+ * it looks like an action on touch screens too, where there is no hover.
+ */
+.titleButton,
 .title a {
   color: inherit;
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
 }
 
+.titleButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.titleButton:hover,
 .title a:hover {
-  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+/* The photo area is part of the same target: visitors press the picture first. */
+.titleButton::after,
+.title a::after {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  aspect-ratio: 4 / 3;
+  content: '';
 }
 
 .stockId {

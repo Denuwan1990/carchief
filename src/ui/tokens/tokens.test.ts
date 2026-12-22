@@ -65,6 +65,7 @@ describe('generated layout tokens', () => {
 
   it('keeps the 1216px content width and 44px phone controls', () => {
     expect(resolved('--cc-layout-content-max')).toBe('1216px');
+    expect(resolved('--cc-layout-reading-max')).toBe('48rem');
     const button = tokens.find((t) => t.name === '--cc-button-height-sm');
     expect(button?.value).toBe('44px');
     expect(button?.responsive).toEqual({ md: '40px' });

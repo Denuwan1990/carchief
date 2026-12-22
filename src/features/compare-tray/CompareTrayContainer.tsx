@@ -3,7 +3,7 @@ import { useIntl } from 'react-intl';
 
 import { CompareTray, type CompareTrayItem } from '@/automotive';
 import { COMPARE_LIMIT, vehicleTitle, type StockId } from '@/domain';
-import { useStickyInset } from '@/ui';
+import { focusLandmark, useStickyInset } from '@/ui';
 
 import { useToast } from '../announcements';
 import { useCompare } from '../compare';
@@ -16,7 +16,8 @@ import { compareTrayMessages as m } from './messages';
 const MAIN_ID = 'main-content';
 
 function focusMain() {
-  document.getElementById(MAIN_ID)?.focus({ preventScroll: true });
+  const main = document.getElementById(MAIN_ID);
+  if (main) focusLandmark(main, { preventScroll: true });
 }
 
 /**
@@ -26,7 +27,7 @@ function focusMain() {
  */
 export function CompareTrayContainer({ id }: { readonly id?: string | undefined }) {
   const intl = useIntl();
-  const { notify } = useToast();
+  const { notify, dismissPassing } = useToast();
   /** Set by Undo: the restored tray takes focus once it is back on screen. */
   const focusTrayOnReturn = useRef(false);
   const compare = useCompare();
@@ -53,13 +54,18 @@ export function CompareTrayContainer({ id }: { readonly id?: string | undefined 
     const restored = compare.restore(previous);
     if (restored === 0) {
       notify({
+        topic: 'compare',
         tone: 'info',
         message: intl.formatMessage(outcomeMessages.compareFull, { limit: COMPARE_LIMIT }),
       });
       return;
     }
     focusTrayOnReturn.current = true;
-    notify({ tone: 'success', message: intl.formatMessage(m.restored, { count: restored }) });
+    notify({
+      topic: 'compare',
+      tone: 'success',
+      message: intl.formatMessage(m.restored, { count: restored }),
+    });
   };
 
   const clearAll = () => {
@@ -67,6 +73,7 @@ export function CompareTrayContainer({ id }: { readonly id?: string | undefined 
     compare.clear();
     // The tray that held focus is gone: focus moves to Undo, the next useful control.
     notify({
+      topic: 'compare',
       tone: 'info',
       message: intl.formatMessage(m.cleared),
       action: {
@@ -107,6 +114,7 @@ export function CompareTrayContainer({ id }: { readonly id?: string | undefined 
           onRemove={remove}
           onClear={clearAll}
           onCompare={() => {
+            dismissPassing();
             setIsDialogOpen(true);
           }}
         />

@@ -24,11 +24,15 @@ export type ConnectedVehicleGridProps = DistributiveOmit<
  */
 export function ConnectedVehicleGrid(props: ConnectedVehicleGridProps) {
   const intl = useIntl();
-  const { notify } = useToast();
+  const { notify, dismissPassing } = useToast();
   const compare = useCompare();
   const { port } = useDestination();
   const { portName } = useDestinationNames();
-  const names = (vehicle: VehicleSummary) => ({ title: vehicleTitle(vehicle), stockId: vehicle.stockId });
+  // Isolated (U+2068, U+2069), so a name that starts with a year keeps its order inside an Arabic sentence.
+  const names = (vehicle: VehicleSummary) => ({
+    title: `\u2068${vehicleTitle(vehicle)}\u2069`,
+    stockId: vehicle.stockId,
+  });
   const estimate =
     port === null
       ? intl.formatMessage(destinationMessages.noEstimate)
@@ -40,16 +44,22 @@ export function ConnectedVehicleGrid(props: ConnectedVehicleGridProps) {
       renderEstimate={() => estimate}
       onSaveOutcome={(outcome, vehicle) => {
         notify({
+          topic: 'saved',
           tone: 'success',
           message: intl.formatMessage(outcome === 'saved' ? m.saved : m.removed, names(vehicle)),
         });
       }}
       onCompareOutcome={(outcome, vehicle) => {
         if (outcome === 'limitReached') {
-          notify({ tone: 'info', message: intl.formatMessage(m.compareFull, { limit: COMPARE_LIMIT }) });
+          notify({
+            topic: 'compare',
+            tone: 'info',
+            message: intl.formatMessage(m.compareFull, { limit: COMPARE_LIMIT }),
+          });
           return;
         }
         notify({
+          topic: 'compare',
           tone: 'success',
           message:
             outcome === 'added'
@@ -62,6 +72,7 @@ export function ConnectedVehicleGrid(props: ConnectedVehicleGridProps) {
               : intl.formatMessage(m.compareRemoved, names(vehicle)),
         });
       }}
+      onPreview={dismissPassing}
       onNotify={(stockId) => {
         notify({ tone: 'info', message: intl.formatMessage(m.notify, { stockId }) });
       }}

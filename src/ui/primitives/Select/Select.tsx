@@ -98,13 +98,14 @@ export function Select({
   return (
     <div
       className={cx(styles.field, className)}
+      data-field=""
       data-label-placement={labelPlacement}
       data-invalid={isInvalid || undefined}
       data-disabled={isDisabled || undefined}
     >
       {labelPlacement === 'stacked' && labelElement}
       {hasDescription && <FieldDescription id={ids.descriptionId}>{description}</FieldDescription>}
-      <div className={styles.control}>
+      <div className={styles.control} data-field-part="control">
         {labelPlacement === 'inline' && labelElement}
         <select
           id={ids.inputId}

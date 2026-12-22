@@ -10,8 +10,17 @@ import { destinationMessages as m } from './messages';
 import { useDestinationNames } from './useDestinationNames';
 
 export interface DestinationFieldsProps {
-  /** Optional slot after the fields, for example a Done button in a panel. */
   readonly className?: string | undefined;
+  /** Prefix for stable field ids (`{prefix}-country`, `{prefix}-port`), so an error summary can link to them. */
+  readonly idPrefix?: string | undefined;
+  /** Marks the country required, for example in a request form. */
+  readonly isRequired?: boolean | undefined;
+  /** Whether the port is required too. Defaults to `isRequired`. */
+  readonly isPortRequired?: boolean | undefined;
+  /** Visually hidden text added to required labels, for example "required". */
+  readonly requiredLabel?: string | undefined;
+  readonly countryErrorMessage?: string | undefined;
+  readonly portErrorMessage?: string | undefined;
 }
 
 /**
@@ -19,7 +28,15 @@ export interface DestinationFieldsProps {
  * from another country and says so in a status line that is always present,
  * so the change is announced once.
  */
-export function DestinationFields({ className }: DestinationFieldsProps) {
+export function DestinationFields({
+  className,
+  idPrefix,
+  isRequired = false,
+  isPortRequired = isRequired,
+  requiredLabel,
+  countryErrorMessage,
+  portErrorMessage,
+}: DestinationFieldsProps) {
   const intl = useIntl();
   const destination = useDestination();
   const { countryName, portName, placeName } = useDestinationNames();
@@ -38,6 +55,10 @@ export function DestinationFields({ className }: DestinationFieldsProps) {
       <p className={styles.hint}>{intl.formatMessage(m.hint)}</p>
       <div className={styles.fields}>
         <Select
+          id={idPrefix === undefined ? undefined : `${idPrefix}-country`}
+          isRequired={isRequired}
+          requiredLabel={requiredLabel}
+          errorMessage={countryErrorMessage}
           label={intl.formatMessage(m.country)}
           placeholder={intl.formatMessage(m.anyCountry)}
           options={countryOptions}
@@ -52,6 +73,10 @@ export function DestinationFields({ className }: DestinationFieldsProps) {
           }}
         />
         <Select
+          id={idPrefix === undefined ? undefined : `${idPrefix}-port`}
+          isRequired={isPortRequired}
+          requiredLabel={requiredLabel}
+          errorMessage={portErrorMessage}
           label={intl.formatMessage(m.port)}
           placeholder={intl.formatMessage(m.anyPort)}
           options={portOptions}

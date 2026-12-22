@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 
 import { useInventory } from '@/features/inventory';
 import { emptySearch, searchHref, searchMessages } from '@/features/inventory-search';
-import { useCurrency } from '@/features/locale';
+import { useCountryName, useCurrency } from '@/features/locale';
 import { Container, Tabs } from '@/ui';
 
 import styles from './ExploreVehicles.module.css';
@@ -22,13 +22,14 @@ const priceBandsUsd = [10000, 20000, 30000] as const;
 
 /**
  * Shop-by tabs. Every tile is a link to a search, with the count
- * from the demonstration stock, so nothing is a dead end. Discount and
- * source-country tabs wait for those filters, which come in a later version.
+ * from the demonstration stock, so nothing is a dead end. Bands and
+ * countries with no stock are left out rather than shown as empty tiles.
  */
 export function ExploreVehicles() {
   const intl = useIntl();
   const { catalogue } = useInventory();
   const { currency, convertFromUsd } = useCurrency();
+  const countryName = useCountryName();
   const money = (usd: number) =>
     intl.formatNumber(convertFromUsd(usd), {
       style: 'currency',
@@ -68,11 +69,25 @@ export function ExploreVehicles() {
       href: searchHref({ ...emptySearch, priceUsd: { from: lastBand, to: null } }),
     },
   ];
+  const discounts: Tile[] = catalogue.discounts.map(({ value, count }) => ({
+    key: value,
+    label: intl.formatMessage(m.discountBand, { band: value }),
+    count,
+    href: searchHref({ ...emptySearch, discount: value }),
+  }));
+  const sources: Tile[] = catalogue.sourceCountries
+    .map(({ value, count }) => ({
+      key: value,
+      label: countryName(value),
+      count,
+      href: searchHref({ ...emptySearch, sourceCountries: [value] }),
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label, intl.locale));
 
   const grid = (tiles: readonly Tile[]) => (
     <ul className={styles.tiles}>
       {tiles.map((tile) => (
-        <li key={tile.key}>
+        <li key={tile.key} className={styles.item}>
           {/* Label and count are block elements, so the link's name reads "Honda 2 listed" with a break between. */}
           <Link className={styles.tile} to={tile.href}>
             <span className={styles.label}>{tile.label}</span>
@@ -97,6 +112,8 @@ export function ExploreVehicles() {
             { id: 'make', label: intl.formatMessage(m.byMake), content: grid(makes) },
             { id: 'body', label: intl.formatMessage(m.byBody), content: grid(bodies) },
             { id: 'price', label: intl.formatMessage(m.byPrice), content: grid(prices) },
+            { id: 'discount', label: intl.formatMessage(m.byDiscount), content: grid(discounts) },
+            { id: 'source', label: intl.formatMessage(m.bySource), content: grid(sources) },
           ]}
         />
       </Container>

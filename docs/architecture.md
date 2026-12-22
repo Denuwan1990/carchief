@@ -14,7 +14,9 @@ LocaleProvider          interface language, document lang and dir, React Intl, R
     BrowserRouter
       AppProviders      shared state (see State ownership), React Aria router bridge
         AppRoutes       layout route: skip link, announcement bar, header, main, footer, compare tray
-                        index: HomePage; info/:slug: interim page; anything else: not found
+                        index: HomePage; quote: QuotePage; find-a-car: SourcingPage;
+                        guides and guides/:slug: guides; info/:slug: interim page;
+                        old interim addresses redirect; anything else: not found
 ```
 
 `LocaleProvider` is the single owner of the interface language. It passes the same locale to React Intl and to React Aria, and it sets `lang` and `dir` on the `html` element.
@@ -58,16 +60,26 @@ The path alias `@/*` points to `src/*` and is configured in `tsconfig.app.json`,
 
 There is no global store. Each piece of shared state has one owner, a narrow React context:
 
-| State                          | Owner                                                                        | Keyed by      |
-| ------------------------------ | ---------------------------------------------------------------------------- | ------------- |
-| Interface language             | `LocaleProvider` (`features/locale`)                                         | language code |
-| Currency                       | `CurrencyProvider` (`features/locale`)                                       | currency code |
-| Saved vehicles                 | `WishlistProvider` (`features/wishlist`)                                     | stock ID      |
-| Comparison (max 3)             | `CompareProvider` (`features/compare`)                                       | stock ID      |
-| Inventory source and catalogue | `InventoryProvider` (`features/inventory`)                                   | stock ID      |
-| Destination country and port   | `DestinationProvider` (`features/destination`)                               | port code     |
-| Applied search                 | the URL query, read through `useAppliedSearch` (`features/inventory-search`) | query keys    |
-| Notifications                  | `ToastProvider` (`features/announcements`)                                   | toast id      |
-| Sticky surfaces and overlays   | `StickyInsetProvider` (`ui`)                                                 | registration  |
+| State                             | Owner                                                                                       | Keyed by                                        |
+| --------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Interface language                | `LocaleProvider` (`features/locale`)                                                        | language code                                   |
+| Currency                          | `CurrencyProvider` (`features/locale`)                                                      | currency code                                   |
+| Saved vehicles                    | `WishlistProvider` (`features/wishlist`)                                                    | stock ID                                        |
+| Comparison (max 3)                | `CompareProvider` (`features/compare`)                                                      | stock ID                                        |
+| Inventory source and catalogue    | `InventoryProvider` (`features/inventory`)                                                  | stock ID                                        |
+| Destination country and port      | `DestinationProvider` (`features/destination`)                                              | port code                                       |
+| Applied search                    | the URL query, read through `useAppliedSearch` (`features/inventory-search`)                | query keys                                      |
+| Notifications                     | `ToastProvider` (`features/announcements`)                                                  | toast id                                        |
+| Quote and sourcing services       | `EnquiryServicesProvider` (`features/enquiries`)                                            | none                                            |
+| Unsent requests (quote, sourcing) | `RequestDraftsProvider` (`features/enquiries`), in memory only; never in the URL or storage | request key (stock ID, general quote, sourcing) |
+| Results page, drawer filters      | the URL query, through `searchCodec`                                                        | query keys                                      |
+| Scroll position per history entry | `useScrollRestoration` (`app`), in memory for the visit                                     | location key                                    |
+| Sticky surfaces and overlays      | `StickyInsetProvider` (`ui`)                                                                | registration                                    |
 
-Components in `ui` and `automotive` are presentational: they receive state and callbacks as props. `features/vehicle-collection` connects them to these owners. `LocaleProvider` wraps the error boundary; every other provider is mounted once by `AppProviders` inside the router. Saved vehicles and the comparison are kept as stock IDs in the tab's session storage (`createStockIdStore` in `services`, validated by `restoreStockIds` in `domain`); `App` passes the storage to `AppProviders`, while tests and stories pass none and so store nothing. The destination lives for the visit only. See [components.md](components.md) and [data-and-services.md](data-and-services.md).
+Components in `ui` and `automotive` are presentational: they receive state and callbacks as props. `features/vehicle-collection` connects them to these owners. `LocaleProvider` wraps the error boundary; every other provider is mounted once by `AppProviders` inside the router. Saved vehicles and the comparison are kept as stock IDs in the tab's session storage (`createStockIdStore` in `services`, validated by `restoreStockIds` in `domain`); `App` passes the storage to `AppProviders`, while tests and stories pass none and so store nothing. Language, currency and destination are kept in the same tab storage, one versioned value each (`createSessionValueStore` in `services`, wired in `app/preferenceStores.ts`), and pass the rules in `domain/preferences.ts` before use. Unsent requests are never stored: `RequestDraftsProvider` holds them in memory above the routes, so a reload or a closed tab removes them. See [components.md](components.md) and [data-and-services.md](data-and-services.md).
+
+## Script size
+
+The build makes one JavaScript file of 881 kB (264 kB gzip). Vite prints a notice above 500 kB. Measured from the source map, React DOM is about 207 kB, React Aria and React Stately about 220 kB, the router 39 kB, all application code about 210 kB, and the three message catalogues about 109 kB.
+
+It is one file on purpose for now. Splitting the libraries into a second file would silence the notice without sending fewer bytes. Two changes would send fewer: loading French and Arabic only when chosen (about 78 kB before compression), and loading the request, guide and credits pages on demand. Both add a loading state to navigation or to the first screen of a returning visitor, so they belong to a performance phase with its own measurements.

@@ -1,4 +1,14 @@
-import type { BodyType, NumericRange, StockId, VehicleSummary } from '@/domain';
+import type {
+  BodyType,
+  DiscountBand,
+  FuelType,
+  NumericRange,
+  Steering,
+  StockId,
+  Transmission,
+  VehicleColour,
+  VehicleSummary,
+} from '@/domain';
 
 export type CollectionName = 'latestArrivals' | 'premium' | 'recommended';
 
@@ -16,12 +26,32 @@ export interface InventoryQuery {
   readonly year?: NumericRange | undefined;
   /** Price range in the base currency. Vehicles without a public price are excluded when it is set. */
   readonly priceUsd?: NumericRange | undefined;
+  /** Within one list any value matches; different filters must all match. */
+  readonly fuels?: readonly FuelType[] | undefined;
+  readonly transmissions?: readonly Transmission[] | undefined;
+  readonly colours?: readonly VehicleColour[] | undefined;
+  readonly steerings?: readonly Steering[] | undefined;
+  /** ISO country codes. */
+  readonly sourceCountries?: readonly string[] | undefined;
+  readonly stockLocations?: readonly string[] | undefined;
+  /** Upper mileage limit in kilometres, inclusive. */
+  readonly mileageMaxKm?: number | undefined;
+  readonly discount?: DiscountBand | undefined;
   readonly sort?: InventorySort | undefined;
+  /** 1-based page. A page past the end returns the last page. */
+  readonly page?: number | undefined;
+  /** Vehicles per page. Every match on one page when omitted. */
+  readonly pageSize?: number | undefined;
 }
 
 export interface SearchResult {
+  /** The vehicles on the returned page. */
   readonly items: readonly VehicleSummary[];
+  /** Every match, across all pages. */
   readonly total: number;
+  /** The page actually returned (clamped to the last page). */
+  readonly page: number;
+  readonly pageCount: number;
   /** Set when the keyword was a stock ID that exists, so the interface can confirm the exact match. */
   readonly matchedStockId: StockId | null;
 }

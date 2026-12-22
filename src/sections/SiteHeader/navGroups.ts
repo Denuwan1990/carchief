@@ -1,6 +1,7 @@
 import type { MessageDescriptor } from 'react-intl';
 
-import { infoHref } from '../infoPages';
+import { guideHref } from '../guides';
+import { infoHref, quoteHref, sourcingHref } from '../infoPages';
 import { navMessages as n } from '../messages';
 
 export interface NavLink {
@@ -23,16 +24,17 @@ export const navGroups: readonly NavGroup[] = [
       { label: n.allStock, href: '/?browse=all' },
       { label: n.latest, href: '/#latest-heading' },
       { label: n.premium, href: '/#premium-heading' },
-      { label: n.findCar, href: infoHref('find-a-car') },
+      { label: n.findCar, href: sourcingHref },
     ],
   },
   {
     id: 'explore',
     label: n.explore,
     links: [
-      { label: n.howToBuy, href: infoHref('how-to-buy') },
-      { label: n.shippingGuide, href: infoHref('shipping-guide') },
+      { label: n.howToBuy, href: guideHref('how-to-buy') },
+      { label: n.shippingGuide, href: guideHref('shipping') },
       { label: n.payments, href: infoHref('payments') },
+      { label: n.requestQuote, href: quoteHref },
     ],
   },
   {

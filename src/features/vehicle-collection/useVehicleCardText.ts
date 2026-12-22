@@ -49,6 +49,16 @@ export function useVehicleCardText(): VehicleCardText {
     return {
       stockIdLabel: intl.formatMessage(m.stockIdLabel),
       photoUnavailable: intl.formatMessage(m.photoUnavailable),
+      representativePhoto: intl.formatMessage(m.representativePhoto),
+      photoAlt: ({ make, model, colour }) =>
+        intl.formatMessage(m.photoAlt, {
+          make,
+          model,
+          colour:
+            colour === undefined
+              ? intl.formatMessage(m.notStated)
+              : intl.formatMessage(m.colourValue, { colour }),
+        }),
       compare: intl.formatMessage(m.compare),
       notify: intl.formatMessage(m.notify),
       priceNote: intl.formatMessage(m.priceNote),
@@ -84,6 +94,7 @@ export function useVehicleCardText(): VehicleCardText {
       saveName: (vehicle) => intl.formatMessage(m.saveName, names(vehicle)),
       compareName: (vehicle) => intl.formatMessage(m.compareName, names(vehicle)),
       notifyName: (vehicle) => intl.formatMessage(m.notifyName, names(vehicle)),
+      detailsName: (vehicle) => intl.formatMessage(m.detailsName, names(vehicle)),
     };
   }, [intl, currency.code, convertFromUsd]);
 }

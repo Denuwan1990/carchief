@@ -2,8 +2,8 @@ export type HeroIllustrationKind = 'stock' | 'market' | 'port';
 
 /**
  * Original line illustrations for the hero, drawn for this project. They
- * stand in for photography until licensed images exist, so the hero
- * never shows an unlicensed photo. Decorative: the slide text carries the meaning.
+ * stand in when a slide has no picture or it cannot load.
+ * Decorative: the slide text carries the meaning.
  */
 export function HeroIllustration({ kind }: { readonly kind: HeroIllustrationKind }) {
   return (

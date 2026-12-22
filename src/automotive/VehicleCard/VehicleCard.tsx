@@ -25,6 +25,10 @@ import styles from './VehicleCard.module.css';
 export interface VehicleCardText {
   readonly stockIdLabel: string;
   readonly photoUnavailable: string;
+  /** Visible label on a photograph of the same model, for example "Representative photo". */
+  readonly representativePhoto: string;
+  /** Text alternative of the photograph. It also says that the photograph is representative. */
+  readonly photoAlt: (vehicle: VehicleSummary) => string;
   /** Visible compare label, for example "Compare". */
   readonly compare: string;
   readonly notify: string;
@@ -38,6 +42,8 @@ export interface VehicleCardText {
   readonly saveName: (vehicle: VehicleSummary) => string;
   readonly compareName: (vehicle: VehicleSummary) => string;
   readonly notifyName: (vehicle: VehicleSummary) => string;
+  /** Name of the title button that opens details; starts with the visible title (label in name). */
+  readonly detailsName: (vehicle: VehicleSummary) => string;
 }
 
 export interface VehicleCardProps {
@@ -49,6 +55,8 @@ export interface VehicleCardProps {
   readonly headingLevel?: 2 | 3 | 4 | undefined;
   /** Details URL. When omitted the title is plain text. */
   readonly href?: string | undefined;
+  /** Opens a details preview from the title (a button). Takes precedence over `href`. */
+  readonly onOpenDetails?: ((stockId: StockId) => void) | undefined;
   /** Destination-specific estimate (a slot, so the card knows nothing about ports). */
   readonly estimate?: ReactNode;
   readonly isSaved: boolean;
@@ -90,6 +98,7 @@ export function VehicleCard({
   layout = 'standard',
   headingLevel = 3,
   href,
+  onOpenDetails,
   estimate,
   isSaved,
   isCompared,
@@ -110,9 +119,10 @@ export function VehicleCard({
         <ImageWithFallback
           src={image?.src}
           srcSet={image?.srcSet}
+          sources={image?.sources}
           sizes="(width >= 80em) 296px, (width >= 64em) 33vw, (width >= 48em) 50vw, 100vw"
           // A vehicle photo is never decorative: without one, the visible fallback text stays exposed.
-          alt={image?.alt ?? text.photoUnavailable}
+          alt={image ? text.photoAlt(vehicle) : text.photoUnavailable}
           width={image?.width ?? 800}
           height={image?.height ?? 600}
           loading={imageLoading}
@@ -121,6 +131,12 @@ export function VehicleCard({
         <div className={styles.status}>
           <VehicleStatusBadge status={status} label={text.statusLabel(status)} />
         </div>
+        {image && (
+          // The text alternative already says this, so assistive technology hears it once.
+          <p className={styles.photoLabel} aria-hidden="true">
+            {text.representativePhoto}
+          </p>
+        )}
         <div className={styles.save}>
           <WishlistButton
             label={text.saveName(vehicle)}
@@ -133,7 +149,20 @@ export function VehicleCard({
       </div>
       <div className={styles.body}>
         <Heading id={titleId} className={styles.title}>
-          {href ? (
+          {onOpenDetails ? (
+            <button
+              type="button"
+              className={styles.titleButton}
+              aria-label={text.detailsName(vehicle)}
+              onClick={(event) => {
+                // Safari does not focus a button when it is clicked. The preview returns focus to this one.
+                event.currentTarget.focus({ preventScroll: true });
+                onOpenDetails(stockId);
+              }}
+            >
+              <VehicleTitleText vehicle={vehicle} />
+            </button>
+          ) : href ? (
             <a href={href}>
               <VehicleTitleText vehicle={vehicle} />
             </a>

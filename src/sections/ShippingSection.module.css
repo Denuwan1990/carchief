@@ -3,6 +3,14 @@
   gap: var(--cc-ref-space-32);
 }
 
+/* Beside the map from 64em: the port list, then the services. */
+.choices {
+  display: grid;
+  gap: var(--cc-ref-space-32);
+  align-content: start;
+  min-inline-size: 0;
+}
+
 .ports {
   min-inline-size: 0;
   margin: 0;
@@ -20,7 +28,7 @@
 
 .options {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11.5rem), 1fr));
   gap: var(--cc-ref-space-8);
 }
 
@@ -104,6 +112,6 @@
 
 @media (width >= 64em) {
   .layout {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   }
 }

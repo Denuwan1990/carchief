@@ -3,7 +3,7 @@ import { useIntl } from 'react-intl';
 
 import { ButtonLink, Container, cx } from '@/ui';
 
-import { infoHref } from './infoPages';
+import { guideHref } from './guides';
 import { sectionMessages as m } from './messages';
 import section from './section.module.css';
 import { SectionHeading } from './SectionHeading';
@@ -27,7 +27,7 @@ export function WhyChoose() {
           id="why-heading"
           title={intl.formatMessage(m.whyTitle)}
           action={
-            <ButtonLink variant="outline" size="sm" href={infoHref('price-includes')} endIcon={ArrowRight}>
+            <ButtonLink variant="outline" size="sm" href={guideHref('price-includes')} endIcon={ArrowRight}>
               {intl.formatMessage(m.whyPrice)}
             </ButtonLink>
           }

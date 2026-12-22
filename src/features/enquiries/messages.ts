@@ -1,0 +1,201 @@
+import { defineMessages, type NoMessageValues } from 'react-intl';
+
+import type { ContactIssue, ReplyChannel } from '@/domain';
+
+type None = NoMessageValues;
+
+/** Quotation and sourcing requests. Translations live in src/i18n/messages. */
+export const enquiryMessages = defineMessages<{
+  required: None;
+  problemTitle: None;
+  destinationLegend: None;
+  countryError: None;
+  portError: None;
+  contactLegend: None;
+  name: None;
+  email: None;
+  replyBy: None;
+  replyChannel: { channel: ReplyChannel };
+  dialCode: None;
+  dialCodeOption: { country: string; dialCode: string };
+  dialCodePlaceholder: None;
+  dialCodeToggle: None;
+  dialCodeEmpty: None;
+  phone: { channel: ReplyChannel };
+  phoneOptional: None;
+  contactIssue: { field: string; issue: ContactIssue };
+  privacyNote: None;
+  draftRestored: None;
+  draftClear: None;
+  draftClearTitle: None;
+  draftClearBody: None;
+  draftKeep: None;
+  draftDialogClose: None;
+  draftCleared: None;
+  sending: None;
+  failedTitle: None;
+  failedBody: None;
+  tryAgain: None;
+  demoBeforeSend: None;
+  demoNote: None;
+  reference: None;
+  backToSearch: None;
+}>({
+  required: { id: 'enquiry.required', defaultMessage: 'required' },
+  problemTitle: { id: 'enquiry.problemTitle', defaultMessage: 'There is a problem' },
+  destinationLegend: { id: 'enquiry.destinationLegend', defaultMessage: 'Delivery destination' },
+  countryError: { id: 'enquiry.countryError', defaultMessage: 'Choose a destination country' },
+  portError: { id: 'enquiry.portError', defaultMessage: 'Choose a port of arrival' },
+  contactLegend: { id: 'enquiry.contactLegend', defaultMessage: 'Your details' },
+  name: { id: 'enquiry.name', defaultMessage: 'Full name' },
+  email: { id: 'enquiry.email', defaultMessage: 'Email address' },
+  replyBy: { id: 'enquiry.replyBy', defaultMessage: 'How should we reply?' },
+  replyChannel: {
+    id: 'enquiry.replyChannel',
+    defaultMessage: '{channel, select, whatsapp {WhatsApp} phone {Phone call} other {Email}}',
+  },
+  dialCode: { id: 'enquiry.dialCode', defaultMessage: 'Phone country code' },
+  dialCodeOption: { id: 'enquiry.dialCodeOption', defaultMessage: '{country} ({dialCode})' },
+  dialCodePlaceholder: { id: 'enquiry.dialCodePlaceholder', defaultMessage: 'Country or code' },
+  dialCodeToggle: { id: 'enquiry.dialCodeToggle', defaultMessage: 'Show countries' },
+  dialCodeEmpty: { id: 'enquiry.dialCodeEmpty', defaultMessage: 'No country or code matches' },
+  phone: {
+    id: 'enquiry.phone',
+    defaultMessage: '{channel, select, whatsapp {WhatsApp number} other {Phone number}}',
+  },
+  phoneOptional: { id: 'enquiry.phoneOptional', defaultMessage: 'Optional when we reply by email.' },
+  contactIssue: {
+    id: 'enquiry.contactIssue',
+    defaultMessage:
+      '{issue, select, emailFormat {Enter an email address in the format name@example.com} phoneDigits {Enter a phone number with 6 to 15 digits} other {{field, select, name {Enter your full name} email {Enter your email address} contactCountry {Choose the country for your phone number} phone {Enter your phone number} other {Complete this field}}}}',
+  },
+  privacyNote: {
+    id: 'enquiry.privacyNote',
+    defaultMessage:
+      'This draft is kept only while the page is open, so you can look around and come back. Sending, reloading or closing the tab removes it. On a shared device, close this tab when you finish.',
+  },
+  draftRestored: {
+    id: 'enquiry.draftRestored',
+    defaultMessage: 'This is your unsent draft from earlier in this visit.',
+  },
+  draftClear: { id: 'enquiry.draftClear', defaultMessage: 'Clear draft' },
+  draftClearTitle: { id: 'enquiry.draftClearTitle', defaultMessage: 'Clear this draft?' },
+  draftClearBody: {
+    id: 'enquiry.draftClearBody',
+    defaultMessage: 'This removes what you typed in this form. It cannot be undone.',
+  },
+  draftKeep: { id: 'enquiry.draftKeep', defaultMessage: 'Keep draft' },
+  draftDialogClose: { id: 'enquiry.draftDialogClose', defaultMessage: 'Close' },
+  draftCleared: { id: 'enquiry.draftCleared', defaultMessage: 'Draft cleared.' },
+  sending: { id: 'enquiry.sending', defaultMessage: 'Sending' },
+  failedTitle: { id: 'enquiry.failedTitle', defaultMessage: 'Your request was not sent' },
+  failedBody: {
+    id: 'enquiry.failedBody',
+    defaultMessage: 'Your details are still in the form. Try again, or come back later.',
+  },
+  tryAgain: { id: 'enquiry.tryAgain', defaultMessage: 'Try again' },
+  demoBeforeSend: {
+    id: 'enquiry.demoBeforeSend',
+    defaultMessage: 'This is a demonstration. No request will be sent.',
+  },
+  demoNote: {
+    id: 'enquiry.demoNote',
+    defaultMessage: 'Demonstration only: nothing was sent to CarChief and your details were not stored.',
+  },
+  reference: { id: 'enquiry.reference', defaultMessage: 'Demonstration reference' },
+  backToSearch: { id: 'enquiry.backToSearch', defaultMessage: 'Back to all stock' },
+});
+
+export const quoteMessages = defineMessages<{
+  vehicleRegion: None;
+  messageOptional: None;
+  generalMessage: None;
+  generalMessageError: None;
+  submit: None;
+  notFound: { stockId: string };
+  sentTitle: None;
+  sentVehicle: { stockId: string; place: string };
+  sentGeneral: { place: string };
+  priceIncludes: None;
+}>({
+  vehicleRegion: { id: 'quote.vehicleRegion', defaultMessage: 'Vehicle' },
+  messageOptional: { id: 'quote.messageOptional', defaultMessage: 'Message (optional)' },
+  generalMessage: { id: 'quote.generalMessage', defaultMessage: 'What would you like a quote for?' },
+  generalMessageError: {
+    id: 'quote.generalMessageError',
+    defaultMessage: 'Tell us what you would like a quote for',
+  },
+  submit: { id: 'quote.submit', defaultMessage: 'Send quote request' },
+  notFound: {
+    id: 'quote.notFound',
+    defaultMessage: 'We could not find stock ID {stockId}. You can still ask for a general quote below.',
+  },
+  sentTitle: { id: 'quote.sentTitle', defaultMessage: 'Quote request complete (demonstration)' },
+  sentVehicle: {
+    id: 'quote.sentVehicle',
+    defaultMessage:
+      'In the live service, CarChief would reply about stock ID {stockId} with delivery to {place}.',
+  },
+  sentGeneral: {
+    id: 'quote.sentGeneral',
+    defaultMessage: 'In the live service, CarChief would reply to your request with delivery to {place}.',
+  },
+  priceIncludes: { id: 'quote.priceIncludes', defaultMessage: 'What a price includes' },
+});
+
+export const sourcingMessages = defineMessages<{
+  wishLegend: None;
+  wishHint: None;
+  make: None;
+  model: None;
+  bodyType: None;
+  anyBodyType: None;
+  bodyTypeValue: { bodyType: string };
+  yearFrom: None;
+  yearTo: None;
+  budget: { currency: string };
+  rangeIssue: { issue: string; min: number; max: number };
+  budgetIssue: None;
+  destinationHint: None;
+  message: None;
+  submit: None;
+  sentTitle: None;
+  sentBody: { wish: string; place: string };
+  anyVehicle: None;
+}>({
+  wishLegend: { id: 'sourcing.wishLegend', defaultMessage: 'The car you want' },
+  wishHint: {
+    id: 'sourcing.wishHint',
+    defaultMessage: 'Fill in what you know. Every field here is optional.',
+  },
+  make: { id: 'sourcing.make', defaultMessage: 'Make' },
+  model: { id: 'sourcing.model', defaultMessage: 'Model' },
+  bodyType: { id: 'sourcing.bodyType', defaultMessage: 'Body type' },
+  anyBodyType: { id: 'sourcing.anyBodyType', defaultMessage: 'Any body type' },
+  bodyTypeValue: {
+    id: 'sourcing.bodyTypeValue',
+    defaultMessage:
+      '{bodyType, select, hatchback {Hatchback} sedan {Sedan} wagon {Wagon} suv {SUV} mpv {MPV} van {Van} pickup {Pickup} coupe {Coupe} other {Other}}',
+  },
+  yearFrom: { id: 'sourcing.yearFrom', defaultMessage: 'Year from' },
+  yearTo: { id: 'sourcing.yearTo', defaultMessage: 'Year to' },
+  budget: { id: 'sourcing.budget', defaultMessage: 'Maximum budget ({currency})' },
+  rangeIssue: {
+    id: 'sourcing.rangeIssue',
+    defaultMessage:
+      '{issue, select, inverted {Year to must be the same as or later than year from} notWholeNumber {Enter the year as four digits} other {Enter a year from {min, number, ::group-off} to {max, number, ::group-off}}}',
+  },
+  budgetIssue: { id: 'sourcing.budgetIssue', defaultMessage: 'Enter the budget as a whole number' },
+  destinationHint: {
+    id: 'sourcing.destinationHint',
+    defaultMessage: 'A country is enough to start. Add a port if you already know it.',
+  },
+  message: { id: 'sourcing.message', defaultMessage: 'Anything else we should know? (optional)' },
+  submit: { id: 'sourcing.submit', defaultMessage: 'Send sourcing request' },
+  sentTitle: { id: 'sourcing.sentTitle', defaultMessage: 'Sourcing request complete (demonstration)' },
+  sentBody: {
+    id: 'sourcing.sentBody',
+    defaultMessage: 'In the live service, CarChief would look for {wish} for delivery to {place}.',
+  },
+  anyVehicle: { id: 'sourcing.anyVehicle', defaultMessage: 'a vehicle that matches your request' },
+});

@@ -26,6 +26,73 @@ interface Row {
 }
 
 const rows: readonly Row[] = [
+  {
+    name: 'every secondary filter round trips in canonical order',
+    url: 'location=JP&source=JP&discount=upTo5&steer=right&colour=white,black&mileageMax=50000&trans=automatic&fuel=hybrid,diesel&page=2',
+    canonical:
+      'fuel=diesel%2Chybrid&trans=automatic&mileageMax=50000&colour=white%2Cblack&steer=right&discount=upTo5&source=JP&location=JP&page=2',
+    issues: [],
+    search: search({
+      fuels: ['diesel', 'hybrid'],
+      transmissions: ['automatic'],
+      mileageMaxKm: 50000,
+      colours: ['white', 'black'],
+      steerings: ['right'],
+      discount: 'upTo5',
+      sourceCountries: ['JP'],
+      stockLocations: ['JP'],
+      page: 2,
+    }),
+  },
+  {
+    name: 'list values are deduplicated and unknown ones dropped with one notice',
+    url: 'fuel=hybrid,hybrid,rocket',
+    canonical: 'fuel=hybrid',
+    issues: ['invalidValue'],
+    search: search({ fuels: ['hybrid'] }),
+  },
+  {
+    name: 'a country that is not in stock is dropped',
+    url: 'source=FR&location=TH',
+    canonical: 'location=TH',
+    issues: ['invalidValue'],
+    search: search({ stockLocations: ['TH'] }),
+  },
+  {
+    name: 'a mileage limit that is not one of the steps is dropped',
+    url: 'mileageMax=15000&make=Honda',
+    canonical: 'make=Honda',
+    issues: ['invalidValue'],
+    search: search({ make: 'Honda' }),
+  },
+  {
+    name: 'an unknown discount band is dropped',
+    url: 'discount=half',
+    canonical: '',
+    issues: ['invalidValue'],
+    search: null,
+  },
+  {
+    name: 'page 1 is the default and omitted',
+    url: 'make=Mazda&page=1',
+    canonical: 'make=Mazda',
+    issues: [],
+    search: search({ make: 'Mazda' }),
+  },
+  {
+    name: 'a page that is not a positive whole number is dropped',
+    url: 'browse=all&page=0',
+    canonical: 'browse=all',
+    issues: ['invalidValue'],
+    search: search(),
+  },
+  {
+    name: 'a page alone keeps browsing all stock',
+    url: 'page=2&browse=all',
+    canonical: 'browse=all&page=2',
+    issues: [],
+    search: search({ page: 2 }),
+  },
   { name: 'no parameters', url: '', canonical: '', issues: [], search: null },
   {
     name: 'all stock',
@@ -251,5 +318,32 @@ describe('isSameSearch', () => {
     expect(isSameSearch(search({ make: 'Toyota' }), search({ make: 'Honda' }))).toBe(false);
     expect(isSameSearch(null, null)).toBe(true);
     expect(isSameSearch(null, emptySearch)).toBe(false);
+  });
+});
+
+describe('page handling', () => {
+  it('leaves the page out of the service filters (the results hook adds paging)', () => {
+    expect(toInventoryQuery(search({ make: 'Toyota', page: 3 }))).toEqual({
+      make: 'Toyota',
+      sort: 'recommended',
+    });
+  });
+
+  it('maps secondary filters to the service query', () => {
+    expect(
+      toInventoryQuery(
+        search({ fuels: ['hybrid'], steerings: ['left'], mileageMaxKm: 20000, discount: 'any' }),
+      ),
+    ).toEqual({
+      fuels: ['hybrid'],
+      steerings: ['left'],
+      mileageMaxKm: 20000,
+      discount: 'any',
+      sort: 'recommended',
+    });
+  });
+
+  it('treats the page as part of the canonical search', () => {
+    expect(isSameSearch(search({ page: 2 }), search())).toBe(false);
   });
 });

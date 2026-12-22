@@ -9,11 +9,11 @@ The homepage serves two journeys: a buyer who already knows a stock ID (search i
 1. Hero with the joined search panel (`HeroSearch`). The hero rotates three stories; the search panel never rotates.
 2. Latest arrivals (`CollectionSection kind="latestArrivals"`)
 3. Custom sourcing prompt (`CustomSourcing`)
-4. Explore vehicles: tabs by make, body type and price; every tile is a search link with its count (`ExploreVehicles`)
+4. Explore vehicles: tabs by make, body type, price, discount and source country; every tile is a search link with its count (`ExploreVehicles`)
 5. Premium Collection, on a dark surface
 6. Recommended vehicles
 7. How it works: five steps (`HowItWorks`)
-8. From Japan to your port: port choice bound to the shared destination (`ShippingSection`)
+8. From Japan to your port: port choice bound to the shared destination, with a schematic route map that highlights it (`ShippingSection`, `ShippingRouteMap`)
 9. Why choose CarChief (`WhyChoose`)
 10. About links (`AboutLinks`)
 
@@ -29,14 +29,19 @@ From 80em the header has two rows: a utility row (destination, language and curr
 
 The applied search lives in the URL query, so it survives reload, Back and Forward, and can be shared.
 
-| Key                     | Meaning                      |
-| ----------------------- | ---------------------------- |
-| `q`                     | Stock ID, make or model text |
-| `make`, `model`, `body` | Exact filters                |
-| `yearFrom`, `yearTo`    | Year range                   |
-| `priceMin`, `priceMax`  | Price range in USD           |
-| `sort`                  | Sort order                   |
-| `browse=all`            | All stock with no filters    |
+| Key                                          | Meaning                                    |
+| -------------------------------------------- | ------------------------------------------ |
+| `q`                                          | Stock ID, make or model text               |
+| `make`, `model`, `body`                      | Exact filters                              |
+| `yearFrom`, `yearTo`                         | Year range                                 |
+| `priceMin`, `priceMax`                       | Price range in USD                         |
+| `sort`                                       | Sort order                                 |
+| `fuel`, `transmission`, `colour`, `steering` | More filters choices (repeatable)          |
+| `mileageMax`                                 | Maximum mileage in km                      |
+| `discount`                                   | Discount band                              |
+| `source`, `location`                         | Source country, stock location (ISO codes) |
+| `page`                                       | Results page (from 2)                      |
+| `browse=all`                                 | All stock with no filters                  |
 
 - `searchCodec.ts` parses and serialises the query. Unknown keys, duplicates, out-of-range or inverted ranges are dropped, and the page shows a notice that says how many values were removed.
 - Submitting a search pushes a history entry. A link that is not in canonical form is replaced, so Back never returns to the invalid version.
@@ -44,13 +49,17 @@ The applied search lives in the URL query, so it survives reload, Back and Forwa
 - The search panel keeps a draft. Fields change only the draft; Search applies it. Search checks the year and price ranges first: an inverted range shows an error on the field, focus moves to the first invalid field, and the applied search stays unchanged.
 - `useGuardedRequest` aborts the previous request and ignores any response that is not the latest, so an older request that finishes last cannot overwrite newer results. A test covers that order.
 - Nothing personal goes in the URL. The destination is not part of the query.
+- **More filters** is a drawer with fuel, transmission, mileage, colour, steering, discount, source country and stock location. Choices stay in a draft; the action button shows the live count ("Show 4 vehicles"), Cancel or Escape keeps the current search, and Clear filters empties the draft. Each applied value is a removable chip.
+- **Pages**: results show 12 at a time with page links. Changing page replaces nothing else in the search and moves focus to the results heading.
+- **Back and Forward** restore the scroll position of each history entry; a new navigation starts at the top.
 
 ## Shared state
 
-- **Destination**: one country and port for the visit, chosen in the header or the shipping section. Cards show a shipping line for the chosen port.
+- **Destination**: one country and port for the visit, chosen in the header, the shipping section or a request form. Cards show a shipping line for the chosen port.
 - **Saved vehicles** and **comparison**: keyed by stock ID. The comparison holds three vehicles at most; when it is full, the tray shows the limit once and Compare on other cards becomes unavailable but stays focusable.
-- Saved and compared vehicles are kept in this browser tab's session storage, as stock IDs only, so a reload in the same tab restores them. Closing the tab clears them. On load, only stock IDs that exist in the inventory are restored, the comparison is cut to three, and corrupted, unknown or blocked storage starts empty without an error. The destination is not stored.
-- Nothing personal is stored and nothing is sent to a server. The privacy and cookies pages say so.
+- Saved and compared vehicles are kept in this browser tab's session storage, as stock IDs only, so a reload in the same tab restores them. Closing the tab clears them. On load, only stock IDs that exist in the inventory are restored, the comparison is cut to three, and corrupted, unknown or blocked storage starts empty without an error.
+- Language, currency, destination country and port are kept the same way, for the same tab. A value that is damaged, unsupported or does not belong together (a port of another country) is ignored and the default is used.
+- Nothing personal is stored and nothing is sent to a server. An unsent request stays in memory only while the page is open; see [journeys.md](journeys.md#unsent-drafts). The privacy and cookies pages say so.
 - **Production recommendation**: once visitors can sign in, keep saved and compared vehicles on the server against the account, so they follow the visitor across devices. Session storage stays the signed-out fallback; local storage is not used.
 - **Clear all** in the comparison tray shows a toast with **Undo**. Focus moves to Undo because the tray that held it disappears. Undo restores the cleared vehicles after any compared since, without duplicates and within three, and focus returns to the tray. The toast stays until it is used or dismissed.
 
@@ -60,10 +69,22 @@ The applied search lives in the URL query, so it survives reload, Back and Forwa
 - **Clear search** on the results ends the search on the same page and puts focus in the empty search field.
 - On phones each homepage collection shows four vehicles first, then **Show N more vehicles**. It reveals the rest in place (no carousel) and moves focus to the first new card. Selections are unaffected. Tablets and desktops show the whole collection; search results are never shortened.
 
-## Interim pages
+## Vehicle preview
 
-Journeys that a later version builds open `/info/:slug`, a page with the journey's title, a "Not available in this demonstration" notice, and links back home and to all stock. Unknown slugs show the not-found page. The full list is in `src/sections/infoPages.ts`.
+Selecting a vehicle title, or its photo area, in any collection or in the results opens a compact preview dialog: photo or fallback, status, every detail, save and compare, price, and **Request a quote**. A reserved or unavailable vehicle offers **Find a similar car** and **Request a general quote** instead. Focus returns to the title when the dialog closes. The full vehicle page is a later phase.
+
+## Journeys and interim pages
+
+The quote, Find a car for me and guide pages are described in [journeys.md](journeys.md). Journeys that a later version builds (accounts, payments and similar) open `/info/:slug`, a page with the journey's title, a "Not available in this demonstration" notice, and links back home and to all stock. Unknown slugs show the not-found page. The list is in `src/sections/infoPages.ts`.
 
 ## Images
 
-There are no vehicle photographs. Cards show the "Photo not available" state, and the hero uses original line illustrations.
+Seven vehicles have a photograph of the same model. Each card carries a visible "Representative photo" label, and the preview and the quote page add "The photo shows the same model, not this vehicle" with a link to the credits. Every other vehicle shows the labelled "Photo not available" state, and `CCD-104420` keeps it on purpose.
+
+- Files are local AVIF and WebP at 400 and 800 pixels wide (cards, 4:3), with `srcset`, `sizes` and a reserved ratio, loaded lazily.
+- From 48em, hero slides 1 and 2 show pictures of vehicles made with AI for the prototype, and slide 3 shows a photograph of a car carrier. All three are decorative and carry a visible label saying that they are illustrations.
+- Slide 1 is on screen first, so its picture loads at once with high priority. The other two load with low priority. Phones show the words only and download none of the pictures.
+- The `<img>` of a hero picture holds one transparent pixel and every real file is in a `<source>`. Safari starts to download the plain image before React has placed it beside its sources, which cost an extra file on every visit.
+- In Arabic the vehicle pictures move to the other side but are never flipped, because a mirrored car would show the steering wheel on the wrong side.
+- The shipping route map is an original drawing. Each hero slide also has a drawing, shown when its picture cannot load.
+- Credits, licences and changes are listed at `/info/image-credits`. Its links to other sites open in a new tab, so an unsent request in this tab is not lost.

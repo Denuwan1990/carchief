@@ -10,6 +10,11 @@ import {
   type SearchIssue,
 } from './searchCodec';
 
+export interface ApplyOptions {
+  /** Replace the current history entry, for a correction the visitor did not ask for (a page past the end). */
+  readonly replace?: boolean | undefined;
+}
+
 export interface AppliedSearchState {
   /** The search in the URL, or null when the home page shows its collections. */
   readonly search: AppliedSearch | null;
@@ -19,7 +24,7 @@ export interface AppliedSearchState {
    * Applies a search with a new history entry (Search, Apply, a chip, a
    * shortcut). Returns false and changes nothing when it equals the current one.
    */
-  readonly apply: (next: AppliedSearch | null) => boolean;
+  readonly apply: (next: AppliedSearch | null, options?: ApplyOptions) => boolean;
   readonly dismissNotice: () => void;
 }
 
@@ -57,10 +62,12 @@ export function useAppliedSearch(): AppliedSearchState {
   }, [needsReplace, parsed.canonical, navigate, location.pathname, location.hash]);
 
   const apply = useCallback(
-    (next: AppliedSearch | null) => {
+    (next: AppliedSearch | null, options?: ApplyOptions) => {
       if (isSameSearch(next, parsed.search)) return false;
       setNotice(null);
-      void navigate(next === null ? '/' : `/?${serializeSearch(next)}`);
+      void navigate(next === null ? '/' : `/?${serializeSearch(next)}`, {
+        replace: options?.replace === true,
+      });
       return true;
     },
     [navigate, parsed.search],

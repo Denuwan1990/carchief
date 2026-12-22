@@ -4,18 +4,18 @@ import { Link } from 'react-router';
 import { Container } from '@/ui';
 
 import styles from './AboutLinks.module.css';
-import { infoHref, type InfoSlug } from './infoPages';
+import { infoHref } from './infoPages';
 import { sectionMessages as m } from './messages';
 import section from './section.module.css';
 
-const links: readonly (readonly [InfoSlug, typeof m.aboutStory])[] = [
-  ['story', m.aboutStory],
-  ['figures', m.aboutFigures],
-  ['stories', m.aboutStories],
-  ['guides', m.aboutGuides],
+const links: readonly (readonly [string, typeof m.aboutStory])[] = [
+  [infoHref('story'), m.aboutStory],
+  [infoHref('figures'), m.aboutFigures],
+  [infoHref('stories'), m.aboutStories],
+  ['/guides', m.aboutGuides],
 ];
 
-/** About links: ordinary links to the interim simulated pages. */
+/** About links: ordinary links to the guides and to interim simulated pages. */
 export function AboutLinks() {
   const intl = useIntl();
   return (
@@ -25,9 +25,9 @@ export function AboutLinks() {
           {intl.formatMessage(m.aboutTitle)}
         </h2>
         <ul className={styles.list}>
-          {links.map(([slug, label]) => (
-            <li key={slug}>
-              <Link className={styles.link} to={infoHref(slug)}>
+          {links.map(([href, label]) => (
+            <li key={href}>
+              <Link className={styles.link} to={href}>
                 {intl.formatMessage(label)}
               </Link>
             </li>

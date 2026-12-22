@@ -1,12 +1,7 @@
 export { searchMessages, resultsMessages } from './messages';
-export {
-  SearchPanel,
-  RESULTS_HEADING_ID,
-  SEARCH_FORM_ID,
-  focusSearchField,
-  priceStepsUsd,
-} from './SearchPanel';
+export { SearchPanel, SEARCH_FORM_ID, focusSearchField, priceStepsUsd } from './SearchPanel';
 export { AppliedSearchProvider, useSharedAppliedSearch } from './AppliedSearchProvider';
+export { focusResults, RESULTS_HEADING_ID } from './focusWhenAvailable';
 export { SearchResultsSection } from './SearchResultsSection';
 export {
   emptySearch,

@@ -37,7 +37,9 @@ export function SavedMenu() {
                 <li key={vehicle.stockId} className={styles.savedItem}>
                   <span className={styles.savedText}>
                     <LtrIsolate className={styles.savedId}>{vehicle.stockId}</LtrIsolate>
-                    <span>{title}</span>
+                    <span>
+                      <bdi>{title}</bdi>
+                    </span>
                   </span>
                   <IconButton
                     icon={X}

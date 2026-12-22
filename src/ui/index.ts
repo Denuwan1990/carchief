@@ -12,6 +12,7 @@ export * from './primitives/Field';
 export * from './primitives/Icon';
 export * from './primitives/IconButton';
 export * from './primitives/LtrIsolate';
+export * from './primitives/Radio';
 export * from './primitives/Select';
 export * from './primitives/Skeleton';
 export * from './primitives/Surface';
@@ -28,9 +29,11 @@ export * from './composites/Dialog';
 export * from './composites/EmptyState';
 export * from './composites/ErrorState';
 export * from './composites/ErrorSummary';
+export * from './composites/FieldRow';
 export * from './composites/FilterChip';
 export * from './composites/ImageWithFallback';
 export * from './composites/LiveRegion';
+export * from './composites/Pagination';
 export * from './composites/PopoverDisclosure';
 export * from './composites/SkipLink';
 export * from './composites/StickyInset';
@@ -39,5 +42,6 @@ export * from './composites/Toast';
 
 // Utilities
 export { cx } from './internal/cx';
+export { focusLandmark } from './internal/focusLandmark';
 export { useMediaQuery } from './internal/useMediaQuery';
 export { usePrefersReducedMotion } from './internal/usePrefersReducedMotion';

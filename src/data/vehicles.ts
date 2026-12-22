@@ -1,5 +1,7 @@
 import type { StockId, VehicleSummary } from '@/domain';
 
+import { vehiclePhotos } from './photos';
+
 /*
  * Synthetic demonstration inventory. Makes and models are real and their
  * specifications plausible, but every stock record, price, mileage and
@@ -7,12 +9,15 @@ import type { StockId, VehicleSummary } from '@/domain';
  * with a demonstration label. STK165047 is the primary demonstration
  * reference; its details are synthetic and do not describe a real listing.
  *
- * No vehicle has a photograph yet: photographs are added only with a
- * complete licence record (see docs/assets.md). Until then the interface
- * shows the labelled missing-photo state.
+ * Photographs show the same model, never the listed vehicle, and are labelled
+ * as representative. The colour of a record matches its photograph. A record
+ * without a licensed photograph shows the labelled missing-photo state.
  */
 
 const id = (value: string) => value as StockId;
+
+// Source country is where the vehicle was bought; stock location is where it waits for shipping.
+// A left-hand-drive Gulf-market vehicle and UK and Thai sourcing show that sourcing is international.
 
 export const demoVehicles: readonly VehicleSummary[] = [
   {
@@ -30,6 +35,10 @@ export const demoVehicles: readonly VehicleSummary[] = [
     availability: 'inStock',
     isNewArrival: true,
     stockLocationCountryCode: 'JP',
+    sourceCountryCode: 'JP',
+    colour: 'silver',
+    steering: 'right',
+    image: vehiclePhotos.suzukiSwift,
   },
   {
     stockId: id('CCD-104233'),
@@ -45,7 +54,10 @@ export const demoVehicles: readonly VehicleSummary[] = [
     price: { kind: 'discounted', amountUsd: 52800, previousUsd: 55500 },
     availability: 'inStock',
     isNewArrival: false,
-    stockLocationCountryCode: 'JP',
+    stockLocationCountryCode: 'AE',
+    sourceCountryCode: 'AE',
+    colour: 'white',
+    steering: 'left',
   },
   {
     stockId: id('CCD-104234'),
@@ -62,6 +74,10 @@ export const demoVehicles: readonly VehicleSummary[] = [
     availability: 'inStock',
     isNewArrival: true,
     stockLocationCountryCode: 'JP',
+    sourceCountryCode: 'JP',
+    colour: 'white',
+    steering: 'right',
+    image: vehiclePhotos.toyotaCorollaFielder,
   },
   {
     stockId: id('CCD-104311'),
@@ -78,6 +94,9 @@ export const demoVehicles: readonly VehicleSummary[] = [
     availability: 'inStock',
     isNewArrival: true,
     stockLocationCountryCode: 'JP',
+    sourceCountryCode: 'JP',
+    colour: 'pearlWhite',
+    steering: 'right',
   },
   {
     stockId: id('CCD-104312'),
@@ -94,6 +113,10 @@ export const demoVehicles: readonly VehicleSummary[] = [
     availability: 'reserved',
     isNewArrival: false,
     stockLocationCountryCode: 'JP',
+    sourceCountryCode: 'JP',
+    colour: 'white',
+    steering: 'right',
+    image: vehiclePhotos.nissanXTrail,
   },
   {
     stockId: id('CCD-104420'),
@@ -110,6 +133,9 @@ export const demoVehicles: readonly VehicleSummary[] = [
     availability: 'inStock',
     isNewArrival: true,
     stockLocationCountryCode: 'JP',
+    sourceCountryCode: 'JP',
+    colour: 'red',
+    steering: 'right',
   },
   {
     stockId: id('CCD-104501'),
@@ -126,6 +152,10 @@ export const demoVehicles: readonly VehicleSummary[] = [
     availability: 'inStock',
     isNewArrival: false,
     stockLocationCountryCode: 'JP',
+    sourceCountryCode: 'JP',
+    colour: 'white',
+    steering: 'right',
+    image: vehiclePhotos.toyotaSienta,
   },
   {
     stockId: id('CCD-104502'),
@@ -142,6 +172,9 @@ export const demoVehicles: readonly VehicleSummary[] = [
     availability: 'inStock',
     isNewArrival: false,
     stockLocationCountryCode: 'JP',
+    sourceCountryCode: 'JP',
+    colour: 'silver',
+    steering: 'right',
   },
   {
     stockId: id('CCD-104610'),
@@ -158,6 +191,9 @@ export const demoVehicles: readonly VehicleSummary[] = [
     availability: 'inStock',
     isNewArrival: true,
     stockLocationCountryCode: 'JP',
+    sourceCountryCode: 'JP',
+    colour: 'grey',
+    steering: 'right',
   },
   {
     stockId: id('CCD-104700'),
@@ -173,6 +209,9 @@ export const demoVehicles: readonly VehicleSummary[] = [
     availability: 'unavailable',
     isNewArrival: false,
     stockLocationCountryCode: 'JP',
+    sourceCountryCode: 'JP',
+    colour: 'white',
+    steering: 'right',
   },
   {
     stockId: id('CCD-104801'),
@@ -189,6 +228,9 @@ export const demoVehicles: readonly VehicleSummary[] = [
     availability: 'inStock',
     isNewArrival: false,
     stockLocationCountryCode: 'TH',
+    sourceCountryCode: 'TH',
+    colour: 'silver',
+    steering: 'right',
   },
   {
     stockId: id('CCD-104802'),
@@ -204,7 +246,10 @@ export const demoVehicles: readonly VehicleSummary[] = [
     price: { kind: 'known', amountUsd: 61500 },
     availability: 'inStock',
     isNewArrival: false,
-    stockLocationCountryCode: 'JP',
+    stockLocationCountryCode: 'GB',
+    sourceCountryCode: 'GB',
+    colour: 'black',
+    steering: 'right',
   },
   {
     stockId: id('CCD-104803'),
@@ -221,6 +266,9 @@ export const demoVehicles: readonly VehicleSummary[] = [
     availability: 'inStock',
     isNewArrival: false,
     stockLocationCountryCode: 'JP',
+    sourceCountryCode: 'JP',
+    colour: 'pearlWhite',
+    steering: 'right',
   },
   {
     stockId: id('CCD-104804'),
@@ -236,7 +284,11 @@ export const demoVehicles: readonly VehicleSummary[] = [
     price: { kind: 'discounted', amountUsd: 44700, previousUsd: 46900 },
     availability: 'inStock',
     isNewArrival: false,
-    stockLocationCountryCode: 'JP',
+    stockLocationCountryCode: 'GB',
+    sourceCountryCode: 'GB',
+    colour: 'red',
+    steering: 'right',
+    image: vehiclePhotos.mazdaCx60,
   },
   {
     stockId: id('CCD-104805'),
@@ -253,6 +305,10 @@ export const demoVehicles: readonly VehicleSummary[] = [
     availability: 'inStock',
     isNewArrival: true,
     stockLocationCountryCode: 'JP',
+    sourceCountryCode: 'JP',
+    colour: 'white',
+    steering: 'right',
+    image: vehiclePhotos.hondaFit,
   },
   {
     stockId: id('CCD-104806'),
@@ -269,5 +325,9 @@ export const demoVehicles: readonly VehicleSummary[] = [
     availability: 'inStock',
     isNewArrival: false,
     stockLocationCountryCode: 'JP',
+    sourceCountryCode: 'JP',
+    colour: 'grey',
+    steering: 'right',
+    image: vehiclePhotos.suzukiJimny,
   },
 ];

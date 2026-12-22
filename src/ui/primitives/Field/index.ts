@@ -1,4 +1,12 @@
-export { FieldDescription, FieldError, FieldLabel, FieldLegend, joinIds, useFieldIds } from './Field';
+export {
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  FieldLegend,
+  RequiredMark,
+  joinIds,
+  useFieldIds,
+} from './Field';
 export type {
   FieldDescriptionProps,
   FieldErrorProps,

@@ -1,0 +1,65 @@
+.pagination {
+  min-inline-size: 0;
+}
+
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cc-ref-space-8);
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.page,
+.step {
+  display: inline-flex;
+  gap: var(--cc-ref-space-4);
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--cc-target-project);
+  border: var(--cc-ref-border-width-1) solid var(--cc-color-border-decorative);
+  border-radius: var(--cc-radius-button);
+  color: var(--cc-color-text-link);
+  font-family: var(--cc-type-button-family);
+  font-size: var(--cc-type-button-size);
+  font-weight: var(--cc-type-button-weight);
+  line-height: var(--cc-type-button-line-height);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--cc-duration-button) var(--cc-easing-standard);
+}
+
+.page {
+  min-inline-size: var(--cc-target-project);
+  padding-inline: var(--cc-ref-space-8);
+  font-variant-numeric: tabular-nums;
+}
+
+.step {
+  padding-inline: var(--cc-ref-space-12);
+}
+
+.page[data-hovered],
+.step[data-hovered] {
+  background-color: var(--cc-color-action-outline-on-light-bg-hover);
+}
+
+/* Current page: filled and bold, so the state does not rely on colour alone. */
+.page[aria-current='page'] {
+  border-color: var(--cc-color-border-strong);
+  background-color: var(--cc-color-action-secondary-on-light-bg);
+  color: var(--cc-color-text-inverse);
+}
+
+.gap {
+  min-inline-size: var(--cc-ref-space-24);
+  color: var(--cc-color-text-secondary);
+  text-align: center;
+}
+
+.gap::before {
+  content: '\2026';
+}

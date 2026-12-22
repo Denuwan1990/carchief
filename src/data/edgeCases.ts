@@ -7,7 +7,7 @@ export const edgeCases = {
   priceOnRequest: 'CCD-104311' as StockId,
   reserved: 'CCD-104312' as StockId,
   unavailable: 'CCD-104700' as StockId,
-  /** Every vehicle lacks a photograph until licensed images are added; this one stays without one by design. */
+  /** Several vehicles have no licensed photograph. This one stays without one by design. */
   missingPhoto: 'CCD-104420' as StockId,
   longTitle: 'CCD-104610' as StockId,
   /** Same display name ("2021 Toyota Sienta G"), different vehicles. */

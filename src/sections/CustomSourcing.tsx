@@ -4,7 +4,7 @@ import { useIntl } from 'react-intl';
 import { ButtonLink, Container, Icon } from '@/ui';
 
 import styles from './CustomSourcing.module.css';
-import { infoHref } from './infoPages';
+import { sourcingHref } from './infoPages';
 import { sectionMessages as m } from './messages';
 
 /** Custom sourcing banner: the guided path when the stock does not have the car. */
@@ -23,7 +23,7 @@ export function CustomSourcing() {
             </h2>
             <p className={styles.body}>{intl.formatMessage(m.sourcingBody)}</p>
           </div>
-          <ButtonLink variant="secondary" href={infoHref('find-a-car')}>
+          <ButtonLink variant="secondary" href={sourcingHref}>
             {intl.formatMessage(m.sourcingAction)}
           </ButtonLink>
         </div>

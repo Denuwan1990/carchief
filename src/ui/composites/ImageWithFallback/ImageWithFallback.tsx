@@ -9,6 +9,13 @@ export type ImageFit = 'cover' | 'contain';
 export type ImageLoading = 'lazy' | 'eager';
 export type ImageFetchPriority = 'high' | 'low' | 'auto';
 
+/** One format of the same picture, offered before `src`. The browser takes the first it can show. */
+export interface ImageSource {
+  /** Media type, for example `image/avif`. */
+  readonly type: string;
+  readonly srcSet: string;
+}
+
 export interface ImageWithFallbackProps {
   /** Image URL. When missing, or when the image fails to load, the fallback shows instead. */
   readonly src?: string | undefined;
@@ -20,6 +27,8 @@ export interface ImageWithFallbackProps {
   readonly height: number;
   readonly srcSet?: string | undefined;
   readonly sizes?: string | undefined;
+  /** Other formats of the same picture, smallest first. `src` stays the last choice. */
+  readonly sources?: readonly ImageSource[] | undefined;
   /** `lazy` (default) for images below the fold; `eager` for the largest above-the-fold image. */
   readonly loading?: ImageLoading | undefined;
   /** Use `high` only for the largest contentful image of the page. */
@@ -44,6 +53,7 @@ export function ImageWithFallback({
   height,
   srcSet,
   sizes,
+  sources = [],
   loading = 'lazy',
   fetchPriority,
   ratio = '4 / 3',
@@ -55,25 +65,37 @@ export function ImageWithFallback({
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const showImage = src !== undefined && src !== '' && failedSrc !== src;
   const isDecorative = alt === '';
+  const image = (
+    <img
+      className={styles.image}
+      src={src}
+      alt={alt}
+      width={width}
+      height={height}
+      loading={loading}
+      decoding="async"
+      {...(srcSet === undefined ? {} : { srcSet })}
+      {...(sizes === undefined ? {} : { sizes })}
+      {...(fetchPriority === undefined ? {} : { fetchPriority })}
+      onError={() => {
+        setFailedSrc(src ?? null);
+      }}
+    />
+  );
 
   return (
     <div className={cx(styles.frame, className)} style={{ aspectRatio: ratio }} data-fit={fit}>
       {showImage ? (
-        <img
-          className={styles.image}
-          src={src}
-          alt={alt}
-          width={width}
-          height={height}
-          loading={loading}
-          decoding="async"
-          {...(srcSet === undefined ? {} : { srcSet })}
-          {...(sizes === undefined ? {} : { sizes })}
-          {...(fetchPriority === undefined ? {} : { fetchPriority })}
-          onError={() => {
-            setFailedSrc(src);
-          }}
-        />
+        sources.length === 0 ? (
+          image
+        ) : (
+          <picture className={styles.picture}>
+            {sources.map((source) => (
+              <source key={source.type} type={source.type} srcSet={source.srcSet} sizes={sizes} />
+            ))}
+            {image}
+          </picture>
+        )
       ) : (
         <div className={styles.fallback} aria-hidden={isDecorative || undefined}>
           <Icon icon={ImageOff} size={32} />
