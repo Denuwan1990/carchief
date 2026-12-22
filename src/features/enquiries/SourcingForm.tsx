@@ -3,6 +3,7 @@ import { useIntl } from 'react-intl';
 
 import {
   bodyTypeOrder,
+  latestVehicleYear,
   parseWholeNumber,
   validateRange,
   type BodyType,
@@ -164,7 +165,7 @@ function SourcingFields({
   const budget = budgetIn(draft.budget, typedIn, currency);
 
   const years = { from: parseWholeNumber(yearFrom), to: parseWholeNumber(yearTo) };
-  const bounds = { min: firstYear, max: new Date().getFullYear() + 1 };
+  const bounds = { min: firstYear, max: latestVehicleYear(new Date()) };
   // NaN (not a whole number) fails the range check as `notWholeNumber`.
   const yearCheck: RangeValidation = validateRange(years, bounds);
   const budgetAmount = parseWholeNumber(budget);

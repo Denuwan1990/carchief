@@ -5,8 +5,9 @@ import {
   findMake,
   findModel,
   fuelOrder,
+  latestVehicleYear,
   mileageStepsKm,
-  parseStockId,
+  resolveStockId,
   steeringOrder,
   transmissionOrder,
   validateRange,
@@ -76,14 +77,15 @@ export const inventorySorts: readonly InventorySort[] = [
   'lowestMileage',
 ];
 
-export const yearBounds = { min: 1990, max: 2030 } as const;
+const oldestYear = 1990;
 export const priceBoundsUsd = { min: 0, max: 500_000 } as const;
-export const keywordMaxLength = 60;
+/** Long enough for the full title of a vehicle; the longest in stock has 67 characters. */
+export const keywordMaxLength = 100;
 export const pageMax = 999;
 /** Vehicles per results page. */
 export const RESULTS_PAGE_SIZE = 12;
 
-/** Canonical key order. Anything else in the query string is dropped. */
+/** Canonical key order. Any other key is not part of the search and is ignored. */
 export const searchKeys = [
   'q',
   'make',
@@ -107,8 +109,7 @@ export const searchKeys = [
 ] as const;
 export type SearchKey = (typeof searchKeys)[number];
 
-export type SearchIssueKind =
-  'unknownKey' | 'duplicateKey' | 'invalidValue' | 'outOfRange' | 'invertedRange' | 'trimmed';
+export type SearchIssueKind = 'duplicateKey' | 'invalidValue' | 'outOfRange' | 'invertedRange' | 'trimmed';
 
 export interface SearchIssue {
   readonly kind: SearchIssueKind;
@@ -133,22 +134,47 @@ function parseWholeNumber(value: string): number | null {
 
 function normaliseKeyword(raw: string): { value: string; trimmed: boolean } {
   const collapsed = raw.trim().replace(/\s+/g, ' ');
-  const stockId = parseStockId(collapsed);
-  if (stockId !== null) return { value: stockId, trimmed: false };
   return collapsed.length > keywordMaxLength
     ? { value: collapsed.slice(0, keywordMaxLength).trimEnd(), trimmed: true }
     : { value: collapsed, trimmed: false };
 }
 
-export function parseSearch(params: URLSearchParams, catalogue: SearchCatalogue): ParsedSearch {
+/**
+ * The search as it is applied. A stock ID names one vehicle, so a search for
+ * one is an exact lookup: it drops every filter and the page, which would
+ * otherwise be shown as active while having no effect. The sort order stays.
+ */
+export function resolveSearch(search: AppliedSearch, catalogue: SearchCatalogue): AppliedSearch {
+  const stockId = search.keyword === null ? null : resolveStockId(search.keyword, catalogue.stockIds);
+  return stockId === null ? search : { ...emptySearch, keyword: stockId, sort: search.sort };
+}
+
+/** Newest year that can be searched: the next model year, or the newest in stock when the visitor's clock is behind. */
+export function newestSearchYear(catalogue: SearchCatalogue, today: Date): number {
+  return Math.max(latestVehicleYear(today), catalogue.newestYear ?? 0);
+}
+
+const campaignKey = /^(?:utm_[a-z_]+|gclid|gbraid|wbraid|fbclid|msclkid)$/;
+
+/**
+ * The advertising and newsletter parameters in a query string. They stay in the
+ * address of the landing page for analytics to read, but are never part of the
+ * search, never shown and never carried into the next address.
+ */
+export function campaignParams(params: URLSearchParams): string {
+  return new URLSearchParams([...params].filter(([key]) => campaignKey.test(key))).toString();
+}
+
+export function parseSearch(
+  params: URLSearchParams,
+  catalogue: SearchCatalogue,
+  today: Date = new Date(),
+): ParsedSearch {
   const issues: SearchIssue[] = [];
   const values = new Map<SearchKey, string>();
 
   for (const [key, raw] of params) {
-    if (!isSearchKey(key)) {
-      issues.push({ kind: 'unknownKey', key });
-      continue;
-    }
+    if (!isSearchKey(key)) continue;
     if (values.has(key)) {
       issues.push({ kind: 'duplicateKey', key });
       continue;
@@ -216,6 +242,7 @@ export function parseSearch(params: URLSearchParams, catalogue: SearchCatalogue)
     return range;
   };
 
+  const yearBounds = { min: oldestYear, max: newestSearchYear(catalogue, today) };
   const year = readRange('year', 'yearFrom', 'yearTo', yearBounds);
   const priceUsd = readRange('price', 'priceMin', 'priceMax', priceBoundsUsd);
 
@@ -279,24 +306,27 @@ export function parseSearch(params: URLSearchParams, catalogue: SearchCatalogue)
   const browseAll = browse === 'all';
   if (browse !== undefined && !browseAll) invalid('browse');
 
-  const search: AppliedSearch = {
-    keyword,
-    make,
-    model,
-    bodyType,
-    year,
-    priceUsd,
-    fuels,
-    transmissions,
-    mileageMaxKm,
-    colours,
-    steerings,
-    discount,
-    sourceCountries,
-    stockLocations,
-    sort,
-    page,
-  };
+  const search = resolveSearch(
+    {
+      keyword,
+      make,
+      model,
+      bodyType,
+      year,
+      priceUsd,
+      fuels,
+      transmissions,
+      mileageMaxKm,
+      colours,
+      steerings,
+      discount,
+      sourceCountries,
+      stockLocations,
+      sort,
+      page,
+    },
+    catalogue,
+  );
   const hasFilter = hasAnyFilter(search) || sort !== 'recommended';
   const result = hasFilter || browseAll ? search : null;
   return { search: result, issues, canonical: result === null ? '' : serializeSearch(result) };

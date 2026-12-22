@@ -1,8 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useLocation } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { demoVehicles } from '@/data';
 import { renderInApp } from '@/test/renderApp';
 
 import { AppliedSearchProvider } from './AppliedSearchProvider';
@@ -81,10 +82,68 @@ describe('SearchPanel', () => {
   });
 
   it('shows the applied search in the fields when the page opens on a results URL', () => {
-    renderInApp(panel, { route: '/?q=STK165047&make=Suzuki&model=Swift' });
-    expect(screen.getByRole('combobox', { name: 'Stock ID, make or model' })).toHaveValue('STK165047');
+    renderInApp(panel, { route: '/?q=hybrid&make=Suzuki&model=Swift' });
+    expect(screen.getByRole('combobox', { name: 'Stock ID, make or model' })).toHaveValue('hybrid');
     expect(screen.getByRole('combobox', { name: 'Make' })).toHaveValue('Suzuki');
     expect(screen.getByRole('combobox', { name: 'Model' })).toHaveValue('Swift');
+  });
+
+  it.each([
+    ['STK165047', '/?q=STK165047'],
+    ['Swift', '/?q=Swift'],
+    ['zzzz', '/?q=zzzz'],
+    ['165047', '/?q=STK165047'],
+  ])('searches the typed text %j with one Enter', async (typed, expected) => {
+    const user = userEvent.setup();
+    renderInApp(panel);
+    const field = screen.getByRole('combobox', { name: 'Stock ID, make or model' });
+    await user.type(field, `${typed}{Enter}`);
+    expect(location()).toBe(expected);
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  it('clears the filters a stock ID search ignores from the address and the fields', async () => {
+    const user = userEvent.setup();
+    renderInApp(panel, { route: '/?make=Honda&fuel=hybrid' });
+    const field = screen.getByRole('combobox', { name: 'Stock ID, make or model' });
+    await user.type(field, 'stk 165047{Enter}');
+    expect(location()).toBe('/?q=STK165047');
+    expect(field).toHaveValue('STK165047');
+    expect(screen.getByRole('combobox', { name: 'Make' })).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'More filters' })).toBeInTheDocument();
+  });
+
+  it('clears an added filter even when the address stays the same', async () => {
+    const user = userEvent.setup();
+    renderInApp(panel, { route: '/?q=STK165047' });
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Make' }), 'Honda');
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    expect(location()).toBe('/?q=STK165047');
+    expect(screen.getByRole('combobox', { name: 'Make' })).toHaveValue('');
+  });
+
+  describe('years', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it.each([
+      ['2020-05-01T12:00:00Z', '2024'],
+      ['2026-06-15T12:00:00Z', '2027'],
+      ['2030-06-15T12:00:00Z', '2031'],
+    ])('on %s the newest is %s, and every year in stock is there', (today, newest) => {
+      vi.setSystemTime(new Date(today));
+      renderInApp(panel);
+      const options = within(screen.getByRole('combobox', { name: 'From' }))
+        .getAllByRole('option')
+        .map((option) => (option as HTMLOptionElement).value);
+      expect(options[1]).toBe(newest);
+      expect(options.at(-1)).toBe('2008');
+      for (const vehicle of demoVehicles) expect(options).toContain(String(vehicle.year));
+    });
   });
 
   it('Reset clears the fields without changing the applied search', async () => {

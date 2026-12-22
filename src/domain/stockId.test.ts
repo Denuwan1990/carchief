@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isStockId, parseStockId, PRIMARY_DEMO_STOCK_ID } from './stockId';
+import { isStockId, parseStockId, PRIMARY_DEMO_STOCK_ID, resolveStockId, type StockId } from './stockId';
 
 describe('parseStockId', () => {
   it.each([
@@ -44,5 +44,35 @@ describe('isStockId', () => {
     ['', false],
   ])('treats %j as canonical: %s', (input, expected) => {
     expect(isStockId(input)).toBe(expected);
+  });
+});
+
+describe('resolveStockId', () => {
+  const known = ['STK165047', 'CCD-104233', 'CCD-200001', 'STK200001'] as StockId[];
+
+  it.each([
+    ['165047', 'STK165047'],
+    [' 165 047 ', 'STK165047'],
+    ['104233', 'CCD-104233'],
+    ['١٦٥٠٤٧', 'STK165047'],
+    ['stk ١٦٥٠٤٧', 'STK165047'],
+  ])('reads %j as %s', (input, expected) => {
+    expect(resolveStockId(input, known)).toBe(expected);
+  });
+
+  it('keeps a complete stock ID, whether or not it is known', () => {
+    expect(resolveStockId('ccd 104233', known)).toBe('CCD-104233');
+    expect(resolveStockId('CCD-999999', known)).toBe('CCD-999999');
+  });
+
+  it.each([
+    ['200001', 'two vehicles share the digits'],
+    ['999999', 'no vehicle has the digits'],
+    ['16504', 'too few digits'],
+    ['1650470', 'too many digits'],
+    ['Toyota 165047', 'other words are present'],
+    ['', 'nothing was typed'],
+  ])('does not guess from %j: %s', (input) => {
+    expect(resolveStockId(input, known)).toBeNull();
   });
 });

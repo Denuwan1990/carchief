@@ -2,7 +2,8 @@ import {
   comparablePrice,
   comparePriceAscending,
   matchesDiscount,
-  parseStockId,
+  resolveStockId,
+  toWesternDigits,
   validateRange,
   type NumericRange,
   type StockId,
@@ -120,15 +121,20 @@ export class LocalInventorySource implements InventorySource {
       }
     }
     const keyword = query.keyword?.trim() ?? '';
-    const stockId = keyword === '' ? null : parseStockId(keyword);
+    const stockId = resolveStockId(
+      keyword,
+      this.vehicles.map((vehicle) => vehicle.stockId),
+    );
     if (stockId !== null) {
       const match = this.vehicles.filter((vehicle) => vehicle.stockId === stockId);
       return paginate(match, query, match.length > 0 ? stockId : null);
     }
-    const words = keyword.toLocaleLowerCase('en').split(/\s+/).filter(Boolean);
+    const words = toWesternDigits(keyword).toLocaleLowerCase('en').split(/\s+/).filter(Boolean);
     const matches = this.vehicles.filter((vehicle) => {
       const text = [vehicle.make, vehicle.model, vehicle.variant ?? ''].join(' ').toLocaleLowerCase('en');
-      if (!words.every((word) => text.includes(word))) return false;
+      // A year must match whole: "20" means the variant 20Xi, not every year since 2000.
+      const year = String(vehicle.year);
+      if (!words.every((word) => word === year || text.includes(word))) return false;
       if (query.make && vehicle.make !== query.make) return false;
       if (query.model && vehicle.model !== query.model) return false;
       if (query.bodyType && vehicle.bodyType !== query.bodyType) return false;

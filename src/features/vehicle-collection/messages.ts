@@ -47,6 +47,7 @@ export const vehicleMessages = defineMessages<{
   previewQuoteName: { title: string; stockId: string };
   previewNotQuotable: { availability: string };
   findSimilar: None;
+  findSimilarName: { title: string; stockId: string };
   generalQuote: None;
   compareLimit: { limit: number };
   loading: None;
@@ -127,6 +128,10 @@ export const vehicleMessages = defineMessages<{
       '{availability, select, reserved {This vehicle is reserved, so it cannot be quoted.} other {This vehicle is no longer available, so it cannot be quoted.}} We can look for a similar car or prepare a general quote.',
   },
   findSimilar: { id: 'vehicle.preview.findSimilar', defaultMessage: 'Find a similar car' },
+  findSimilarName: {
+    id: 'vehicle.preview.findSimilarName',
+    defaultMessage: 'Find a similar car to {title}, {stockId}',
+  },
   generalQuote: { id: 'vehicle.preview.generalQuote', defaultMessage: 'Request a general quote' },
   compareLimit: {
     id: 'vehicle.compareLimit',

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useIntl } from 'react-intl';
 
 import { CompareTray, type CompareTrayItem } from '@/automotive';
@@ -8,7 +8,7 @@ import { focusLandmark, useStickyInset } from '@/ui';
 import { useToast } from '../announcements';
 import { useCompare } from '../compare';
 import { useVehicleLookup } from '../inventory';
-import { outcomeMessages } from '../vehicle-collection';
+import { outcomeMessages, useUntilNavigation } from '../vehicle-collection';
 import { CompareDialog } from './CompareDialog';
 import { compareTrayMessages as m } from './messages';
 
@@ -33,7 +33,8 @@ export function CompareTrayContainer({ id }: { readonly id?: string | undefined 
   const compare = useCompare();
   const vehicles = useVehicleLookup(compare.selection);
   const trayRef = useRef<HTMLElement>(null);
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  /** What was compared when the dialog opened; null while it is closed. */
+  const [openedWith, setOpenedWith] = useUntilNavigation<readonly StockId[]>();
   const isVisible = compare.selection.length > 0;
   useStickyInset(trayRef, 'block-end', isVisible);
 
@@ -68,10 +69,8 @@ export function CompareTrayContainer({ id }: { readonly id?: string | undefined 
     });
   };
 
-  const clearAll = () => {
-    const previous = compare.selection;
-    compare.clear();
-    // The tray that held focus is gone: focus moves to Undo, the next useful control.
+  /** The tray that held focus is gone: focus moves to Undo, the next useful control. */
+  const offerUndo = (previous: readonly StockId[]) => {
     notify({
       topic: 'compare',
       tone: 'info',
@@ -87,6 +86,21 @@ export function CompareTrayContainer({ id }: { readonly id?: string | undefined 
       },
     });
   };
+
+  const clearAll = () => {
+    const previous = compare.selection;
+    compare.clear();
+    offerUndo(previous);
+  };
+
+  // An emptied comparison has no tray to return focus to. This follows the state and not the close
+  // button, because browser Back closes the dialog too.
+  const wasOpenWith = useRef<readonly StockId[] | null>(null);
+  useEffect(() => {
+    const before = wasOpenWith.current;
+    wasOpenWith.current = openedWith;
+    if (before !== null && openedWith === null && !isVisible) offerUndo(before);
+  });
 
   const remove = (stockId: StockId) => {
     const isLast = compare.selection.length === 1;
@@ -115,13 +129,15 @@ export function CompareTrayContainer({ id }: { readonly id?: string | undefined 
           onClear={clearAll}
           onCompare={() => {
             dismissPassing();
-            setIsDialogOpen(true);
+            setOpenedWith(compare.selection);
           }}
         />
       )}
       <CompareDialog
-        isOpen={isDialogOpen}
-        onOpenChange={setIsDialogOpen}
+        isOpen={openedWith !== null}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setOpenedWith(null);
+        }}
         vehicles={vehicles}
         onRemove={(stockId) => {
           compare.toggle(stockId);

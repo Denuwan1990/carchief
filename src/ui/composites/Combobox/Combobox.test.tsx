@@ -115,6 +115,52 @@ describe('Combobox', () => {
     expect(onSelectionChange).toHaveBeenLastCalledWith(null);
   });
 
+  describe('Enter in a form', () => {
+    function setup(props: { allowsCustomValue?: boolean } = {}) {
+      const onSubmit = vi.fn((event: { preventDefault: () => void }) => {
+        event.preventDefault();
+      });
+      const onSelectionChange = vi.fn();
+      render(
+        <form onSubmit={onSubmit}>
+          <Combobox {...required} items={makes} onSelectionChange={onSelectionChange} {...props} />
+          <button type="submit">Search</button>
+        </form>,
+      );
+      return { onSubmit, onSelectionChange, input: screen.getByRole('combobox') };
+    }
+
+    it.each([['toyota'], ['zzz']])('submits the typed text %j once and closes the list', async (typed) => {
+      const user = userEvent.setup();
+      const { onSubmit, onSelectionChange, input } = setup({ allowsCustomValue: true });
+      await user.type(input, typed);
+      expect(screen.getByRole('listbox')).toBeInTheDocument();
+      await user.keyboard('{Enter}');
+      expect(onSubmit).toHaveBeenCalledOnce();
+      expect(input).toHaveValue(typed);
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      expect(onSelectionChange).not.toHaveBeenCalledWith(expect.any(String));
+    });
+
+    it('chooses the highlighted option and does not submit', async () => {
+      const user = userEvent.setup();
+      const { onSubmit, onSelectionChange, input } = setup({ allowsCustomValue: true });
+      await user.type(input, 'suz');
+      await user.keyboard('{ArrowDown}{Enter}');
+      expect(onSubmit).not.toHaveBeenCalled();
+      expect(onSelectionChange).toHaveBeenLastCalledWith('suzuki');
+      expect(input).toHaveValue('Suzuki');
+    });
+
+    it('does not submit unfinished text where an option must be chosen', async () => {
+      const user = userEvent.setup();
+      const { onSubmit, input } = setup();
+      await user.type(input, 'suz');
+      await user.keyboard('{Enter}');
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+  });
+
   it('lets Home and End move the caret within the input', async () => {
     const user = userEvent.setup();
     render(<Combobox {...required} items={makes} allowsCustomValue />);

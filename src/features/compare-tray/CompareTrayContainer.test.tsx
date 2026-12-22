@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { demoVehicles } from '@/data';
+import type { StockId } from '@/domain';
 import { renderInApp } from '@/test/renderApp';
 
 import { ConnectedVehicleGrid } from '../vehicle-collection';
@@ -10,6 +11,14 @@ import { CompareTrayContainer } from './CompareTrayContainer';
 
 const four = demoVehicles.slice(0, 4);
 const ids = four.map((vehicle) => vehicle.stockId);
+const RESERVED = 'CCD-104312' as StockId;
+
+async function openComparison(initialCompare: readonly StockId[], route = '/') {
+  const user = userEvent.setup();
+  renderInApp(page(), { initialCompare, route });
+  await user.click(await screen.findByRole('button', { name: 'Compare now' }));
+  return { user, dialog: await screen.findByRole('dialog', { name: 'Compare vehicles' }) };
+}
 
 function page() {
   return (
@@ -152,5 +161,73 @@ describe('CompareTrayContainer Clear all with Undo', () => {
     expect(
       await within(notifications).findByText('Comparison is full (3 of 3). Remove a vehicle to add another.'),
     ).toBeInTheDocument();
+  });
+});
+
+describe('CompareTrayContainer next step', () => {
+  it('links each available vehicle to the quote for its stock ID and closes the comparison', async () => {
+    const { user, dialog } = await openComparison(ids.slice(0, 2));
+    const row = within(dialog).getByRole('row', { name: /^Next step/ });
+    const links = within(row).getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(
+      ids.slice(0, 2).map((id) => `/quote?stock=${id}`),
+    );
+    expect(links[0]).toHaveAccessibleName(`Request a quote for 2024 Suzuki Swift Hybrid MZ, ${ids[0]!}`);
+    expect(links[0]).toHaveTextContent('Request a quote');
+    await user.click(links[0]!);
+    expect(screen.getByTestId('location')).toHaveTextContent('/quote?stock=STK165047');
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+  });
+
+  it('offers a similar car, not a quote, for a reserved vehicle', async () => {
+    const { dialog } = await openComparison([RESERVED]);
+    const link = within(within(dialog).getByRole('row', { name: /^Next step/ })).getByRole('link');
+    expect(link).toHaveAccessibleName('Find a similar car to 2019 Nissan X-Trail 20Xi, CCD-104312');
+    expect(link).toHaveAttribute('href', '/find-a-car?make=Nissan&model=X-Trail&body=suv');
+  });
+
+  it('opens a preview from a title and returns focus to that title', async () => {
+    const { user, dialog } = await openComparison(ids.slice(0, 2));
+    const title = within(dialog).getByRole('button', { name: /STK165047, view details/ });
+    await user.click(title);
+    const preview = await screen.findByRole('dialog', { name: '2024 Suzuki Swift Hybrid MZ' });
+    expect(within(preview).getByRole('link', { name: /^Request a quote for/ })).toBeVisible();
+    await user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: '2024 Suzuki Swift Hybrid MZ' })).not.toBeInTheDocument();
+    });
+    expect(screen.getByRole('dialog', { name: 'Compare vehicles' })).toBeVisible();
+    await waitFor(() => {
+      expect(title).toHaveFocus();
+    });
+  });
+});
+
+describe('CompareTrayContainer emptied comparison', () => {
+  it('offers Undo with focus after an emptied comparison is closed, and Undo restores all of it', async () => {
+    const { user, dialog } = await openComparison(ids.slice(0, 2));
+    for (let left = 2; left > 0; left -= 1) {
+      await user.click(within(dialog).getAllByRole('button', { name: /^Remove/ })[0]!);
+    }
+    expect(within(dialog).getByText('Nothing to compare yet')).toBeVisible();
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+    const undo = await screen.findByRole('button', { name: 'Undo, restore the comparison' });
+    await waitFor(() => {
+      expect(undo).toHaveFocus();
+    });
+    await user.keyboard('{Enter}');
+    expect(await screen.findByText('2 of 3 selected')).toBeInTheDocument();
+  });
+
+  it('says nothing when a comparison that still has vehicles is closed', async () => {
+    const { user, dialog } = await openComparison(ids.slice(0, 2));
+    await user.click(within(dialog).getAllByRole('button', { name: /^Remove/ })[0]!);
+    await user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Compare now' })).toHaveFocus();
+    });
+    expect(screen.queryByText('Comparison cleared')).not.toBeInTheDocument();
   });
 });

@@ -81,3 +81,11 @@ export function findDuplicateStockIds(vehicles: readonly Pick<VehicleSummary, 's
   }
   return [...duplicates];
 }
+
+/**
+ * The newest year a buyer can ask for: next year, because a new model year
+ * goes on sale before its calendar year starts.
+ */
+export function latestVehicleYear(today: Date): number {
+  return today.getFullYear() + 1;
+}

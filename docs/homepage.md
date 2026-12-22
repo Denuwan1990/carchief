@@ -43,7 +43,11 @@ The applied search lives in the URL query, so it survives reload, Back and Forwa
 | `page`                                       | Results page (from 2)                      |
 | `browse=all`                                 | All stock with no filters                  |
 
-- `searchCodec.ts` parses and serialises the query. Unknown keys, duplicates, out-of-range or inverted ranges are dropped, and the page shows a notice that says how many values were removed.
+- `searchCodec.ts` parses and serialises the query. Wrong values of search keys, duplicates, out-of-range or inverted ranges are dropped, and the page shows a notice that says how many values were removed. Keys that are not part of the search are dropped without a notice.
+- A stock ID search is an exact lookup, so the address and the fields drop every filter and the page number that it would ignore. The sort order stays. An old link that holds both is corrected without a notice, because none of its values was wrong. Back restores the earlier search with its filters.
+- **Campaign parameters** (`utm_*`, `gclid`, `gbraid`, `wbraid`, `fbclid`, `msclkid`) stay in the address of the landing page, after the search, so an analytics script can read them there. They are never part of the search, never shown and never used as settings, and the next search or page has a clean address. A correction of the landing address, such as a page past the end, keeps them. A canonical link must leave them out, so that search engines see one address for each search.
+- The keyword holds up to 100 characters, enough for the longest vehicle title.
+- The year lists end at next year by the visitor's clock (`latestVehicleYear`), because a new model year goes on sale early. The search, its address and Find a car for me share this rule. When the visitor's clock is behind, the search still offers every year in stock.
 - Submitting a search pushes a history entry. A link that is not in canonical form is replaced, so Back never returns to the invalid version.
 - The search panel uses two rows of fields at every width, then Search, so chosen values such as "USD 100K" and the keyword example stay readable in every language. Below 64em the keyword has a row of its own. `search-layout.spec.ts` checks it at 768, 1024, 1280 and 1440 in English, French and Arabic.
 - The search panel keeps a draft. Fields change only the draft; Search applies it. Search checks the year and price ranges first: an inverted range shows an error on the field, focus moves to the first invalid field, and the applied search stays unchanged.
@@ -63,15 +67,19 @@ The applied search lives in the URL query, so it survives reload, Back and Forwa
 - **Production recommendation**: once visitors can sign in, keep saved and compared vehicles on the server against the account, so they follow the visitor across devices. Session storage stays the signed-out fallback; local storage is not used.
 - **Clear all** in the comparison tray shows a toast with **Undo**. Focus moves to Undo because the tray that held it disappears. Undo restores the cleared vehicles after any compared since, without duplicates and within three, and focus returns to the tray. The toast stays until it is used or dismissed.
 
+- **An emptied comparison**: removing a vehicle in the dialog moves focus to the next vehicle, or to the dialog when none is left. Closing the empty dialog, or leaving it with browser Back, shows the same **Undo**, with focus on it, and brings back everything that was compared when the dialog opened.
+- **Next step**: the first row of the comparison links each vehicle in stock to its quote, and a reserved or unavailable one to a similar car. Titles in the comparison and in the saved list open the vehicle preview, so a quote is at most two actions away. What the header or the tray opened closes when the visitor goes to another page.
+
 ## Search shortcuts and collections
 
+- One Enter in the keyword field searches the typed text, although the suggestions are open. With a highlighted suggestion, Enter chooses it.
 - Choosing an exact stock ID suggestion runs the search at once, with one history entry; make, model and keyword suggestions still wait for Search.
 - **Clear search** on the results ends the search on the same page and puts focus in the empty search field.
 - On phones each homepage collection shows four vehicles first, then **Show N more vehicles**. It reveals the rest in place (no carousel) and moves focus to the first new card. Selections are unaffected. Tablets and desktops show the whole collection; search results are never shortened.
 
 ## Vehicle preview
 
-Selecting a vehicle title, or its photo area, in any collection or in the results opens a compact preview dialog: photo or fallback, status, every detail, save and compare, price, and **Request a quote**. A reserved or unavailable vehicle offers **Find a similar car** and **Request a general quote** instead. Focus returns to the title when the dialog closes. The full vehicle page is a later phase.
+Selecting a vehicle title in a collection, the results, the saved list or the comparison, or the photo area of a card, opens a compact preview dialog: photo or fallback, status, every detail, save and compare (from a card), price, and **Request a quote**. A reserved or unavailable vehicle offers **Find a similar car** and **Request a general quote** instead. Focus returns to the title when the dialog closes. The full vehicle page is a later phase.
 
 ## Journeys and interim pages
 

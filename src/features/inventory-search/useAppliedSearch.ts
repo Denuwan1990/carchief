@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import { useInventory } from '../inventory';
 import {
+  campaignParams,
   isSameSearch,
   parseSearch,
   serializeSearch,
@@ -31,7 +32,8 @@ export interface AppliedSearchState {
 /**
  * The URL is the source of truth for the applied search.
  * A URL that is not canonical is replaced (never pushed), so Back does not
- * land on the invalid version; dropped values become a notice.
+ * land on the invalid version; dropped values become a notice. Campaign
+ * parameters stay behind the search until the visitor's next step.
  */
 export function useAppliedSearch(): AppliedSearchState {
   const { catalogue } = useInventory();
@@ -43,7 +45,8 @@ export function useAppliedSearch(): AppliedSearchState {
   const [noticedUrl, setNoticedUrl] = useState<string | null>(null);
 
   const current = location.search.replace(/^\?/, '');
-  const needsReplace = current !== parsed.canonical;
+  const target = [parsed.canonical, campaignParams(params)].filter((part) => part !== '').join('&');
+  const needsReplace = current !== target;
   // Record the dropped values once per non-canonical URL (adjusting state while rendering, not in an effect).
   if (needsReplace && parsed.issues.length > 0 && noticedUrl !== current) {
     setNoticedUrl(current);
@@ -54,23 +57,26 @@ export function useAppliedSearch(): AppliedSearchState {
     void navigate(
       {
         pathname: location.pathname,
-        search: parsed.canonical === '' ? '' : `?${parsed.canonical}`,
+        search: target === '' ? '' : `?${target}`,
         hash: location.hash,
       },
       { replace: true },
     );
-  }, [needsReplace, parsed.canonical, navigate, location.pathname, location.hash]);
+  }, [needsReplace, target, navigate, location.pathname, location.hash]);
 
   const apply = useCallback(
     (next: AppliedSearch | null, options?: ApplyOptions) => {
       if (isSameSearch(next, parsed.search)) return false;
       setNotice(null);
-      void navigate(next === null ? '/' : `/?${serializeSearch(next)}`, {
-        replace: options?.replace === true,
-      });
+      const replace = options?.replace === true;
+      // A correction stays on the landing address, so it keeps the campaign parameters; the visitor's own search does not.
+      const query = [next === null ? '' : serializeSearch(next), replace ? campaignParams(params) : '']
+        .filter((part) => part !== '')
+        .join('&');
+      void navigate(query === '' ? '/' : `/?${query}`, { replace });
       return true;
     },
-    [navigate, parsed.search],
+    [navigate, params, parsed.search],
   );
 
   const dismissNotice = useCallback(() => {

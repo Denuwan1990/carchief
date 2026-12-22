@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import type { StockId } from './stockId';
-import { deriveVehicleStatus, findDuplicateStockIds, vehicleTitle, type VehicleSummary } from './vehicle';
+import {
+  deriveVehicleStatus,
+  findDuplicateStockIds,
+  latestVehicleYear,
+  vehicleTitle,
+  type VehicleSummary,
+} from './vehicle';
 
 const base: VehicleSummary = {
   stockId: 'CCD-104501' as StockId,
@@ -68,5 +74,14 @@ describe('findDuplicateStockIds', () => {
 
   it('reports a repeated stock ID once', () => {
     expect(findDuplicateStockIds([base, base, base])).toEqual(['CCD-104501']);
+  });
+});
+
+describe('latestVehicleYear', () => {
+  it.each([
+    [new Date(2026, 11, 31, 12), 2027],
+    [new Date(2027, 0, 1, 12), 2028],
+  ])('on %s is %i, because the next model year is sold early', (today, expected) => {
+    expect(latestVehicleYear(today)).toBe(expected);
   });
 });

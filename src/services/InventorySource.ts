@@ -17,7 +17,11 @@ export type InventorySort =
 
 /** An applied search. Every field is optional; an empty query lists all stock. */
 export interface InventoryQuery {
-  /** A stock ID (exact match) or make and model words. */
+  /**
+   * A stock ID, or its six digits when only one vehicle has them: an exact
+   * match that ignores every filter. Otherwise words of the vehicle title, in
+   * any order: each must be in the make, model or variant, or be the whole year.
+   */
   readonly keyword?: string | undefined;
   readonly make?: string | undefined;
   /** Exact model name, for example "Sienta". Same-name units are all returned. */
@@ -52,7 +56,7 @@ export interface SearchResult {
   /** The page actually returned (clamped to the last page). */
   readonly page: number;
   readonly pageCount: number;
-  /** Set when the keyword was a stock ID that exists, so the interface can confirm the exact match. */
+  /** Set when the keyword named one existing stock ID, so the interface can confirm the exact match. */
   readonly matchedStockId: StockId | null;
 }
 

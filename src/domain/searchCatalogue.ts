@@ -49,6 +49,8 @@ export interface SearchCatalogue {
   /** Comparable prices in USD. Vehicles without a public price are left out, never counted as zero. */
   readonly knownPricesUsd: readonly number[];
   readonly stockIds: readonly StockId[];
+  /** Newest model year in stock, or null for an empty inventory. Year lists never end before it. */
+  readonly newestYear: number | null;
   readonly total: number;
 }
 
@@ -127,6 +129,7 @@ export function buildSearchCatalogue(vehicles: readonly VehicleSummary[]): Searc
       return count > 0 ? [{ value: band, count }] : [];
     }),
     knownPricesUsd,
+    newestYear: vehicles.length === 0 ? null : Math.max(...vehicles.map((vehicle) => vehicle.year)),
     stockIds: vehicles.map((vehicle) => vehicle.stockId),
     total: vehicles.length,
   };

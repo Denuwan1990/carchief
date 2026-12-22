@@ -59,12 +59,8 @@ test.describe('J1: stock quote for STK165047 to Hambantota', () => {
       await page.goto('/');
       const field = page.getByRole('combobox', { name: 'Stock ID, make or model' });
       await field.fill('STK165047');
-      // Enter commits the typed text and closes the suggestions list.
+      // One Enter is the whole action: a click on Search here would hide a lost first Enter.
       await field.press('Enter');
-      await page
-        .getByRole('search', { name: 'Search vehicles' })
-        .getByRole('button', { name: 'Search' })
-        .click();
       await expect(page).toHaveURL(/q=STK165047/);
 
       await resultDetails(page).click();

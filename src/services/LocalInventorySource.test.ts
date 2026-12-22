@@ -16,6 +16,22 @@ describe('LocalInventorySource search', () => {
     expect(result.items.map((vehicle) => vehicle.stockId)).toEqual(['CCD-104501', 'CCD-104502']);
   });
 
+  it('does not match part of a year', async () => {
+    // "20" is in the variant "20Xi", and in no other make, model or variant.
+    const result = await source.search({ keyword: '20' });
+    expect(result.items.map((vehicle) => vehicle.stockId)).toEqual(['CCD-104312']);
+  });
+
+  it('does not pick a vehicle when two stock IDs share the six digits', async () => {
+    const [first, second] = (await source.search({})).items;
+    const twins = [
+      { ...first!, stockId: 'STK200001' as StockId },
+      { ...second!, stockId: 'CCD-200001' as StockId },
+    ];
+    const result = await new LocalInventorySource({ vehicles: twins }).search({ keyword: '200001' });
+    expect(result).toMatchObject({ total: 0, matchedStockId: null });
+  });
+
   it.each([
     [{ make: 'Suzuki' }, ['STK165047', 'CCD-104806']],
     [{ bodyType: 'pickup' as const }, ['CCD-104801']],

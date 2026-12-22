@@ -11,6 +11,7 @@
 .table {
   inline-size: 100%;
   min-inline-size: 35rem;
+  table-layout: fixed;
   border-collapse: collapse;
   font-family: var(--cc-type-specification-family);
   font-size: var(--cc-type-specification-size);

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildSearchCatalogue } from '@/domain';
+import { buildSearchCatalogue, vehicleTitle } from '@/domain';
 import { demoVehicles } from '@/data';
 
 import {
+  campaignParams,
   emptySearch,
   isSameSearch,
   parseSearch,
@@ -146,11 +147,25 @@ const rows: readonly Row[] = [
     search: search({ make: 'Toyota', model: 'Sienta' }),
   },
   {
-    name: 'unknown keys are dropped with a notice',
-    url: 'make=Mazda&utm_source=mail&email=a%40example.com',
+    name: 'keys that are not part of the search are ignored, because nothing in the search was wrong',
+    url: 'make=Mazda&utm_source=mail&gclid=1&fbclid=2&email=a%40example.com',
     canonical: 'make=Mazda',
-    issues: ['unknownKey', 'unknownKey'],
+    issues: [],
     search: search({ make: 'Mazda' }),
+  },
+  {
+    name: 'only ignored keys is no search at all',
+    url: 'utm_source=mail',
+    canonical: '',
+    issues: [],
+    search: null,
+  },
+  {
+    name: 'an ignored key does not hide a wrong search value',
+    url: 'utm_source=mail&make=Ferrari',
+    canonical: '',
+    issues: ['invalidValue'],
+    search: null,
   },
   {
     name: 'a make that is not in stock is dropped',
@@ -258,6 +273,34 @@ const rows: readonly Row[] = [
     search: search({ keyword: 'STK165047' }),
   },
   {
+    name: 'the six digits of one known stock ID become that stock ID',
+    url: 'q=165047',
+    canonical: 'q=STK165047',
+    issues: [],
+    search: search({ keyword: 'STK165047' }),
+  },
+  {
+    name: 'a stock ID drops the filters it ignores and the page, and keeps the sort',
+    url: 'q=STK165047&make=Honda&yearFrom=2020&fuel=hybrid&location=GB&sort=newestYear&page=2',
+    canonical: 'q=STK165047&sort=newestYear',
+    issues: [],
+    search: search({ keyword: 'STK165047', sort: 'newestYear' }),
+  },
+  {
+    name: 'a stock ID that is not in stock drops the filters too',
+    url: 'q=CCD-999999&make=Honda',
+    canonical: 'q=CCD-999999',
+    issues: [],
+    search: search({ keyword: 'CCD-999999' }),
+  },
+  {
+    name: 'a wrong value beside a stock ID is still reported',
+    url: 'q=STK165047&make=Ferrari',
+    canonical: 'q=STK165047',
+    issues: ['invalidValue'],
+    search: search({ keyword: 'STK165047' }),
+  },
+  {
     name: 'keyword whitespace is collapsed',
     url: 'q=%20%20land%20%20%20cruiser%20',
     canonical: 'q=land+cruiser',
@@ -265,11 +308,11 @@ const rows: readonly Row[] = [
     search: search({ keyword: 'land cruiser' }),
   },
   {
-    name: 'a long keyword is cut to 60 characters with a notice',
-    url: `q=${'a'.repeat(80)}`,
-    canonical: `q=${'a'.repeat(60)}`,
+    name: 'a long keyword is cut to 100 characters with a notice',
+    url: `q=${'a'.repeat(120)}`,
+    canonical: `q=${'a'.repeat(100)}`,
     issues: ['trimmed'],
-    search: search({ keyword: 'a'.repeat(60) }),
+    search: search({ keyword: 'a'.repeat(100) }),
   },
 ];
 
@@ -282,11 +325,41 @@ describe('parseSearch', () => {
   });
 
   it('names the key of each issue so the notice can be specific', () => {
-    const { issues } = parseSearch(new URLSearchParams('yearFrom=2024&yearTo=2018&utm=x'), catalogue);
+    const { issues } = parseSearch(new URLSearchParams('make=Ferrari&yearFrom=2024&yearTo=2018'), catalogue);
     expect(issues).toEqual([
-      { kind: 'unknownKey', key: 'utm' },
+      { kind: 'invalidValue', key: 'make' },
       { kind: 'invertedRange', key: 'year' },
     ]);
+  });
+
+  it('keeps the full title of every vehicle in stock', () => {
+    for (const vehicle of demoVehicles) {
+      const title = vehicleTitle(vehicle);
+      const result = parseSearch(new URLSearchParams({ q: title }), catalogue);
+      expect(result.search?.keyword).toBe(title);
+      expect(result.issues).toEqual([]);
+    }
+  });
+
+  it('accepts years up to the next model year of the calendar', () => {
+    const yearTo = (year: number, today: string) =>
+      parseSearch(new URLSearchParams({ yearTo: String(year) }), catalogue, new Date(today)).search?.year.to;
+    expect(yearTo(2027, '2026-06-15T12:00:00Z')).toBe(2027);
+    // A clock set in the past never hides a year that is in stock.
+    expect(yearTo(2024, '2020-05-01T12:00:00Z')).toBe(2024);
+    expect(yearTo(2028, '2026-06-15T12:00:00Z')).toBeUndefined();
+    expect(yearTo(2032, '2031-06-15T12:00:00Z')).toBe(2032);
+  });
+});
+
+describe('campaignParams', () => {
+  it.each([
+    ['utm_source=mail&utm_campaign=spring%20sale&make=Honda', 'utm_source=mail&utm_campaign=spring+sale'],
+    ['gclid=1&gbraid=2&wbraid=3&fbclid=4&msclkid=5', 'gclid=1&gbraid=2&wbraid=3&fbclid=4&msclkid=5'],
+    ['email=a%40example.com&debug=1&xutm_source=mail', ''],
+    ['', ''],
+  ])('keeps only known campaign keys of %j', (url, expected) => {
+    expect(campaignParams(new URLSearchParams(url))).toBe(expected);
   });
 });
 

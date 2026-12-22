@@ -78,19 +78,28 @@ interface ComboboxControlProps {
   readonly toggleLabel: string;
   readonly placeholder?: string | undefined;
   readonly autoComplete?: string | undefined;
+  readonly allowsCustomValue: boolean;
 }
 
 /**
- * Input and chevron button. Two keys follow the APG editable combobox rather
+ * Input and chevron button. Three keys follow the APG editable combobox rather
  * than React Aria's defaults:
  * - Escape: the first press closes the list (React Aria); a further press on
  *   the closed field clears the text and the selection.
  * - Home and End: move the caret in the input (React Aria would move the
  *   highlighted option instead) and return focus from the list to the input.
+ * - Enter with no highlighted option, where custom text is allowed: keep the
+ *   text, close the list and let the browser submit the form. React Aria only
+ *   closes the list, so the visitor would have to press Enter twice.
  * The handler runs in the capture phase so React Aria's handler is skipped for
  * these cases only.
  */
-function ComboboxControl({ toggleLabel, placeholder, autoComplete }: ComboboxControlProps) {
+function ComboboxControl({
+  toggleLabel,
+  placeholder,
+  autoComplete,
+  allowsCustomValue,
+}: ComboboxControlProps) {
   const state = use(ComboBoxStateContext);
 
   const handleKeyDownCapture = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -99,6 +108,13 @@ function ComboboxControl({ toggleLabel, placeholder, autoComplete }: ComboboxCon
       // Leave the browser's caret movement (and Shift selection) in place.
       event.stopPropagation();
       state.selectionManager.setFocusedKey(null);
+      return;
+    }
+    if (event.key === 'Enter') {
+      if (!allowsCustomValue || !state.isOpen || state.selectionManager.focusedKey !== null) return;
+      // No preventDefault: the browser's own submit runs once, or does nothing outside a form.
+      event.stopPropagation();
+      state.commit();
       return;
     }
     if (event.key !== 'Escape' || state.isOpen || state.inputValue === '') return;
@@ -189,7 +205,12 @@ export function Combobox({
         {label}
         <RequiredMark isRequired={isRequired} requiredLabel={requiredLabel} />
       </Label>
-      <ComboboxControl toggleLabel={toggleLabel} placeholder={placeholder} autoComplete={autoComplete} />
+      <ComboboxControl
+        toggleLabel={toggleLabel}
+        placeholder={placeholder}
+        autoComplete={autoComplete}
+        allowsCustomValue={allowsCustomValue}
+      />
       {hasDescription && (
         <Text slot="description" className={cx(styles.description)} data-field-part="description">
           {description}

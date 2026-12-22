@@ -28,6 +28,7 @@ export const compareTrayMessages = defineMessages<{
   rowYear: None;
   rowBody: None;
   rowStatus: None;
+  rowNextStep: None;
   emptyTitle: None;
   emptyDescription: None;
 }>({
@@ -68,6 +69,7 @@ export const compareTrayMessages = defineMessages<{
   rowYear: { id: 'compareTray.rowYear', defaultMessage: 'Year' },
   rowBody: { id: 'compareTray.rowBody', defaultMessage: 'Body type' },
   rowStatus: { id: 'compareTray.rowStatus', defaultMessage: 'Availability' },
+  rowNextStep: { id: 'compareTray.rowNextStep', defaultMessage: 'Next step' },
   emptyTitle: { id: 'compareTray.emptyTitle', defaultMessage: 'Nothing to compare yet' },
   emptyDescription: {
     id: 'compareTray.emptyDescription',

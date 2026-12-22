@@ -13,9 +13,9 @@ export type { DisplayPrice, PriceIssue, PriceState } from './price';
 export { countDigits, parseWholeNumber, toWesternDigits } from './digits';
 export { validateRange } from './ranges';
 export type { NumericRange, RangeBounds, RangeIssue, RangeValidation } from './ranges';
-export { isStockId, parseStockId, PRIMARY_DEMO_STOCK_ID } from './stockId';
+export { isStockId, parseStockId, PRIMARY_DEMO_STOCK_ID, resolveStockId } from './stockId';
 export type { StockId } from './stockId';
-export { deriveVehicleStatus, findDuplicateStockIds, vehicleTitle } from './vehicle';
+export { deriveVehicleStatus, findDuplicateStockIds, latestVehicleYear, vehicleTitle } from './vehicle';
 export type {
   Availability,
   BodyType,

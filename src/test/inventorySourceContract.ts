@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { PRIMARY_DEMO_STOCK_ID, type StockId } from '@/domain';
+import { PRIMARY_DEMO_STOCK_ID, vehicleTitle, type StockId } from '@/domain';
 import type { InventorySource } from '@/services';
 
 /**
@@ -16,6 +16,39 @@ export function describeInventorySourceContract(name: string, createSource: () =
       expect(result.matchedStockId).toBe(PRIMARY_DEMO_STOCK_ID);
       expect(result.items.map((vehicle) => vehicle.stockId)).toEqual([PRIMARY_DEMO_STOCK_ID]);
       expect(result.total).toBe(1);
+    });
+
+    it('finds a vehicle by the six digits of its stock ID, in any digits, when only one has them', async () => {
+      const source = createSource();
+      for (const keyword of ['165047', '١٦٥٠٤٧']) {
+        const result = await source.search({ keyword });
+        expect(result.matchedStockId).toBe(PRIMARY_DEMO_STOCK_ID);
+        expect(result.items.map((vehicle) => vehicle.stockId)).toEqual([PRIMARY_DEMO_STOCK_ID]);
+      }
+    });
+
+    it('finds every vehicle by the full title its card shows', async () => {
+      const source = createSource();
+      const { items } = await source.search({});
+      expect(items.length).toBeGreaterThan(0);
+      for (const vehicle of items) {
+        const found = await source.search({ keyword: vehicleTitle(vehicle) });
+        expect(found.items.map((item) => item.stockId)).toContain(vehicle.stockId);
+        expect(new Set(found.items.map(vehicleTitle))).toEqual(new Set([vehicleTitle(vehicle)]));
+      }
+    });
+
+    it('reads a year among the words as the year of the vehicle', async () => {
+      const source = createSource();
+      const { items } = await source.search({});
+      const expected = items.filter((vehicle) => vehicle.year === 2021 && vehicle.make === 'Toyota');
+      expect(expected.length).toBeGreaterThan(0);
+      for (const keyword of ['2021 Toyota', 'toyota 2021', '٢٠٢١ Toyota']) {
+        const found = await source.search({ keyword });
+        expect(found.items.map((vehicle) => vehicle.stockId)).toEqual(
+          expected.map((vehicle) => vehicle.stockId),
+        );
+      }
     });
 
     it('returns an empty result, not an error, when nothing matches', async () => {

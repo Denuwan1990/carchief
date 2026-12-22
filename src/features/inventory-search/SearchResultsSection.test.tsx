@@ -81,11 +81,20 @@ describe('SearchResultsSection', () => {
   });
 
   it('explains a corrected link once, even when nothing valid was left', async () => {
-    renderInApp(section, { route: '/?paint=red' });
+    renderInApp(section, { route: '/?make=Ferrari' });
     expect(await screen.findByRole('heading', { name: 'We adjusted your search link' })).toBeVisible();
     await waitFor(() => {
       expect(location()).toBe('/');
     });
+  });
+
+  it('says nothing about address keys that are not part of the search', async () => {
+    renderInApp(section, { route: '/?paint=red&make=Honda' });
+    await waitFor(() => {
+      expect(location()).toBe('/?make=Honda');
+    });
+    expect(await screen.findByRole('heading', { level: 2, name: 'Search results' })).toBeVisible();
+    expect(screen.queryByRole('heading', { name: 'We adjusted your search link' })).not.toBeInTheDocument();
   });
 
   it('Clear search ends the search and puts focus in the empty search field', async () => {

@@ -11,7 +11,7 @@ import { useCurrency } from '../locale';
 import { focusResults, focusWhenAvailable } from './focusWhenAvailable';
 import { searchMessages as m } from './messages';
 import { MoreFiltersDrawer } from './MoreFiltersDrawer';
-import { serializeSearch, toInventoryQuery } from './searchCodec';
+import { newestSearchYear, resolveSearch, serializeSearch, toInventoryQuery } from './searchCodec';
 import {
   draftFromSearch,
   drawerFrom,
@@ -27,7 +27,6 @@ import { useSharedAppliedSearch } from './AppliedSearchProvider';
 /** Price steps in USD; labels follow the display currency. */
 export const priceStepsUsd = [5000, 10000, 15000, 20000, 25000, 30000, 40000, 50000, 75000, 100000] as const;
 const firstYear = 2008;
-const lastYear = 2026;
 export const SEARCH_FORM_ID = 'vehicle-search';
 
 /** Prefix of the stock ID suggestions in the keyword field. */
@@ -54,7 +53,7 @@ export function SearchPanel() {
   const applied = useSharedAppliedSearch();
   const [draft, dispatch] = useReducer(searchDraftReducer, applied.search, draftFromSearch);
   const [errors, setErrors] = useState<DraftErrors>({});
-  const ids = { yearTo: useId(), priceMax: useId(), guidance: useId() };
+  const ids = { keyword: useId(), yearTo: useId(), priceMax: useId(), guidance: useId() };
 
   const appliedKey = applied.search === null ? '' : serializeSearch(applied.search);
   const [syncedKey, setSyncedKey] = useState(appliedKey);
@@ -84,7 +83,13 @@ export function SearchPanel() {
       return;
     }
     setErrors({});
-    applied.apply(result.search);
+    const next = resolveSearch(result.search, catalogue);
+    // Focus is on its way to the results. A corrected text ("stk 165047") that reached a focused
+    // field would count as typing and open the suggestions again.
+    if ((next.keyword ?? '') !== nextDraft.keyword) document.getElementById(ids.keyword)?.blur();
+    // Show what is applied, also when the address does not change: a stock ID search ignores the filters.
+    dispatch({ type: 'sync', search: next });
+    applied.apply(next);
     focusResults();
   };
 
@@ -126,6 +131,7 @@ export function SearchPanel() {
         value: model.name,
         label: model.name,
       })) ?? [];
+  const lastYear = newestSearchYear(catalogue, new Date());
   const yearOptions: SelectOption[] = Array.from({ length: lastYear - firstYear + 1 }, (_, index) => {
     const year = String(lastYear - index);
     return { value: year, label: year };
@@ -169,6 +175,7 @@ export function SearchPanel() {
     >
       <div className={styles.fields}>
         <Combobox
+          id={ids.keyword}
           className={styles.keyword}
           label={intl.formatMessage(m.keyword)}
           placeholder={intl.formatMessage(m.keywordPlaceholder, { example: 'STK165047' })}

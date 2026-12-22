@@ -53,7 +53,7 @@ const groups: readonly {
     id: 'hubs',
     title: f.hubs,
     links: [
-      { label: f.stockJapan, href: '/?browse=all' },
+      { label: f.stockJapan, href: '/?location=JP' },
       { label: f.ports, href: '/#shipping-heading' },
     ],
   },

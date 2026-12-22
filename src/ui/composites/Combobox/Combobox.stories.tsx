@@ -48,7 +48,7 @@ const meta = {
           '| --- | --- |',
           '| Typing | Filters the suggestions and opens the list |',
           '| Arrow Down / Arrow Up | Opens the list and moves the highlighted option |',
-          '| Enter | Selects the highlighted option and closes the list |',
+          '| Enter | Selects the highlighted option and closes the list. With `allowsCustomValue` and no highlighted option, keeps the text, closes the list and submits the form, in one press |',
           '| Escape | Closes the list; when the list is already closed, clears the field |',
           '| Home / End | Moves the caret to the start or end of the text |',
           '| Tab | Accepts the current value and moves on; the chevron button is not a tab stop |',
@@ -104,6 +104,32 @@ export const KeywordSuggestions: Story = {
     // The list closes after its exit animation.
     await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
     await expect(input).toHaveValue('prado');
+  },
+};
+
+/** Free text in a form: one Enter submits what was typed, although the suggestions are open. */
+export const EnterSubmitsTypedText: Story = {
+  args: { allowsCustomValue: true },
+  render: (args) => (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        event.currentTarget.dataset.submissions = String(
+          Number(event.currentTarget.dataset.submissions ?? 0) + 1,
+        );
+      }}
+    >
+      <Combobox {...args} />
+    </form>
+  ),
+  play: async ({ canvasElement }) => {
+    const input = within(canvasElement).getByRole('combobox', { name: 'Make or model' });
+    await userEvent.type(input, 'prado');
+    await expect(await screen.findByRole('listbox')).toBeInTheDocument();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+    await expect(input).toHaveValue('prado');
+    await expect(canvasElement.querySelector('form')).toHaveAttribute('data-submissions', '1');
   },
 };
 

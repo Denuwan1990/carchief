@@ -22,6 +22,16 @@ export interface VehiclePreviewDialogProps {
   readonly actions?: ReactNode;
 }
 
+/** Only a vehicle in stock can be quoted: a reserved or sold one leads to a similar car. */
+export function isQuotable(vehicle: VehicleSummary): boolean {
+  return vehicle.availability === 'inStock';
+}
+
+/** The quote page for exactly this vehicle. */
+export function vehicleQuoteHref(vehicle: VehicleSummary): string {
+  return `/quote?stock=${encodeURIComponent(vehicle.stockId)}`;
+}
+
 /** Search link for the guided sourcing request, prefilled from a vehicle that cannot be quoted. */
 export function similarCarHref(vehicle: VehicleSummary): string {
   const params = new URLSearchParams({ make: vehicle.make, model: vehicle.model, body: vehicle.bodyType });
@@ -40,7 +50,7 @@ export function VehiclePreviewDialog({ vehicle, onClose, estimate, actions }: Ve
   if (vehicle === null) return null;
 
   const names = { title: vehicleTitle(vehicle), stockId: vehicle.stockId };
-  const isQuotable = vehicle.availability === 'inStock';
+  const canQuote = isQuotable(vehicle);
 
   return (
     <Dialog
@@ -62,9 +72,9 @@ export function VehiclePreviewDialog({ vehicle, onClose, estimate, actions }: Ve
             <VehiclePrice price={text.price(vehicle.price)} note={text.priceNote} />
             {estimate && <p className={styles.estimate}>{estimate}</p>}
           </div>
-          {isQuotable ? (
+          {canQuote ? (
             <ButtonLink
-              href={`/quote?stock=${encodeURIComponent(vehicle.stockId)}`}
+              href={vehicleQuoteHref(vehicle)}
               endIcon={ArrowRight}
               accessibleName={intl.formatMessage(m.previewQuoteName, names)}
             >
@@ -87,7 +97,7 @@ export function VehiclePreviewDialog({ vehicle, onClose, estimate, actions }: Ve
         details={details(vehicle)}
         photoNote={<PhotoNote className={styles.photoNote} />}
       >
-        {!isQuotable && (
+        {!canQuote && (
           <p className={styles.notice}>
             {intl.formatMessage(m.previewNotQuotable, { availability: vehicle.availability })}
           </p>
