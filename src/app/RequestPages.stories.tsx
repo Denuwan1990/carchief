@@ -4,12 +4,14 @@ import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import {
   LocalInventorySource,
+  localReferenceData,
   RequestError,
   SimulatedQuoteService,
   type InventorySource,
   type QuoteService,
   type RequestErrorCode,
   type RequestField,
+  type RequestMode,
 } from '@/services';
 
 import { AppProviders } from './AppProviders';
@@ -19,13 +21,21 @@ interface PageArgs {
   readonly route: string;
   readonly quoteService?: QuoteService | undefined;
   readonly inventorySource?: InventorySource | undefined;
+  /** Where the pages say that a request goes. The services stay simulated in every story. */
+  readonly requestMode?: RequestMode | undefined;
 }
 
 /** A request or guide page on an in-memory route, with the app's providers and local simulated services. */
-function Page({ route, quoteService, inventorySource }: PageArgs) {
+const referenceData = localReferenceData();
+
+function Page({ route, quoteService, inventorySource, requestMode = 'local' }: PageArgs) {
   return (
     <MemoryRouter initialEntries={[route]}>
-      <AppProviders quoteService={quoteService} inventorySource={inventorySource}>
+      <AppProviders
+        referenceData={{ ...referenceData, requestMode }}
+        quoteService={quoteService}
+        inventorySource={inventorySource}
+      >
         <AppRoutes />
       </AppProviders>
     </MemoryRouter>
@@ -140,7 +150,7 @@ const failing = (code: RequestErrorCode, fields?: readonly RequestField[]): Quot
   submit: () => Promise.reject(new RequestError(code, 'A failure for this story.', fields)),
 });
 
-async function sendQuote(canvasElement: HTMLElement) {
+async function fillAndSend(canvasElement: HTMLElement) {
   const page = within(canvasElement);
   const find = (id: string) => {
     const found = canvasElement.querySelector<HTMLElement>(`#quote-${id}`);
@@ -155,6 +165,11 @@ async function sendQuote(canvasElement: HTMLElement) {
   const submit = canvasElement.querySelector<HTMLElement>('form button[type="submit"]');
   if (submit === null) throw new Error('The submit button is missing');
   await userEvent.click(submit);
+  return { page, find };
+}
+
+async function sendQuote(canvasElement: HTMLElement) {
+  const { page, find } = await fillAndSend(canvasElement);
   const alert = await page.findByRole('alert');
   await expect(find('name')).toHaveValue('Test Buyer');
   // The answer is on screen where the visitor is, not only announced.
@@ -214,6 +229,30 @@ export const DetailsRefused: Story = {
 export const ArabicDetailsRefused: Story = {
   ...DetailsRefused,
   globals: { locale: 'ar', viewport: { value: 'reflow320' } },
+};
+
+/** A demonstration with a test server says so before and after sending, and never that nothing was sent. */
+export const TestSystemConfirmation: Story = {
+  args: { requestMode: 'testSystem' },
+  globals: { viewport: { value: 'reflow320' } },
+  play: async ({ canvasElement }) => {
+    const { page } = await fillAndSend(canvasElement);
+    await expect(await page.findByText(/a test server received this request/)).toBeVisible();
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+  },
+};
+
+/** What the live service would show. This story sends nothing; the wording needs approval before it is used. */
+export const LiveConfirmation: Story = {
+  args: {
+    requestMode: 'live',
+    quoteService: { submit: () => Promise.resolve({ reference: 'EXAMPLE-7K2M9X', isSimulated: false }) },
+  },
+  play: async ({ canvasElement }) => {
+    const { page } = await fillAndSend(canvasElement);
+    await expect(await page.findByRole('heading', { name: 'We received your request' })).toHaveFocus();
+    await expect(page.queryByText(/Demonstration only/)).not.toBeInTheDocument();
+  },
 };
 
 /** The vehicle could not be loaded. That never reads as an unknown stock ID, and a general quote stays possible. */

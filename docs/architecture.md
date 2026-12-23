@@ -20,6 +20,11 @@ LocaleProvider          interface language, document lang and dir, React Intl, R
                         old interim addresses redirect; anything else: not found
 ```
 
+Services and reference data are chosen in one place, `src/app/services.ts`:
+
+- `createServices()` gives the inventory, quote and sourcing services. `AppProviders` puts them into contexts, and a test or story can pass its own.
+- `initialReferenceData` is what the interface must know before its first search: the search catalogue with its price bands, currencies, destination countries, ports and the request mode (`ReferenceData`). The local data is part of the build, so the first render waits for nothing. `AppProviders` stops with a clear error when there is none.
+
 `LocaleProvider` is the single owner of the interface language. It passes the same locale to React Intl and to React Aria, and it sets `lang` and `dir` on the `html` element.
 
 ## Layers and import rules
@@ -32,18 +37,19 @@ Each folder under `src/` is a layer. A layer may import only the layers listed f
 | `domain`     | nothing (and no React)                           | Pure types and rules                                  |
 | `automotive` | `ui`, `domain`                                   | Vehicle-specific presentational components            |
 | `data`       | `domain`                                         | Static or mock data                                   |
-| `services`   | `domain`, `data`                                 | Data access behind interfaces                         |
+| `services`   | `domain`; `data` in two files (see below)        | Data access behind interfaces                         |
 | `i18n`       | nothing                                          | Languages and message catalogues                      |
 | `features`   | `ui`, `automotive`, `domain`, `services`, `i18n` | Stateful behaviour                                    |
 | `sections`   | `ui`, `automotive`, `features`, `i18n`           | Page sections                                         |
 | `pages`      | `sections`, `ui`                                 | Route-level composition                               |
-| `app`        | everything above                                 | Providers, router, shell                              |
+| `app`        | everything above; `data` in few files            | Providers, router, shell                              |
 | `test`       | for tests only                                   | Shared test helpers                                   |
 
 `sections` cannot import `domain` directly; the few domain helpers a section needs (for example the vehicle title) are re-exported by a feature.
 
 Further rules:
 
+- Only named files may import `data`: `LocalInventorySource.ts` and `localReferenceData.ts` in `services`, and `services.ts`, `AppRoutes.tsx` (the image credits page) and the stories in `app`. Everything else receives its data through a service or a provider, so the demonstration data can be replaced in one place. Tests may import it.
 - Outside `ui`, import the library from `@/ui` only (the stylesheet `@/ui/styles.css` is the one exception). Outside `automotive`, import from `@/automotive` only.
 - Inside `ui`, tokens import no components, and primitives import no composites.
 - Cross-folder imports use the `@/` alias. `../../` is rejected.
@@ -51,7 +57,7 @@ Further rules:
 
 The path alias `@/*` points to `src/*` and is configured in `tsconfig.app.json`, `vite.config.ts` (also used by Vitest and Storybook) and the ESLint TypeScript resolver.
 
-`tests/architecture/boundaries.test.ts` runs the real ESLint configuration against virtual files. It checks that 16 forbidden imports fail, that allowed imports pass, and that a cycle between two fixture files is reported.
+`tests/architecture/boundaries.test.ts` runs the real ESLint configuration against virtual files. It checks that 21 forbidden imports fail, that allowed imports pass, and that a cycle between two fixture files is reported.
 
 ## TypeScript
 
@@ -81,6 +87,6 @@ Components in `ui` and `automotive` are presentational: they receive state and c
 
 ## Script size
 
-The build makes one JavaScript file of 903 kB (271 kB gzip). Vite prints a notice above 500 kB. When it was 890 kB, measured with a private source map (the normal build has none, see [security.md](security.md#source-maps)), React DOM is about 207 kB, React Aria and React Stately about 220 kB, the router 39 kB, all application code about 210 kB, and the three message catalogues about 109 kB.
+The build makes one JavaScript file of 911 kB (273 kB gzip). Vite prints a notice above 500 kB. When it was 890 kB, measured with a private source map (the normal build has none, see [security.md](security.md#source-maps)), React DOM is about 207 kB, React Aria and React Stately about 220 kB, the router 39 kB, all application code about 210 kB, and the three message catalogues about 109 kB.
 
 It is one file on purpose for now. Splitting the libraries into a second file would silence the notice without sending fewer bytes. Two changes would send fewer: loading French and Arabic only when chosen (about 78 kB before compression), and loading the request, guide and credits pages on demand. Both add a loading state to navigation or to the first screen of a returning visitor, so they belong to a performance phase with its own measurements.

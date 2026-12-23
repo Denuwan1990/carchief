@@ -37,12 +37,23 @@ const MAY_IMPORT = {
   domain: [],
   automotive: ['ui', 'domain'],
   data: ['domain'],
-  services: ['domain', 'data'],
+  services: ['domain'],
   i18n: [],
   features: ['ui', 'automotive', 'domain', 'services', 'i18n'],
   sections: ['ui', 'automotive', 'features', 'i18n'],
   pages: ['sections', 'ui'],
-  app: ['ui', 'domain', 'automotive', 'data', 'services', 'i18n', 'features', 'sections', 'pages'],
+  app: ['ui', 'domain', 'automotive', 'services', 'i18n', 'features', 'sections', 'pages'],
+};
+
+/**
+ * The only files that may also import the demonstration data: the local
+ * adapters, the composition root, and the routes, which pass the hero pictures
+ * and photo credits on. Everything else receives it from a provider.
+ * @type {Record<string, string[]>}
+ */
+const MAY_IMPORT_DATA = {
+  services: ['src/services/LocalInventorySource.ts', 'src/services/localReferenceData.ts'],
+  app: ['src/app/services.ts', 'src/app/AppRoutes.tsx', 'src/app/**/*.stories.tsx'],
 };
 
 const PUBLIC_ENTRY_ONLY = [
@@ -61,13 +72,16 @@ const NO_RELATIVE_ESCAPE = {
   message: 'Use the "@/" alias for imports that cross module folders.',
 };
 
-/** @param {string} layer */
-function restrictionsFor(layer) {
-  const allowed = MAY_IMPORT[layer] ?? [];
+/**
+ * @param {string} layer
+ * @param {string[]} [extra] Layers allowed on top of the table.
+ */
+function restrictionsFor(layer, extra = []) {
+  const allowed = [...(MAY_IMPORT[layer] ?? []), ...extra];
   const forbidden = LAYERS.filter((other) => other !== layer && !allowed.includes(other));
   return [
     ...forbidden.map((other) => ({
-      group: [`@/${other}`, `@/${other}/*`],
+      group: [`@/${other}`, `@/${other}/*`, `../${other}`, `../${other}/*`],
       message: `The ${layer} layer must not import from ${other} (see docs/architecture.md).`,
     })),
     ...(layer === 'ui'
@@ -104,6 +118,13 @@ const layerConfigs = Object.keys(MAY_IMPORT).map((layer) => ({
       },
     ],
   },
+}));
+
+/** @type {import('eslint').Linter.Config[]} */
+const dataConfigs = Object.entries(MAY_IMPORT_DATA).map(([layer, files]) => ({
+  name: `carchief/data-access/${layer}`,
+  files,
+  rules: { 'no-restricted-imports': ['error', { patterns: restrictionsFor(layer, ['data']) }] },
 }));
 
 /* Inside the UI library: tokens < primitives < composites. */
@@ -231,6 +252,7 @@ export default defineConfig([
   },
 
   ...layerConfigs,
+  ...dataConfigs,
   ...uiInternalConfigs,
 
   {

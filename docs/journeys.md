@@ -39,7 +39,7 @@ For a first-time buyer who has not found the car. Entry points: the header and f
 
 ## Before sending
 
-Both forms say above the send button that this is a demonstration and that nothing is sent. The confirmation says it again.
+Both forms say above the send button that this is a demonstration and that nothing is sent. The confirmation says it again. Other words exist for a test server and a live service; see [Where a request goes](data-and-services.md#where-a-request-goes).
 
 ## Contact fields
 
@@ -51,7 +51,7 @@ A half-filled request survives a visit to another page and browser Back.
 
 - It is held in memory above the routes, never in session storage, local storage or the URL.
 - Every stock ID has its own draft, separate from the general quote and from Find a car for me.
-- When a draft comes back, a note says so. Reload, closing the tab, a successful send and **Clear draft** remove it. Clear draft asks first, because it cannot be undone.
+- When a draft comes back, a note says so. If it was already sent without a final answer, the note says that instead of calling it unsent. Reload, closing the tab, a successful send and **Clear draft** remove it. Clear draft asks first, because it cannot be undone.
 - The note under the form says how long the draft is kept and asks people on a shared device to close the tab when they finish, because Clear draft removes only the draft in front of them.
 - The confirmation is a fixed copy of what was sent.
 

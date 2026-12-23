@@ -34,7 +34,7 @@ const meta = {
           '',
           '**Missing data.** A missing value is shown as "Not stated", never left out, so the list keeps the same shape for every vehicle.',
           '',
-          '**Photographs.** A photograph shows the same model, not the listed vehicle. Pass `photoNote` to say so in full; it appears only when there is a photograph.',
+          '**Photographs.** The data says whether a photograph shows the listed vehicle (`isActualVehicle`). When it does not, or does not say, `photoNote` appears to say so in full.',
           '',
           '**Responsive.** Photograph above the details on phones; side by side from 48em.',
         ].join('\n'),

@@ -9,7 +9,12 @@ import {
 } from '@/domain';
 
 import { contactIssues } from './QuoteService';
-import { RequestError, SimulatedRequestService, type RequestConfirmation } from './requestService';
+import {
+  RequestError,
+  SimulatedRequestService,
+  type RequestConfirmation,
+  type RequestService,
+} from './requestService';
 import type { SimulationOptions } from './simulation';
 
 /** A guided "find a car for me" request: what the buyer wants, where it goes, how to reply. */
@@ -26,9 +31,7 @@ export interface SourcingRequest {
   readonly message?: string | undefined;
 }
 
-export interface SourcingService {
-  submit(request: SourcingRequest, signal?: AbortSignal): Promise<RequestConfirmation>;
-}
+export type SourcingService = RequestService<SourcingRequest>;
 
 /** Simulated sourcing service: validates, then returns a labelled confirmation. It never sends anything. */
 export class SimulatedSourcingService implements SourcingService {
@@ -38,7 +41,11 @@ export class SimulatedSourcingService implements SourcingService {
     this.service = new SimulatedRequestService('DEMO-S', options.simulation);
   }
 
-  submit(request: SourcingRequest, signal?: AbortSignal): Promise<RequestConfirmation> {
+  submit(
+    request: SourcingRequest,
+    signal?: AbortSignal,
+    idempotencyKey?: string,
+  ): Promise<RequestConfirmation> {
     const { year, budgetUsd } = request.wishes;
     const ranges = [year, budgetUsd].filter((range) => range !== undefined);
     const invalid =
@@ -50,6 +57,6 @@ export class SimulatedSourcingService implements SourcingService {
       [budgetUsd?.from ?? null, budgetUsd?.to ?? null].some((amount) => budgetIssue(amount, 1) !== null);
     if (invalid)
       return Promise.reject(new RequestError('invalidRequest', 'The sourcing request is incomplete.'));
-    return this.service.confirm(signal);
+    return this.service.confirm(request, signal, idempotencyKey);
   }
 }

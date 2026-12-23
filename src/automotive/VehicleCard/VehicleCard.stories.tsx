@@ -66,13 +66,23 @@ export const Priced: Story = {
   },
 };
 
-/** A photograph shows the same model, not the listed vehicle, so it always carries the visible label. */
+/** A photograph of the same model, not the listed vehicle, carries a visible label. */
 export const WithImage: Story = {
   args: { vehicle: withOverrides({ image: documentationImage }), href: '#vehicle-STK165047' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole('img', { name: /Suzuki Swift.*Representative photo/ })).toBeVisible();
     await expect(canvas.getByText('Representative photo')).toBeVisible();
+  },
+};
+
+/** A photograph of the listed vehicle itself. The demonstration has none; the data of a service can say so. */
+export const WithActualPhoto: Story = {
+  args: { vehicle: withOverrides({ image: { ...documentationImage, isActualVehicle: true } }) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('img', { name: 'Suzuki Swift, photo of this vehicle' })).toBeVisible();
+    await expect(canvas.queryByText('Representative photo')).not.toBeInTheDocument();
   },
 };
 

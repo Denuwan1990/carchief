@@ -1,9 +1,9 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { useNavigate } from 'react-router';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { SimulatedQuoteService } from '@/services';
+import { RequestError, type QuoteService, type RequestConfirmation } from '@/services';
 import { renderInApp, type RenderAppOptions } from '@/test/renderApp';
 
 import { AppRoutes } from './AppRoutes';
@@ -147,15 +147,27 @@ describe('an unsent quote request', () => {
   });
 
   it('stays after a failed send and when the visitor leaves while it is sending', async () => {
-    const { user } = open(vehicleQuote, {
-      quoteService: new SimulatedQuoteService({ simulation: { failures: 1, latencyMs: 40 } }),
-    });
+    // The second answer is a confirmation that arrives only after the visitor has left.
+    let answer: (confirmation: RequestConfirmation) => void = () => undefined;
+    const submit = vi
+      .fn<QuoteService['submit']>()
+      .mockRejectedValueOnce(new RequestError('unavailable', 'In this test.'))
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+      );
+    const { user } = open(vehicleQuote, { quoteService: { submit } });
     await fillQuote(user);
     await user.click(screen.getByRole('button', { name: /Send quote request/ }));
     await screen.findByText('Your request was not sent');
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     await go(user, guide);
-    await new Promise((resolve) => setTimeout(resolve, 80));
+    expect(submit).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      answer({ reference: 'DEMO-Q-0001', isSimulated: true });
+      await Promise.resolve();
+    });
     await go(user, 'back');
     expect(await name()).toHaveValue('Amaya Perera');
     expect(screen.queryByText(/Quote request complete/)).not.toBeInTheDocument();

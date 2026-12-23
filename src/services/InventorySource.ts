@@ -44,7 +44,10 @@ export interface InventoryQuery {
   readonly sort?: InventorySort | undefined;
   /** 1-based page. A page past the end returns the last page. */
   readonly page?: number | undefined;
-  /** Vehicles per page. Every match on one page when omitted. */
+  /**
+   * Vehicles per page. The local stock gives every match on one page when it is
+   * omitted, but a service may use its own limit, so ask for the size you need.
+   */
   readonly pageSize?: number | undefined;
 }
 

@@ -14,9 +14,10 @@ export type Steering = 'right' | 'left';
 export type VehicleStatus = 'unavailable' | 'reserved' | 'priceReduced' | 'newArrival' | 'inStock';
 
 /**
- * A licensed photograph of the same model, not of the listed vehicle. The text
- * alternative is built from the record in the visitor's language, and says so.
- * Every image refers to an entry in the asset licence register.
+ * A photograph for a listing: of the vehicle itself, or of the same model. The
+ * text alternative is built from the record in the visitor's language, and
+ * says which one it is.
+ * Every demonstration image refers to an entry in the asset licence register.
  */
 export interface VehicleImage {
   readonly src: string;
@@ -25,7 +26,15 @@ export interface VehicleImage {
   readonly srcSet?: string | undefined;
   /** Smaller formats of the same picture, for example AVIF. */
   readonly sources?: readonly { readonly type: string; readonly srcSet: string }[] | undefined;
-  readonly licenceId: string;
+  /** True for a photograph of the listed vehicle. False or absent: it shows the same model, and the page says so. */
+  readonly isActualVehicle?: boolean | undefined;
+  /** Entry in the asset licence register, when the photograph needs a credit. */
+  readonly licenceId?: string | undefined;
+}
+
+/** True when a photograph must be disclosed as not showing the listed vehicle. In doubt it is. */
+export function isRepresentativePhoto(image: VehicleImage | undefined): image is VehicleImage {
+  return image !== undefined && image.isActualVehicle !== true;
 }
 
 /** The vehicle data a card, list or comparison needs. */

@@ -2,6 +2,7 @@ import {
   bodyTypeOrder,
   cleanText,
   colourOrder,
+  completeStockIds,
   discountBands,
   findMake,
   findModel,
@@ -18,6 +19,7 @@ import {
   type NumericRange,
   type SearchCatalogue,
   type Steering,
+  type StockId,
   type Transmission,
   type VehicleColour,
 } from '@/domain';
@@ -141,13 +143,23 @@ function normaliseKeyword(raw: string): { value: string; trimmed: boolean } {
 }
 
 /**
- * The search as it is applied. A stock ID names one vehicle, so a search for
- * one is an exact lookup: it drops every filter and the page, which would
- * otherwise be shown as active while having no effect. The sort order stays.
+ * The exact search for one vehicle. A stock ID ignores every filter and the
+ * page, so they are dropped rather than shown as active while having no effect.
+ * The sort order stays.
+ */
+export function stockIdSearch(search: AppliedSearch, stockId: StockId): AppliedSearch {
+  return { ...emptySearch, keyword: stockId, sort: search.sort };
+}
+
+/**
+ * The search as it is applied. A complete stock ID is always read as one. Six
+ * digits need a complete list of stock IDs to name one vehicle; without it the
+ * service answers them, and the results put the stock ID in the address.
  */
 export function resolveSearch(search: AppliedSearch, catalogue: SearchCatalogue): AppliedSearch {
-  const stockId = search.keyword === null ? null : resolveStockId(search.keyword, catalogue.stockIds);
-  return stockId === null ? search : { ...emptySearch, keyword: stockId, sort: search.sort };
+  if (search.keyword === null) return search;
+  const stockId = resolveStockId(search.keyword, completeStockIds(catalogue) ?? []);
+  return stockId === null ? search : stockIdSearch(search, stockId);
 }
 
 /** Newest year that can be searched: the next model year, or the newest in stock when the visitor's clock is behind. */

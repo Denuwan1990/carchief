@@ -434,3 +434,23 @@ describe('page handling', () => {
     expect(isSameSearch(search({ page: 2 }), search())).toBe(false);
   });
 });
+
+describe('a catalogue without a complete list of stock IDs', () => {
+  const withoutList = { ...catalogue, stockIds: undefined };
+  const partial = { ...catalogue, stockIds: catalogue.stockIds?.slice(0, 1) };
+
+  it.each([
+    ['no list', withoutList],
+    ['a list of some IDs only', partial],
+  ])('leaves six digits to the service: %s', (_name, known) => {
+    const parsed = parseSearch(new URLSearchParams('q=165047&make=Suzuki'), known);
+    expect(parsed.canonical).toBe('q=165047&make=Suzuki');
+    expect(parsed.issues).toEqual([]);
+    expect(parsed.search).toEqual(search({ keyword: '165047', make: 'Suzuki' }));
+  });
+
+  it('still reads a complete stock ID as an exact search', () => {
+    const parsed = parseSearch(new URLSearchParams('q=stk%20165047&make=Suzuki'), withoutList);
+    expect(parsed.canonical).toBe('q=STK165047');
+  });
+});

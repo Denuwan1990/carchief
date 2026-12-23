@@ -27,6 +27,7 @@ export const enquiryMessages = defineMessages<{
   messageTooLong: { limit: number };
   privacyNote: None;
   draftRestored: None;
+  draftTried: None;
   draftClear: None;
   draftClearTitle: None;
   draftClearBody: None;
@@ -50,6 +51,10 @@ export const enquiryMessages = defineMessages<{
   vehicleFailedBody: { stockId: string };
   demoBeforeSend: None;
   demoNote: None;
+  testBeforeSend: None;
+  testNote: None;
+  demoReference: None;
+  receivedTitle: None;
   reference: None;
   backToSearch: None;
 }>({
@@ -90,6 +95,11 @@ export const enquiryMessages = defineMessages<{
     defaultMessage:
       'This draft is kept only while the page is open, so you can look around and come back. Sending, reloading or closing the tab removes it. On a shared device, close this tab when you finish.',
   },
+  draftTried: {
+    id: 'enquiry.draftTried',
+    defaultMessage:
+      'You tried to send this request earlier in this visit. If you send it again without changes, we will not receive it twice.',
+  },
   draftRestored: {
     id: 'enquiry.draftRestored',
     defaultMessage: 'This is your unsent draft from earlier in this visit.',
@@ -116,7 +126,7 @@ export const enquiryMessages = defineMessages<{
   },
   unconfirmedBody: {
     id: 'enquiry.unconfirmedBody',
-    defaultMessage: 'It may have arrived. If you try again, we may receive it twice.',
+    defaultMessage: 'It may have arrived. If you try again without changes, we will not receive it twice.',
   },
   rateLimitedTitle: { id: 'enquiry.rateLimitedTitle', defaultMessage: 'Too many requests' },
   rateLimitedBody: { id: 'enquiry.rateLimitedBody', defaultMessage: 'Wait a little, then try again.' },
@@ -150,7 +160,17 @@ export const enquiryMessages = defineMessages<{
     id: 'enquiry.demoNote',
     defaultMessage: 'Demonstration only: nothing was sent to CarChief and your details were not stored.',
   },
-  reference: { id: 'enquiry.reference', defaultMessage: 'Demonstration reference' },
+  testBeforeSend: {
+    id: 'enquiry.testBeforeSend',
+    defaultMessage: 'This demonstration sends your request to a test server. Use invented details.',
+  },
+  testNote: {
+    id: 'enquiry.testNote',
+    defaultMessage: 'Demonstration only: a test server received this request. CarChief did not.',
+  },
+  demoReference: { id: 'enquiry.demoReference', defaultMessage: 'Demonstration reference' },
+  receivedTitle: { id: 'enquiry.receivedTitle', defaultMessage: 'We received your request' },
+  reference: { id: 'enquiry.reference', defaultMessage: 'Reference' },
   backToSearch: { id: 'enquiry.backToSearch', defaultMessage: 'Back to all stock' },
 });
 
@@ -165,6 +185,8 @@ export const quoteMessages = defineMessages<{
   sentTitle: None;
   sentVehicle: { stockId: string; place: string };
   sentGeneral: { place: string };
+  receivedVehicle: { stockId: string; place: string };
+  receivedGeneral: { place: string };
   priceIncludes: None;
 }>({
   vehicleRegion: { id: 'quote.vehicleRegion', defaultMessage: 'Vehicle' },
@@ -193,6 +215,14 @@ export const quoteMessages = defineMessages<{
     id: 'quote.sentGeneral',
     defaultMessage: 'In the live service, CarChief would reply to your request with delivery to {place}.',
   },
+  receivedVehicle: {
+    id: 'quote.receivedVehicle',
+    defaultMessage: 'CarChief will reply about stock ID {stockId} with delivery to {place}.',
+  },
+  receivedGeneral: {
+    id: 'quote.receivedGeneral',
+    defaultMessage: 'CarChief will reply to your request with delivery to {place}.',
+  },
   priceIncludes: { id: 'quote.priceIncludes', defaultMessage: 'What a price includes' },
 });
 
@@ -214,6 +244,7 @@ export const sourcingMessages = defineMessages<{
   submit: None;
   sentTitle: None;
   sentBody: { wish: string; place: string };
+  receivedBody: { wish: string; place: string };
   anyVehicle: None;
 }>({
   wishLegend: { id: 'sourcing.wishLegend', defaultMessage: 'The car you want' },
@@ -253,6 +284,10 @@ export const sourcingMessages = defineMessages<{
   sentBody: {
     id: 'sourcing.sentBody',
     defaultMessage: 'In the live service, CarChief would look for {wish} for delivery to {place}.',
+  },
+  receivedBody: {
+    id: 'sourcing.receivedBody',
+    defaultMessage: 'CarChief will look for {wish} for delivery to {place}.',
   },
   anyVehicle: { id: 'sourcing.anyVehicle', defaultMessage: 'a vehicle that matches your request' },
 });

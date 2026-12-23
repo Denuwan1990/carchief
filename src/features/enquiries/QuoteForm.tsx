@@ -1,4 +1,4 @@
-import { useCallback, type SyntheticEvent } from 'react';
+import type { SyntheticEvent } from 'react';
 import { useIntl } from 'react-intl';
 
 import {
@@ -21,12 +21,13 @@ import styles from './Enquiry.module.css';
 import { useEnquiryServices } from './EnquiryServicesProvider';
 import { enquiryMessages as e, quoteMessages as m } from './messages';
 import { RequestActions } from './RequestActions';
-import { RequestConfirmation } from './RequestConfirmation';
-import { useDiscardDraft, useRequestDraft } from './requestDrafts';
+import { RequestConfirmation, useIsReceived } from './RequestConfirmation';
+import { useRequestDraft } from './requestDrafts';
 import { emptyContact, useSubmitAttempts } from './useRequestForm';
 import { SubmitFailureAlert } from './SubmitFailureAlert';
 import { useCurrentConfirmation } from './useCurrentConfirmation';
 import { useRefusedFields } from './useRefusedFields';
+import { useSendDraft } from './useSendDraft';
 import { useSimulatedSubmit, type SentRequest, type SimulatedSubmit } from './useSimulatedSubmit';
 import { VehicleSummaryPanel } from './VehicleSummaryPanel';
 
@@ -54,14 +55,15 @@ interface QuoteSnapshot {
   readonly port: Port;
 }
 
-/** The simulated confirmation, built only from what was submitted. */
+/** The confirmation, built only from what was submitted. */
 function QuoteSent({ confirmation, snapshot }: SentRequest<QuoteSnapshot>) {
   const intl = useIntl();
   const { placeName } = useDestinationNames();
+  const isReceived = useIsReceived(confirmation);
   const place = placeName(snapshot.port);
   return (
     <RequestConfirmation
-      title={intl.formatMessage(m.sentTitle)}
+      title={intl.formatMessage(isReceived ? e.receivedTitle : m.sentTitle)}
       confirmation={confirmation}
       actions={
         <>
@@ -76,8 +78,8 @@ function QuoteSent({ confirmation, snapshot }: SentRequest<QuoteSnapshot>) {
     >
       <p>
         {snapshot.stockId === null
-          ? intl.formatMessage(m.sentGeneral, { place })
-          : intl.formatMessage(m.sentVehicle, {
+          ? intl.formatMessage(isReceived ? m.receivedGeneral : m.sentGeneral, { place })
+          : intl.formatMessage(isReceived ? m.receivedVehicle : m.sentVehicle, {
               // First-strong isolate keeps the stock ID left to right inside an Arabic sentence.
               stockId: `\u2068${snapshot.stockId}\u2069`,
               place,
@@ -94,18 +96,8 @@ function QuoteSent({ confirmation, snapshot }: SentRequest<QuoteSnapshot>) {
  */
 export function QuoteForm({ vehicle }: QuoteFormProps) {
   const { quote } = useEnquiryServices();
-  const discardDraft = useDiscardDraft();
   const draftKey = draftKeyFor(vehicle);
-  const request = useSimulatedSubmit<QuoteRequest, QuoteSnapshot>(
-    useCallback(
-      async (body: QuoteRequest, signal: AbortSignal) => {
-        const confirmation = await quote.submit(body, signal);
-        if (!signal.aborted) discardDraft(draftKey);
-        return confirmation;
-      },
-      [quote, discardDraft, draftKey],
-    ),
-  );
+  const request = useSimulatedSubmit<QuoteRequest, QuoteSnapshot>(useSendDraft(draftKey, quote));
   const sent = useCurrentConfirmation(request.sent);
   if (sent !== null) return <QuoteSent {...sent} />;
   return <QuoteFields vehicle={vehicle} request={request} />;
@@ -122,7 +114,7 @@ function QuoteFields({
 }: QuoteFormProps & { readonly request: SimulatedSubmit<QuoteRequest, QuoteSnapshot> }) {
   const intl = useIntl();
   const destination = useDestination();
-  const { draft, update, clear, isDirty, wasRestored } = useRequestDraft(draftKeyFor(vehicle), emptyDraft);
+  const { draft, update, clear, isDirty, restored } = useRequestDraft(draftKeyFor(vehicle), emptyDraft);
   const { contact, message } = draft;
   const { attempt, issues, markAttempt, resetAttempts } = useSubmitAttempts(contact);
 
@@ -205,7 +197,7 @@ function QuoteFields({
 
   return (
     <form className={styles.form} noValidate aria-busy={isSending} onSubmit={onSubmit}>
-      {wasRestored && <RestoredDraftNotice />}
+      {restored !== 'none' && <RestoredDraftNotice wasSent={restored === 'tried'} />}
       {/* Keyed by attempt and answer, so a refusal that arrives later takes focus too. */}
       <ErrorSummary
         key={`${String(attempt)}-${String(refusal.isRefusal)}`}

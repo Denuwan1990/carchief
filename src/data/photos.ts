@@ -34,7 +34,7 @@ function photo(name: string, widths: readonly number[], ratio: number): VehicleI
   };
 }
 
-const cardPhoto = (name: string) => photo(name, [400, 800], 4 / 3);
+const cardPhoto = (name: string) => ({ ...photo(name, [400, 800], 4 / 3), isActualVehicle: false });
 
 /** Photographs of the same model as a listing. None of them shows the listed vehicle. */
 export const vehiclePhotos = {

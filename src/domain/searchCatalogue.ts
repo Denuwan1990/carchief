@@ -22,18 +22,26 @@ export interface CatalogueMake {
   readonly models: readonly CatalogueModel[];
 }
 
-/**
- * What the search interface may offer and validate against: makes with their
- * models, body types in stock and the known prices (for shortcut counts).
- * Built from the inventory, so a value in a URL or a draft can be checked
- * against what actually exists.
- */
 /** An option value in stock and how many vehicles have it. */
 export interface CatalogueOption<T extends string> {
   readonly value: T;
   readonly count: number;
 }
 
+/**
+ * A price shortcut: "up to" or "and above", so it has exactly one limit, in
+ * USD and included. Bands may overlap. `count` leaves out vehicles without a
+ * public price.
+ */
+export type PriceBand =
+  | { readonly minUsd: null; readonly maxUsd: number; readonly count: number }
+  | { readonly minUsd: number; readonly maxUsd: null; readonly count: number };
+
+/**
+ * What the search interface may offer and validate against: the options in
+ * stock with their counts, and the price shortcuts. It describes the inventory,
+ * so a value in a URL or a draft can be checked against what actually exists.
+ */
 export interface SearchCatalogue {
   readonly makes: readonly CatalogueMake[];
   readonly bodyTypes: readonly { readonly bodyType: BodyType; readonly count: number }[];
@@ -46,9 +54,12 @@ export interface SearchCatalogue {
   readonly stockLocations: readonly CatalogueOption<string>[];
   /** Reduced prices per discount band; `any` counts every reduced price. Empty bands are left out. */
   readonly discounts: readonly CatalogueOption<DiscountBand>[];
-  /** Comparable prices in USD. Vehicles without a public price are left out, never counted as zero. */
-  readonly knownPricesUsd: readonly number[];
-  readonly stockIds: readonly StockId[];
+  readonly priceBands: readonly PriceBand[];
+  /**
+   * Stock IDs to suggest while typing. A service with a large stock leaves them
+   * out. Use `completeStockIds` before concluding anything from an ID that is not here.
+   */
+  readonly stockIds?: readonly StockId[] | undefined;
   /** Newest model year in stock, or null for an empty inventory. Year lists never end before it. */
   readonly newestYear: number | null;
   readonly total: number;
@@ -65,6 +76,22 @@ export const bodyTypeOrder: readonly BodyType[] = [
   'pickup',
   'coupe',
 ];
+
+/** Limits of the price shortcuts, in USD: up to each one, and above the last. */
+const priceLimitsUsd = [10000, 20000, 30000] as const;
+
+function countPriceBands(vehicles: readonly VehicleSummary[]): PriceBand[] {
+  const prices = vehicles.flatMap((vehicle) => comparablePrice(vehicle.price) ?? []);
+  const last = priceLimitsUsd[2];
+  return [
+    ...priceLimitsUsd.map((maxUsd) => ({
+      minUsd: null,
+      maxUsd,
+      count: prices.filter((price) => price <= maxUsd).length,
+    })),
+    { minUsd: last, maxUsd: null, count: prices.filter((price) => price >= last).length },
+  ];
+}
 
 /** Counts the values present, in the given order (or by value when no order is given). */
 function countOptions<T extends string>(
@@ -86,14 +113,11 @@ const byName = (a: { readonly name: string }, b: { readonly name: string }) =>
 export function buildSearchCatalogue(vehicles: readonly VehicleSummary[]): SearchCatalogue {
   const makes = new Map<string, Map<string, number>>();
   const bodyCounts = new Map<BodyType, number>();
-  const knownPricesUsd: number[] = [];
   for (const vehicle of vehicles) {
     const models = makes.get(vehicle.make) ?? new Map<string, number>();
     models.set(vehicle.model, (models.get(vehicle.model) ?? 0) + 1);
     makes.set(vehicle.make, models);
     bodyCounts.set(vehicle.bodyType, (bodyCounts.get(vehicle.bodyType) ?? 0) + 1);
-    const price = comparablePrice(vehicle.price);
-    if (price !== null) knownPricesUsd.push(price);
   }
   return {
     makes: [...makes]
@@ -128,11 +152,21 @@ export function buildSearchCatalogue(vehicles: readonly VehicleSummary[]): Searc
       const count = vehicles.filter((vehicle) => matchesDiscount(vehicle.price, band)).length;
       return count > 0 ? [{ value: band, count }] : [];
     }),
-    knownPricesUsd,
+    priceBands: countPriceBands(vehicles),
     newestYear: vehicles.length === 0 ? null : Math.max(...vehicles.map((vehicle) => vehicle.year)),
     stockIds: vehicles.map((vehicle) => vehicle.stockId),
     total: vehicles.length,
   };
+}
+
+/**
+ * The stock IDs when the list names every vehicle, otherwise null. Only a
+ * complete list can say that an ID does not exist, or that six digits belong
+ * to one vehicle.
+ */
+export function completeStockIds(catalogue: SearchCatalogue): readonly StockId[] | null {
+  const { stockIds, total } = catalogue;
+  return stockIds !== undefined && stockIds.length >= total ? stockIds : null;
 }
 
 const same = (a: string, b: string) => a.localeCompare(b, 'en', { sensitivity: 'base' }) === 0;

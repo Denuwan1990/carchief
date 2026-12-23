@@ -35,6 +35,19 @@ describe('VehicleCard', () => {
     expect(screen.getByText('Representative photo')).toBeInTheDocument();
   });
 
+  it('has no representative label on a photograph of the vehicle itself', () => {
+    const image = { ...documentationImage, isActualVehicle: true };
+    renderCard({ vehicle: withOverrides({ image }) });
+    expect(screen.getByRole('img', { name: 'Suzuki Swift, photo of this vehicle' })).toBeInTheDocument();
+    expect(screen.queryByText(/representative/i)).not.toBeInTheDocument();
+  });
+
+  it('treats a photograph as representative when the data does not say what it shows', () => {
+    const image = { ...documentationImage, isActualVehicle: undefined };
+    renderCard({ vehicle: withOverrides({ image }) });
+    expect(screen.getByText('Representative photo')).toBeInTheDocument();
+  });
+
   it('shows no photograph label next to the missing-photo state', () => {
     renderCard({ vehicle: withOverrides({ image: undefined }) });
     expect(screen.getByText('Photo not available')).toBeInTheDocument();

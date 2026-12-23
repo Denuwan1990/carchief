@@ -1,9 +1,9 @@
 import { Simulation, type SimulationOptions } from './simulation';
 
-/** Confirmation of a simulated request. `isSimulated` lets the interface label it honestly. */
+/** The service has stored the request. `isSimulated` says that nobody will act on it, so the interface can label it honestly. */
 export interface RequestConfirmation {
   readonly reference: string;
-  readonly isSimulated: true;
+  readonly isSimulated: boolean;
 }
 
 /**
@@ -33,6 +33,17 @@ export type RequestField =
   | 'budget'
   | 'other';
 
+/**
+ * Every service of requests takes an idempotency key, which names one
+ * submission. The service must store the request once per key, answer a repeat
+ * with the first confirmation, and refuse the key with another request. Without
+ * a key each call is a new request. The browser can only repeat the key: that
+ * nothing is stored twice depends on the service.
+ */
+export interface RequestService<T> {
+  submit(request: T, signal?: AbortSignal, idempotencyKey?: string): Promise<RequestConfirmation>;
+}
+
 export class RequestError extends Error {
   override readonly name = 'RequestError';
   readonly code: RequestErrorCode;
@@ -45,27 +56,54 @@ export class RequestError extends Error {
   }
 }
 
-/** Shared behaviour of the simulated request services: latency, failure, cancellation, references. */
+/** A short fingerprint (FNV-1a) that tells two requests apart without keeping their contact details. */
+function fingerprint(request: unknown): number {
+  let hash = 0x811c9dc5;
+  for (const char of JSON.stringify(request)) {
+    hash = Math.imul(hash ^ (char.codePointAt(0) ?? 0), 0x01000193) >>> 0;
+  }
+  return hash;
+}
+
+/**
+ * Shared behaviour of the simulated request services: latency, failure,
+ * cancellation, references and idempotency keys. Keys are remembered in memory
+ * until the page closes, with a fingerprint of the request instead of its text.
+ */
 export class SimulatedRequestService {
   private count = 0;
   private readonly prefix: string;
   private readonly simulation: Simulation;
+  private readonly stored = new Map<
+    string,
+    { readonly request: number; readonly confirmation: RequestConfirmation }
+  >();
 
   constructor(prefix: string, simulation?: SimulationOptions) {
     this.prefix = prefix;
     this.simulation = new Simulation(simulation);
   }
 
-  confirm(signal?: AbortSignal): Promise<RequestConfirmation> {
+  /** Stores the request once per key, and answers a repeat with the first confirmation. */
+  confirm(request: unknown, signal?: AbortSignal, idempotencyKey?: string): Promise<RequestConfirmation> {
     return this.simulation.run(
       'submit',
       signal,
       () => {
+        const known = idempotencyKey === undefined ? undefined : this.stored.get(idempotencyKey);
+        if (known !== undefined) {
+          if (known.request === fingerprint(request)) return known.confirmation;
+          throw new RequestError('invalidRequest', 'This key was used for another request.');
+        }
         this.count += 1;
-        return {
+        const confirmation = {
           reference: `${this.prefix}-${String(this.count).padStart(4, '0')}`,
-          isSimulated: true as const,
+          isSimulated: true,
         };
+        if (idempotencyKey !== undefined) {
+          this.stored.set(idempotencyKey, { request: fingerprint(request), confirmation });
+        }
+        return confirmation;
       },
       () => new RequestError('unavailable', 'The request could not be sent. Try again.'),
     );

@@ -10,10 +10,12 @@ export type {
 } from './InventorySource';
 export { LocalInventorySource } from './LocalInventorySource';
 export type { LocalInventorySourceOptions } from './LocalInventorySource';
+export { localReferenceData } from './localReferenceData';
 export { SimulatedQuoteService } from './QuoteService';
 export type { QuoteRequest, QuoteService } from './QuoteService';
+export type { ReferenceData, ReferenceDataSource, RequestMode } from './ReferenceData';
 export { RequestError } from './requestService';
-export type { RequestConfirmation, RequestErrorCode, RequestField } from './requestService';
+export type { RequestConfirmation, RequestErrorCode, RequestField, RequestService } from './requestService';
 export type { SimulationOptions } from './simulation';
 export { SimulatedSourcingService } from './SourcingService';
 export type { SourcingRequest, SourcingService } from './SourcingService';

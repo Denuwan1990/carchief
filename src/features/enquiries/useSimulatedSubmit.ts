@@ -38,7 +38,7 @@ export interface SimulatedSubmit<T, S> {
 }
 
 /**
- * Runs one simulated request at a time. A ref (not state) guards against a
+ * Runs one request at a time. A ref (not state) guards against a
  * second submit in the same event, and the request is aborted when the form
  * unmounts so a late answer never updates a page the buyer has left.
  */

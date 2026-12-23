@@ -8,10 +8,14 @@ import { useToast } from '../announcements';
 import styles from './Enquiry.module.css';
 import { enquiryMessages as m } from './messages';
 
-/** Says that the values in the form come from earlier in the visit, so nobody is surprised by them. */
-export function RestoredDraftNotice() {
+/**
+ * Says that the values in the form come from earlier in the visit, so nobody
+ * is surprised by them. A draft that was sent without a final answer is never
+ * called unsent, because the service may already have it.
+ */
+export function RestoredDraftNotice({ wasSent }: { readonly wasSent: boolean }) {
   const intl = useIntl();
-  return <Alert tone="info">{intl.formatMessage(m.draftRestored)}</Alert>;
+  return <Alert tone="info">{intl.formatMessage(wasSent ? m.draftTried : m.draftRestored)}</Alert>;
 }
 
 export interface DraftControlsProps {

@@ -80,7 +80,10 @@ export const englishCardText: VehicleCardText = {
   stockIdLabel: 'Stock ID',
   photoUnavailable: 'Photo not available',
   representativePhoto: 'Representative photo',
-  photoAlt: (v) => `${v.make} ${v.model}, front three-quarter view. Representative photo.`,
+  photoAlt: (v) =>
+    v.image?.isActualVehicle
+      ? `${v.make} ${v.model}, photo of this vehicle`
+      : `${v.make} ${v.model}, front three-quarter view. Representative photo.`,
   compare: 'Compare',
   notify: 'Notify me',
   priceNote: 'Demonstration price',

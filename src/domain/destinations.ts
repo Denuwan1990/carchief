@@ -1,6 +1,9 @@
-/** A port of discharge. `id` is a UN/LOCODE-style code; names are localised by the interface. */
+/** A port of discharge. */
 export interface Port {
+  /** A UN/LOCODE-style code. */
   readonly id: string;
+  /** English name from the service, shown when the interface has no translated name for the code. */
+  readonly name?: string | undefined;
   /** ISO 3166-1 alpha-2 code of the destination country. */
   readonly countryCode: string;
 }

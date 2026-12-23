@@ -6,7 +6,12 @@ import {
   type StockId,
 } from '@/domain';
 
-import { RequestError, SimulatedRequestService, type RequestConfirmation } from './requestService';
+import {
+  RequestError,
+  SimulatedRequestService,
+  type RequestConfirmation,
+  type RequestService,
+} from './requestService';
 import type { SimulationOptions } from './simulation';
 
 /**
@@ -20,9 +25,7 @@ export interface QuoteRequest {
   readonly message?: string | undefined;
 }
 
-export interface QuoteService {
-  submit(request: QuoteRequest, signal?: AbortSignal): Promise<RequestConfirmation>;
-}
+export type QuoteService = RequestService<QuoteRequest>;
 
 export function contactIssues(contact: ContactDetails): boolean {
   return Object.keys(validateContact(contact)).length > 0;
@@ -36,7 +39,7 @@ export class SimulatedQuoteService implements QuoteService {
     this.service = new SimulatedRequestService('DEMO-Q', options.simulation);
   }
 
-  submit(request: QuoteRequest, signal?: AbortSignal): Promise<RequestConfirmation> {
+  submit(request: QuoteRequest, signal?: AbortSignal, idempotencyKey?: string): Promise<RequestConfirmation> {
     if (
       contactIssues(request.contact) ||
       !request.destination.countryCode ||
@@ -45,6 +48,6 @@ export class SimulatedQuoteService implements QuoteService {
     ) {
       return Promise.reject(new RequestError('invalidRequest', 'The quotation request is incomplete.'));
     }
-    return this.service.confirm(signal);
+    return this.service.confirm(request, signal, idempotencyKey);
   }
 }

@@ -1,5 +1,5 @@
 import { VehiclePrice } from '@/automotive';
-import { vehicleTitle, type VehicleSummary } from '@/domain';
+import { isRepresentativePhoto, vehicleTitle, type VehicleSummary } from '@/domain';
 import { ImageWithFallback, LtrIsolate } from '@/ui';
 
 import { PhotoNote, useVehicleCardText } from '../vehicle-collection';
@@ -38,7 +38,7 @@ export function VehicleSummaryPanel({
         </p>
         <VehiclePrice price={text.price(vehicle.price)} note={text.priceNote} />
       </div>
-      {image && <PhotoNote className={styles.photoNote} />}
+      {isRepresentativePhoto(image) && <PhotoNote image={image} className={styles.photoNote} />}
     </section>
   );
 }

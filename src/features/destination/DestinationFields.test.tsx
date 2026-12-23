@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
+import { localReferenceData } from '@/services';
 import { renderInApp } from '@/test/renderApp';
 
 import { DestinationFields } from './DestinationFields';
@@ -63,5 +64,18 @@ describe('DestinationFields in a form', () => {
     expect(port).toBeRequired();
     expect(country).toHaveAccessibleDescription('Choose a destination country');
     expect(port).toHaveAccessibleDescription('Choose a port of arrival');
+  });
+
+  it.each([
+    ['the name of the service', { id: 'XXABC', countryCode: 'KE', name: 'Example Port' }, 'Example Port'],
+    ['its code when it has no name', { id: 'XXABC', countryCode: 'KE' }, 'XXABC'],
+    ['our own name first', { id: 'KEMBA', countryCode: 'KE', name: 'Service name' }, 'Mombasa'],
+  ])('shows a port by %s', (_name, port, expected) => {
+    const referenceData = { ...localReferenceData(), ports: [port] };
+    renderInApp(<DestinationFields />, {
+      referenceData,
+      initialDestination: { countryCode: 'KE', portId: port.id },
+    });
+    expect(screen.getByRole('combobox', { name: 'Port of arrival' })).toHaveDisplayValue(expected);
   });
 });

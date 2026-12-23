@@ -2,7 +2,13 @@ import { useMemo } from 'react';
 import { useIntl } from 'react-intl';
 
 import type { VehicleCardText, VehiclePriceDisplay } from '@/automotive';
-import { toDisplayPrice, vehicleTitle, type PriceState, type VehicleSummary } from '@/domain';
+import {
+  isRepresentativePhoto,
+  toDisplayPrice,
+  vehicleTitle,
+  type PriceState,
+  type VehicleSummary,
+} from '@/domain';
 
 import { useCurrency } from '../locale';
 import { vehicleMessages as m } from './messages';
@@ -50,8 +56,8 @@ export function useVehicleCardText(): VehicleCardText {
       stockIdLabel: intl.formatMessage(m.stockIdLabel),
       photoUnavailable: intl.formatMessage(m.photoUnavailable),
       representativePhoto: intl.formatMessage(m.representativePhoto),
-      photoAlt: ({ make, model, colour }) =>
-        intl.formatMessage(m.photoAlt, {
+      photoAlt: ({ make, model, colour, image }) =>
+        intl.formatMessage(isRepresentativePhoto(image) ? m.photoAlt : m.actualPhotoAlt, {
           make,
           model,
           colour:

@@ -5,6 +5,7 @@ import { useIntl } from 'react-intl';
 import { Button, Icon } from '@/ui';
 
 import styles from './Enquiry.module.css';
+import { useEnquiryServices } from './EnquiryServicesProvider';
 import { enquiryMessages as m } from './messages';
 
 export interface RequestActionsProps {
@@ -12,6 +13,9 @@ export interface RequestActionsProps {
   readonly submitLabel: string;
   readonly isSending: boolean;
 }
+
+/** Where a request goes, unless it goes to CarChief. */
+const notes = { local: m.demoBeforeSend, testSystem: m.testBeforeSend, live: null } as const;
 
 /**
  * The end of a request form: what sending does in this demonstration, then the
@@ -21,16 +25,19 @@ export interface RequestActionsProps {
 export function RequestActions({ submitLabel, isSending }: RequestActionsProps) {
   const intl = useIntl();
   const noteId = useId();
+  const note = notes[useEnquiryServices().requestMode];
   return (
     <div className={styles.submit}>
-      <p id={noteId} className={styles.demoBeforeSend}>
-        <Icon icon={Info} size={20} />
-        <span>{intl.formatMessage(m.demoBeforeSend)}</span>
-      </p>
+      {note !== null && (
+        <p id={noteId} className={styles.demoBeforeSend}>
+          <Icon icon={Info} size={20} />
+          <span>{intl.formatMessage(note)}</span>
+        </p>
+      )}
       <Button
         type="submit"
         startIcon={Send}
-        describedBy={noteId}
+        describedBy={note === null ? undefined : noteId}
         isPending={isSending}
         pendingLabel={intl.formatMessage(m.sending)}
       >

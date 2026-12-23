@@ -111,6 +111,36 @@ const forbidden: [string, string, string, RegExp][] = [
     /Use the "@\/" alias/,
   ],
   [
+    'the app providers importing demonstration data',
+    'src/app/AppProviders.tsx',
+    "import '@/data';",
+    /app layer must not import from data/,
+  ],
+  [
+    'the app providers importing demonstration data by a relative path',
+    'src/app/AppProviders.tsx',
+    "import '../data';",
+    /app layer must not import from data/,
+  ],
+  [
+    'a service contract importing demonstration data',
+    'src/services/InventorySource.ts',
+    "import '@/data';",
+    /services layer must not import from data/,
+  ],
+  [
+    'a feature importing demonstration data',
+    'src/features/inventory-search/SearchPanel.tsx',
+    "import '@/data';",
+    /features layer must not import from data/,
+  ],
+  [
+    'an automotive component importing demonstration data',
+    'src/automotive/VehicleCard/VehicleCard.tsx',
+    "import '@/data/vehicles';",
+    /automotive layer must not import from data/,
+  ],
+  [
     'production code importing test support',
     'src/app/App.tsx',
     "import '@/test/render';",
@@ -145,6 +175,9 @@ const allowed: [string, string, string][] = [
     'src/features/compare/CompareTray.tsx',
     "import '@/ui';\nimport '@/automotive';\nimport '@/services/InventorySource';\nimport '@/i18n';",
   ],
+  ['the composition root choosing demonstration data', 'src/app/services.ts', "import '@/data';"],
+  ['the routes passing the hero and credit pictures', 'src/app/AppRoutes.tsx', "import '@/data';"],
+  ['a local adapter reading demonstration data', 'src/services/localReferenceData.ts', "import '@/data';"],
   ['the app importing the global stylesheet', 'src/main.tsx', "import '@/ui/styles.css';"],
   [
     'a primitive using generated tokens',

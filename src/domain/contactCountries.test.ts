@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { completeLanguages } from '@/i18n';
 
 import { contactCountries } from './contactCountries';
-import { destinationCountries } from './destinations';
+import { destinationCountries } from '@/data';
 
 const dialCodeOf = (code: string) => contactCountries.find((country) => country.code === code)?.dialCode;
 

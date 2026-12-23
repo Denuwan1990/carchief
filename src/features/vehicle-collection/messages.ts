@@ -10,6 +10,7 @@ export const vehicleMessages = defineMessages<{
   photoUnavailable: None;
   representativePhoto: None;
   photoAlt: { make: string; model: string; colour: string };
+  actualPhotoAlt: { make: string; model: string; colour: string };
   photoNote: None;
   photoCredits: None;
   compare: None;
@@ -58,6 +59,10 @@ export const vehicleMessages = defineMessages<{
   photoAlt: {
     id: 'vehicle.photoAlt',
     defaultMessage: '{make} {model} ({colour}), front three-quarter view. Representative photo.',
+  },
+  actualPhotoAlt: {
+    id: 'vehicle.actualPhotoAlt',
+    defaultMessage: '{make} {model} ({colour}), photo of this vehicle',
   },
   photoNote: {
     id: 'vehicle.photoNote',

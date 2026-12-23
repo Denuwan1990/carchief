@@ -1,7 +1,12 @@
 import { createContext, use, useCallback, useRef, useState, type ReactNode } from 'react';
 
-/** Unsent request forms by draft key. A plain object in memory, never written anywhere. */
-type RequestDrafts = Map<string, unknown>;
+import { createSubmissionKeys, type SubmissionKeys } from './submissionKeys';
+
+/** Unsent request forms by draft key, and the keys of requests that were sent without a final answer. Memory only. */
+interface RequestDrafts {
+  readonly values: Map<string, unknown>;
+  readonly keys: SubmissionKeys;
+}
 
 const RequestDraftsContext = createContext<RequestDrafts | null>(null);
 
@@ -12,7 +17,7 @@ const RequestDraftsContext = createContext<RequestDrafts | null>(null);
  * this module may write to storage, the address or a log.
  */
 export function RequestDraftsProvider({ children }: { readonly children: ReactNode }) {
-  const [drafts] = useState<RequestDrafts>(() => new Map());
+  const [drafts] = useState<RequestDrafts>(() => ({ values: new Map(), keys: createSubmissionKeys() }));
   return <RequestDraftsContext value={drafts}>{children}</RequestDraftsContext>;
 }
 
@@ -22,15 +27,24 @@ function useRequestDrafts(): RequestDrafts {
   return drafts;
 }
 
-/** Removes one draft, for example once its request is sent. Other drafts stay. */
-export function useDiscardDraft(): (key: string) => void {
+function discard({ values, keys }: RequestDrafts, draftKey: string): void {
+  values.delete(draftKey);
+  keys.settle(draftKey);
+}
+
+/** Removes one draft with its idempotency key, for example once its request is confirmed. Other drafts stay. */
+export function useDiscardDraft(): (draftKey: string) => void {
   const drafts = useRequestDrafts();
   return useCallback(
-    (key: string) => {
-      drafts.delete(key);
+    (draftKey: string) => {
+      discard(drafts, draftKey);
     },
     [drafts],
   );
+}
+
+export function useSubmissionKeys(): SubmissionKeys {
+  return useRequestDrafts().keys;
 }
 
 export interface RequestDraft<T> {
@@ -40,8 +54,11 @@ export interface RequestDraft<T> {
   readonly clear: () => void;
   /** True when the form differs from its starting values. */
   readonly isDirty: boolean;
-  /** True when the form opened with an earlier draft. */
-  readonly wasRestored: boolean;
+  /**
+   * What the form opened with: nothing, a draft that was never sent, or one
+   * that was sent without a final answer, which the service may already have.
+   */
+  readonly restored: 'none' | 'unsent' | 'tried';
 }
 
 const isSame = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -55,8 +72,11 @@ const isSame = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(
 export function useRequestDraft<T extends object>(draftKey: string, initial: T): RequestDraft<T> {
   const drafts = useRequestDrafts();
   const [start] = useState(initial);
-  const [draft, setDraft] = useState<T>(() => (drafts.get(draftKey) as T | undefined) ?? start);
-  const [wasRestored, setWasRestored] = useState(() => drafts.has(draftKey));
+  const [draft, setDraft] = useState<T>(() => (drafts.values.get(draftKey) as T | undefined) ?? start);
+  const [restored, setRestored] = useState<RequestDraft<T>['restored']>(() => {
+    if (!drafts.values.has(draftKey)) return 'none';
+    return drafts.keys.isPending(draftKey) ? 'tried' : 'unsent';
+  });
   // Browsers can fill several fields at once: each change builds on the latest values, not on the last render.
   const latest = useRef(draft);
 
@@ -65,18 +85,18 @@ export function useRequestDraft<T extends object>(draftKey: string, initial: T):
       const next = { ...latest.current, ...patch };
       latest.current = next;
       setDraft(next);
-      if (isSame(next, start)) drafts.delete(draftKey);
-      else drafts.set(draftKey, next);
+      if (isSame(next, start)) discard(drafts, draftKey);
+      else drafts.values.set(draftKey, next);
     },
     [drafts, draftKey, start],
   );
 
   const clear = useCallback(() => {
     latest.current = start;
-    drafts.delete(draftKey);
+    discard(drafts, draftKey);
     setDraft(start);
-    setWasRestored(false);
+    setRestored('none');
   }, [drafts, draftKey, start]);
 
-  return { draft, update, clear, isDirty: !isSame(draft, start), wasRestored };
+  return { draft, update, clear, isDirty: !isSame(draft, start), restored };
 }

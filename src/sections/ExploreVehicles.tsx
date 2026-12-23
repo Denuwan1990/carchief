@@ -18,12 +18,10 @@ interface Tile {
   readonly href: string;
 }
 
-const priceBandsUsd = [10000, 20000, 30000] as const;
-
 /**
  * Shop-by tabs. Every tile is a link to a search, with the count
- * from the demonstration stock, so nothing is a dead end. Bands and
- * countries with no stock are left out rather than shown as empty tiles.
+ * from the search catalogue. Countries and discounts without stock are not in
+ * the catalogue; a price band without stock says so.
  */
 export function ExploreVehicles() {
   const intl = useIntl();
@@ -37,7 +35,6 @@ export function ExploreVehicles() {
       currencyDisplay: 'code',
       maximumFractionDigits: 0,
     });
-  const countBelow = (max: number) => catalogue.knownPricesUsd.filter((price) => price <= max).length;
 
   const makes: Tile[] = [
     { key: 'all', label: intl.formatMessage(m.allMakes), count: catalogue.total, href: '/?browse=all' },
@@ -54,21 +51,15 @@ export function ExploreVehicles() {
     count,
     href: searchHref({ ...emptySearch, bodyType }),
   }));
-  const lastBand = priceBandsUsd[priceBandsUsd.length - 1] ?? 0;
-  const prices: Tile[] = [
-    ...priceBandsUsd.map((max) => ({
-      key: `max-${String(max)}`,
-      label: intl.formatMessage(m.underPrice, { amount: money(max) }),
-      count: countBelow(max),
-      href: searchHref({ ...emptySearch, priceUsd: { from: null, to: max } }),
-    })),
-    {
-      key: `min-${String(lastBand)}`,
-      label: intl.formatMessage(m.overPrice, { amount: money(lastBand) }),
-      count: catalogue.knownPricesUsd.filter((price) => price >= lastBand).length,
-      href: searchHref({ ...emptySearch, priceUsd: { from: lastBand, to: null } }),
-    },
-  ];
+  const prices: Tile[] = catalogue.priceBands.map(({ minUsd, maxUsd, count }) => ({
+    key: `${String(minUsd)}-${String(maxUsd)}`,
+    label:
+      minUsd === null
+        ? intl.formatMessage(m.underPrice, { amount: money(maxUsd) })
+        : intl.formatMessage(m.overPrice, { amount: money(minUsd) }),
+    count,
+    href: searchHref({ ...emptySearch, priceUsd: { from: minUsd, to: maxUsd } }),
+  }));
   const discounts: Tile[] = catalogue.discounts.map(({ value, count }) => ({
     key: value,
     label: intl.formatMessage(m.discountBand, { band: value }),

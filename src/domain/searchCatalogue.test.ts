@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildSearchCatalogue, findMake, findModel } from './searchCatalogue';
+import { buildSearchCatalogue, completeStockIds, findMake, findModel } from './searchCatalogue';
 import type { StockId } from './stockId';
 import type { VehicleSummary } from './vehicle';
 
@@ -61,13 +61,32 @@ describe('buildSearchCatalogue', () => {
     ]);
   });
 
-  it('keeps comparable prices only, so on-request vehicles never count as zero', () => {
-    expect([...catalogue.knownPricesUsd].sort((a, b) => a - b)).toEqual([9000, 12000, 12000, 12000]);
+  it('counts the price shortcuts, one limit each, without vehicles that have no public price', () => {
+    expect(catalogue.priceBands).toEqual([
+      { minUsd: null, maxUsd: 10000, count: 1 },
+      { minUsd: null, maxUsd: 20000, count: 4 },
+      { minUsd: null, maxUsd: 30000, count: 4 },
+      { minUsd: 30000, maxUsd: null, count: 0 },
+    ]);
+  });
+
+  it('counts a price that equals a limit on both sides of it', () => {
+    const { priceBands } = buildSearchCatalogue([
+      vehicle({ stockId: id('CCD-100010'), price: { kind: 'known', amountUsd: 30000 } }),
+    ]);
+    expect(priceBands.map((band) => band.count)).toEqual([0, 0, 1, 1]);
   });
 
   it('records the stock IDs and the total', () => {
     expect(catalogue.total).toBe(5);
     expect(catalogue.stockIds).toContain('STK165047');
+  });
+
+  it('trusts the stock ID list only when it names every vehicle', () => {
+    expect(completeStockIds(catalogue)).toEqual(catalogue.stockIds);
+    expect(completeStockIds({ ...catalogue, stockIds: undefined })).toBeNull();
+    expect(completeStockIds({ ...catalogue, stockIds: [id('STK165047')] })).toBeNull();
+    expect(completeStockIds(buildSearchCatalogue([]))).toEqual([]);
   });
 
   it('finds makes and models case-insensitively and returns the catalogue spelling', () => {

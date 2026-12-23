@@ -1,9 +1,14 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { RouterProvider } from 'react-aria-components';
 import { useHref, useNavigate } from 'react-router';
 
-import { contactCountries, demoCurrencies, demoVehicles, destinationCountries, ports } from '@/data';
-import { buildSearchCatalogue, COMPARE_LIMIT, type DestinationSelection, type StockId } from '@/domain';
+import {
+  COMPARE_LIMIT,
+  completeStockIds,
+  contactCountries,
+  type DestinationSelection,
+  type StockId,
+} from '@/domain';
 import { ToastProvider } from '@/features/announcements';
 import { CompareProvider } from '@/features/compare';
 import { DestinationProvider } from '@/features/destination';
@@ -13,27 +18,23 @@ import { CurrencyProvider } from '@/features/locale';
 import { WishlistProvider } from '@/features/wishlist';
 import {
   createStockIdStore,
-  LocalInventorySource,
-  SimulatedQuoteService,
-  SimulatedSourcingService,
   type InventorySource,
   type QuoteService,
+  type ReferenceData,
   type SourcingService,
 } from '@/services';
 import { StickyInsetProvider } from '@/ui';
 
 import { createCurrencyStore, createDestinationStore } from './preferenceStores';
-
-const countryCodes = destinationCountries.map((country) => country.code);
-const catalogue = buildSearchCatalogue(demoVehicles);
-const knownStockIds = new Set<StockId>(demoVehicles.map((vehicle) => vehicle.stockId));
-const isKnown = (stockId: StockId) => knownStockIds.has(stockId);
+import { createServices, initialReferenceData } from './services';
 
 /** Storage keys of the saved and compared vehicles. Only stock IDs are written under them. */
 export const SELECTION_KEYS = { saved: 'carchief.saved', compare: 'carchief.compare' } as const;
 
 export interface AppProvidersProps {
   readonly children: ReactNode;
+  /** Search options, currencies, destinations and the request mode. Default: the local data, ready at once. */
+  readonly referenceData?: ReferenceData | undefined;
   /** Replaces the local inventory (tests and stories simulate latency or failure this way). */
   readonly inventorySource?: InventorySource | undefined;
   readonly initialCompare?: readonly StockId[] | undefined;
@@ -49,6 +50,18 @@ export interface AppProvidersProps {
    * nothing is kept and examples never leak into each other.
    */
   readonly selectionStorage?: Storage | null | undefined;
+}
+
+/**
+ * A saved ID is dropped only when a complete list shows that it left the stock.
+ * An empty stock proves nothing: it can be a service that is not ready yet.
+ * Otherwise every well-formed ID stays, and the lookup says what is missing.
+ */
+function knownStockIdRule(catalogue: ReferenceData['catalogue']): (stockId: StockId) => boolean {
+  const complete = completeStockIds(catalogue);
+  if (complete === null || complete.length === 0) return () => true;
+  const known = new Set(complete);
+  return (stockId) => known.has(stockId);
 }
 
 /** Lets React Aria links (ButtonLink) navigate through React Router without a page load. */
@@ -73,6 +86,7 @@ function RouterBridge({ children }: { readonly children: ReactNode }) {
  */
 export function AppProviders({
   children,
+  referenceData = initialReferenceData ?? undefined,
   inventorySource,
   initialCompare,
   initialSaved,
@@ -81,37 +95,42 @@ export function AppProviders({
   sourcingService,
   selectionStorage,
 }: AppProvidersProps) {
-  const source = useMemo(() => inventorySource ?? new LocalInventorySource(), [inventorySource]);
-  const quote = useMemo(() => quoteService ?? new SimulatedQuoteService(), [quoteService]);
-  const sourcing = useMemo(() => sourcingService ?? new SimulatedSourcingService(), [sourcingService]);
-  const stores = useMemo(
-    () =>
-      selectionStorage === undefined
-        ? undefined
-        : {
-            currency: createCurrencyStore(selectionStorage),
-            destination: createDestinationStore(selectionStorage),
-            saved: createStockIdStore(selectionStorage, { key: SELECTION_KEYS.saved, isKnown }),
-            compare: createStockIdStore(selectionStorage, {
-              key: SELECTION_KEYS.compare,
-              isKnown,
-              limit: COMPARE_LIMIT,
-            }),
-          },
-    [selectionStorage],
-  );
+  if (referenceData === undefined) {
+    throw new Error('AppProviders needs reference data: load it first and pass `referenceData`.');
+  }
+  const { catalogue, currencies, countryCodes, ports, requestMode } = referenceData;
+  const [defaults] = useState(createServices);
+  const stores = useMemo(() => {
+    if (selectionStorage === undefined) return undefined;
+    const isKnown = knownStockIdRule(catalogue);
+    return {
+      currency: createCurrencyStore(selectionStorage, currencies),
+      destination: createDestinationStore(selectionStorage, { countries: countryCodes, ports }),
+      saved: createStockIdStore(selectionStorage, { key: SELECTION_KEYS.saved, isKnown }),
+      compare: createStockIdStore(selectionStorage, {
+        key: SELECTION_KEYS.compare,
+        isKnown,
+        limit: COMPARE_LIMIT,
+      }),
+    };
+  }, [selectionStorage, catalogue, currencies, countryCodes, ports]);
   return (
     <RouterBridge>
       <StickyInsetProvider>
-        <CurrencyProvider currencies={demoCurrencies} store={stores?.currency}>
-          <InventoryProvider source={source} catalogue={catalogue}>
+        <CurrencyProvider currencies={currencies} store={stores?.currency}>
+          <InventoryProvider source={inventorySource ?? defaults.inventory} catalogue={catalogue}>
             <DestinationProvider
               countries={countryCodes}
               ports={ports}
               initialSelection={initialDestination}
               store={stores?.destination}
             >
-              <EnquiryServicesProvider quote={quote} sourcing={sourcing} contactCountries={contactCountries}>
+              <EnquiryServicesProvider
+                quote={quoteService ?? defaults.quote}
+                sourcing={sourcingService ?? defaults.sourcing}
+                contactCountries={contactCountries}
+                requestMode={requestMode}
+              >
                 <WishlistProvider initialSaved={initialSaved} store={stores?.saved}>
                   <CompareProvider initialSelection={initialCompare} store={stores?.compare}>
                     <RequestDraftsProvider>

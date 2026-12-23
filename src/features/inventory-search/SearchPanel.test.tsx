@@ -4,6 +4,7 @@ import { useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { demoVehicles } from '@/data';
+import { LocalInventorySource, localReferenceData, type InventoryQuery } from '@/services';
 import { renderInApp } from '@/test/renderApp';
 
 import { AppliedSearchProvider } from './AppliedSearchProvider';
@@ -240,5 +241,48 @@ describe('SearchPanel', () => {
       expect(field).toHaveValue('Suzuki Swift');
       expect(location()).toBe('/');
     });
+  });
+
+  describe('with a service that does not list its stock IDs', () => {
+    const local = localReferenceData();
+    const catalogue = { ...local.catalogue, stockIds: undefined };
+    const referenceData = { ...local, catalogue };
+
+    it('suggests makes and models only', async () => {
+      const user = userEvent.setup();
+      renderInApp(panel, { referenceData });
+      const field = screen.getByRole('combobox', { name: 'Stock ID, make or model' });
+      await user.type(field, 'S');
+      expect(await screen.findByRole('option', { name: /Suzuki Swift/ })).toBeInTheDocument();
+      expect(screen.queryByRole('option', { name: /STK|CCD/ })).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['165047', '/?q=165047'],
+      ['stk 165047', '/?q=STK165047'],
+    ])('sends %j as the keyword', async (typed, expected) => {
+      const user = userEvent.setup();
+      renderInApp(panel, { referenceData });
+      await user.type(screen.getByRole('combobox', { name: 'Stock ID, make or model' }), `${typed}{Enter}`);
+      expect(location()).toBe(expected);
+    });
+  });
+
+  it('asks for one vehicle only when it counts the matches of More filters', async () => {
+    const queries: InventoryQuery[] = [];
+    class CountingSource extends LocalInventorySource {
+      override search(query: InventoryQuery, signal?: AbortSignal) {
+        queries.push(query);
+        return super.search(query, signal);
+      }
+    }
+    const user = userEvent.setup();
+    renderInApp(panel, { inventorySource: new CountingSource() });
+    await user.click(screen.getByRole('button', { name: 'More filters' }));
+    await waitFor(() => {
+      expect(queries.length).toBeGreaterThan(0);
+    });
+    expect(queries.every((query) => query.pageSize === 1)).toBe(true);
+    expect(await screen.findByRole('button', { name: /16/ })).toBeInTheDocument();
   });
 });

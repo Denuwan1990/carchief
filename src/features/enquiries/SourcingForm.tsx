@@ -1,4 +1,4 @@
-import { useCallback, type SyntheticEvent } from 'react';
+import type { SyntheticEvent } from 'react';
 import { useIntl } from 'react-intl';
 
 import {
@@ -31,12 +31,13 @@ import styles from './Enquiry.module.css';
 import { useEnquiryServices } from './EnquiryServicesProvider';
 import { enquiryMessages as e, sourcingMessages as m } from './messages';
 import { RequestActions } from './RequestActions';
-import { RequestConfirmation } from './RequestConfirmation';
-import { useDiscardDraft, useRequestDraft } from './requestDrafts';
+import { RequestConfirmation, useIsReceived } from './RequestConfirmation';
+import { useRequestDraft } from './requestDrafts';
 import { emptyContact, useSubmitAttempts } from './useRequestForm';
 import { SubmitFailureAlert } from './SubmitFailureAlert';
 import { useCurrentConfirmation } from './useCurrentConfirmation';
 import { useRefusedFields } from './useRefusedFields';
+import { useSendDraft } from './useSendDraft';
 import { useSimulatedSubmit, type SentRequest, type SimulatedSubmit } from './useSimulatedSubmit';
 
 const ID = 'sourcing';
@@ -86,10 +87,11 @@ interface SourcingSnapshot {
   readonly port: Port | null;
 }
 
-/** The simulated confirmation, built only from what was submitted. */
+/** The confirmation, built only from what was submitted. */
 function SourcingSent({ confirmation, snapshot }: SentRequest<SourcingSnapshot>) {
   const intl = useIntl();
   const { placeName, countryName } = useDestinationNames();
+  const isReceived = useIsReceived(confirmation);
   const place = snapshot.port === null ? countryName(snapshot.countryCode) : placeName(snapshot.port);
   const wishText =
     snapshot.wish !== ''
@@ -99,7 +101,7 @@ function SourcingSent({ confirmation, snapshot }: SentRequest<SourcingSnapshot>)
         : intl.formatMessage(m.anyVehicle);
   return (
     <RequestConfirmation
-      title={intl.formatMessage(m.sentTitle)}
+      title={intl.formatMessage(isReceived ? e.receivedTitle : m.sentTitle)}
       confirmation={confirmation}
       actions={
         <ButtonLink variant="secondary" href="/?browse=all">
@@ -107,7 +109,12 @@ function SourcingSent({ confirmation, snapshot }: SentRequest<SourcingSnapshot>)
         </ButtonLink>
       }
     >
-      <p>{intl.formatMessage(m.sentBody, { wish: `\u2068${wishText}\u2069`, place })}</p>
+      <p>
+        {intl.formatMessage(isReceived ? m.receivedBody : m.sentBody, {
+          wish: `\u2068${wishText}\u2069`,
+          place,
+        })}
+      </p>
     </RequestConfirmation>
   );
 }
@@ -115,18 +122,8 @@ function SourcingSent({ confirmation, snapshot }: SentRequest<SourcingSnapshot>)
 /** "Find a car for me": the form, then a confirmation of what was submitted. A sent request takes its draft with it. */
 export function SourcingForm({ prefill }: { readonly prefill: SourcingPrefill }) {
   const { sourcing } = useEnquiryServices();
-  const discardDraft = useDiscardDraft();
   const draftKey = draftKeyFor(prefill);
-  const request = useSimulatedSubmit<SourcingRequest, SourcingSnapshot>(
-    useCallback(
-      async (body: SourcingRequest, signal: AbortSignal) => {
-        const confirmation = await sourcing.submit(body, signal);
-        if (!signal.aborted) discardDraft(draftKey);
-        return confirmation;
-      },
-      [sourcing, discardDraft, draftKey],
-    ),
-  );
+  const request = useSimulatedSubmit<SourcingRequest, SourcingSnapshot>(useSendDraft(draftKey, sourcing));
   const sent = useCurrentConfirmation(request.sent);
   if (sent !== null) return <SourcingSent {...sent} />;
   return <SourcingFields prefill={prefill} request={request} />;
@@ -160,7 +157,7 @@ function SourcingFields({
   const intl = useIntl();
   const destination = useDestination();
   const { currency, currencies } = useCurrency();
-  const { draft, update, clear, isDirty, wasRestored } = useRequestDraft(
+  const { draft, update, clear, isDirty, restored } = useRequestDraft(
     draftKeyFor(prefill),
     draftFrom(prefill),
   );
@@ -297,7 +294,7 @@ function SourcingFields({
 
   return (
     <form className={styles.form} noValidate aria-busy={isSending} onSubmit={onSubmit}>
-      {wasRestored && <RestoredDraftNotice />}
+      {restored !== 'none' && <RestoredDraftNotice wasSent={restored === 'tried'} />}
       {/* Keyed by attempt and answer, so a refusal that arrives later takes focus too. */}
       <ErrorSummary
         key={`${String(attempt)}-${String(refusal.isRefusal)}`}

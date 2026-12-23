@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { LocalInventorySource, type InventoryQuery, type SearchResult } from '@/services';
+import { LocalInventorySource, localReferenceData, type InventoryQuery, type SearchResult } from '@/services';
 import { renderInApp } from '@/test/renderApp';
 
 import { AppliedSearchProvider } from './AppliedSearchProvider';
@@ -171,5 +171,27 @@ describe('SearchResultsSection', () => {
     renderInApp(section, { route: '/?make=Toyota' });
     await screen.findByText(/^\d+ vehicles? match$/);
     expect(screen.queryByRole('navigation', { name: 'Results pages' })).not.toBeInTheDocument();
+  });
+
+  it('names the vehicle in the address when the service finds it by its digits', async () => {
+    const local = localReferenceData();
+    const catalogue = { ...local.catalogue, stockIds: undefined };
+    renderInApp(section, {
+      route: '/?q=165047&make=Honda&sort=newestYear&utm_source=mail',
+      referenceData: { ...local, catalogue },
+    });
+    await waitFor(() => {
+      expect(location()).toBe('/?q=STK165047&sort=newestYear&utm_source=mail');
+    });
+    expect(await screen.findByText('Exact stock ID match: \u2068STK165047\u2069')).toBeVisible();
+    expect(screen.queryByText('Make: Honda')).not.toBeInTheDocument();
+  });
+
+  it('leaves the address alone when the digits match no vehicle', async () => {
+    const local = localReferenceData();
+    const catalogue = { ...local.catalogue, stockIds: undefined };
+    renderInApp(section, { route: '/?q=999999', referenceData: { ...local, catalogue } });
+    expect(await screen.findByRole('heading', { name: 'No vehicles match your search' })).toBeVisible();
+    expect(location()).toBe('/?q=999999');
   });
 });

@@ -2,6 +2,9 @@ import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { NumericRange } from '@/domain';
+import type { InterfaceLanguage } from '@/i18n';
+import { LocalInventorySource, localReferenceData, type ReferenceData, type RequestMode } from '@/services';
 import { renderInApp } from '@/test/renderApp';
 
 import { AnnouncementBar } from './AnnouncementBar';
@@ -9,6 +12,7 @@ import { CollectionSection } from './CollectionSection';
 import { ExploreVehicles } from './ExploreVehicles';
 import { Hero } from './Hero/Hero';
 import { ShippingSection } from './ShippingSection';
+import { SimulatedInfo } from './SimulatedInfo';
 import { SiteHeader } from './SiteHeader/SiteHeader';
 
 function stubMedia({ reducedMotion = false, wide = true } = {}) {
@@ -215,6 +219,57 @@ describe('ExploreVehicles', () => {
     expect(within(panel).getByRole('link', { name: /^Up to 5% off\s*2 listed$/ })).toBeInTheDocument();
   });
 
+  it('offers the price shortcuts of the catalogue, with the counts the search gives', async () => {
+    const user = userEvent.setup();
+    renderInApp(<ExploreVehicles />);
+    await user.click(screen.getByRole('tab', { name: 'By price' }));
+    const links = within(screen.getByRole('tabpanel')).getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/?priceMax=10000',
+      '/?priceMax=20000',
+      '/?priceMax=30000',
+      '/?priceMin=30000',
+    ]);
+    const source = new LocalInventorySource();
+    const ranges: NumericRange[] = [
+      ...[10000, 20000, 30000].map((to) => ({ from: null, to })),
+      { from: 30000, to: null },
+    ];
+    for (const [index, priceUsd] of ranges.entries()) {
+      const { total } = await source.search({ priceUsd });
+      expect(links[index]).toHaveTextContent(
+        total === 0 ? /None listed$/ : new RegExp(`${String(total)} listed$`),
+      );
+    }
+  });
+
+  it('takes other price bands from the reference data', async () => {
+    const user = userEvent.setup();
+    const local = localReferenceData();
+    const referenceData: ReferenceData = {
+      ...local,
+      catalogue: {
+        ...local.catalogue,
+        priceBands: [
+          { minUsd: null, maxUsd: 15000, count: 9 },
+          { minUsd: 15000, maxUsd: null, count: 3 },
+        ],
+      },
+    };
+    renderInApp(<ExploreVehicles />, { referenceData });
+    await user.click(screen.getByRole('tab', { name: 'By price' }));
+    const panel = screen.getByRole('tabpanel');
+    expect(within(panel).getByRole('link', { name: /^Up to USD\s15,000\s*9 listed$/ })).toHaveAttribute(
+      'href',
+      '/?priceMax=15000',
+    );
+    expect(within(panel).getByRole('link', { name: /^USD\s15,000 and above\s*3 listed$/ })).toHaveAttribute(
+      'href',
+      '/?priceMin=15000',
+    );
+    expect(within(panel).getAllByRole('link')).toHaveLength(2);
+  });
+
   it('offers one source-country tile per country in stock', async () => {
     const user = userEvent.setup();
     renderInApp(<ExploreVehicles />);
@@ -279,5 +334,33 @@ describe('CollectionSection on phones (Show more)', () => {
     const premium = screen.getByRole('region', { name: 'Premium Collection' });
     expect(await within(premium).findAllByRole('article')).toHaveLength(4);
     expect(within(premium).queryByRole('button', { name: /^Show \d+ more/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('the privacy page', () => {
+  const open = (requestMode: RequestMode, language: InterfaceLanguage = 'en') =>
+    renderInApp(<SimulatedInfo slug="privacy" />, {
+      language,
+      referenceData: { ...localReferenceData(), requestMode },
+    });
+
+  it('says in local mode that nothing is sent', () => {
+    open('local');
+    expect(document.body).toHaveTextContent('Nothing is sent to a server.');
+  });
+
+  it.each([
+    ['en', 'Requests go to a test server. Use invented details.', /Nothing is sent|does not store/],
+    ['fr', /serveur de test/, /Rien n’est envoyé/],
+    ['ar', /خادم اختبار/, /لا يُرسل أي شيء/],
+  ] as const)('says in testSystem mode where requests go (%s)', (language, expected, untrue) => {
+    open('testSystem', language);
+    expect(document.body).toHaveTextContent(expected);
+    expect(document.body).not.toHaveTextContent(untrue);
+  });
+
+  it('makes no local or test claim in live mode, which needs its own approved text', () => {
+    open('live');
+    expect(document.body).not.toHaveTextContent(/Nothing is sent|does not store|test server/);
   });
 });

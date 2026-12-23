@@ -58,8 +58,13 @@ describe('demonstration vehicles', () => {
 
   it('only references photographs that have a licence record', () => {
     for (const vehicle of demoVehicles) {
-      if (vehicle.image) expect(licensedImageIds.has(vehicle.image.licenceId)).toBe(true);
+      if (vehicle.image) expect(licensedImageIds.has(vehicle.image.licenceId ?? '')).toBe(true);
     }
+  });
+
+  it('never presents a demonstration photograph as the listed vehicle', () => {
+    const photographs = demoVehicles.flatMap((vehicle) => vehicle.image ?? []);
+    expect(photographs.map((image) => image.isActualVehicle)).toEqual(photographs.map(() => false));
   });
 });
 
@@ -133,7 +138,7 @@ describe('photographs', () => {
       expect(picture.sources?.map((source) => source.type)).toEqual(['image/avif']);
     }
     // Generated pictures have no photographer or licence to credit, so they are never listed as licensed photographs.
-    expect(licensedImageIds.has(stock.licenceId) || licensedImageIds.has(market.licenceId)).toBe(false);
+    expect([stock, market].some(({ licenceId = '' }) => licensedImageIds.has(licenceId))).toBe(false);
   });
 });
 

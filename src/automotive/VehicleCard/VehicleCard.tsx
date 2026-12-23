@@ -3,6 +3,7 @@ import { useId, type ReactNode } from 'react';
 
 import {
   deriveVehicleStatus,
+  isRepresentativePhoto,
   type PriceState,
   type StockId,
   type VehicleStatus,
@@ -27,7 +28,7 @@ export interface VehicleCardText {
   readonly photoUnavailable: string;
   /** Visible label on a photograph of the same model, for example "Representative photo". */
   readonly representativePhoto: string;
-  /** Text alternative of the photograph. It also says that the photograph is representative. */
+  /** Text alternative of the photograph. It also says when the photograph is representative. */
   readonly photoAlt: (vehicle: VehicleSummary) => string;
   /** Visible compare label, for example "Compare". */
   readonly compare: string;
@@ -131,7 +132,7 @@ export function VehicleCard({
         <div className={styles.status}>
           <VehicleStatusBadge status={status} label={text.statusLabel(status)} />
         </div>
-        {image && (
+        {isRepresentativePhoto(image) && (
           // The text alternative already says this, so assistive technology hears it once.
           <p className={styles.photoLabel} aria-hidden="true">
             {text.representativePhoto}

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { deriveVehicleStatus, type VehicleSummary } from '@/domain';
+import { deriveVehicleStatus, isRepresentativePhoto, type VehicleSummary } from '@/domain';
 import { ImageWithFallback } from '@/ui';
 
 import type { VehicleCardText } from '../VehicleCard';
@@ -17,7 +17,7 @@ export interface VehiclePreviewProps {
   >;
   /** Every detail as a labelled pair. A missing value is passed as "Not stated", never left out silently. */
   readonly details: readonly VehicleSpecificationItem[];
-  /** Says that the photograph is representative. Shown only with a photograph. */
+  /** Says that the photograph is representative. Shown only with a photograph that does not show the vehicle itself. */
   readonly photoNote?: ReactNode;
   /** Actions and notes under the details, for example save and compare. */
   readonly children?: ReactNode;
@@ -50,7 +50,7 @@ export function VehiclePreview({ vehicle, text, details, photoNote, children }: 
             <VehicleStatusBadge status={status} label={text.statusLabel(status)} />
           </div>
         </div>
-        {image && photoNote && <div className={styles.photoNote}>{photoNote}</div>}
+        {isRepresentativePhoto(image) && photoNote && <div className={styles.photoNote}>{photoNote}</div>}
       </div>
       <div className={styles.details}>
         <VehicleSpecifications items={details} variant="full" label={text.specificationsLabel} />

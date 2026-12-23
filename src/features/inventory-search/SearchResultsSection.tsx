@@ -27,6 +27,7 @@ import {
   inventorySorts,
   RESULTS_PAGE_SIZE,
   searchHref,
+  stockIdSearch,
   type AppliedSearch,
 } from './searchCodec';
 import { focusSearchField } from './SearchPanel';
@@ -51,14 +52,20 @@ export function SearchResultsSection() {
     if (applied.apply(next)) focusResults();
   };
 
-  // A page past the end (an old link, or fewer results now) is answered with the last page; the URL follows without a new entry.
-  const servedPage = results.status === 'ready' ? results.result?.page : undefined;
+  // The address follows the answer without a new entry: digits that the service found become the stock ID,
+  // and a page past the end (an old link, or fewer results now) becomes the last page.
+  const answer = results.status === 'ready' ? results.result : undefined;
+  const matchedStockId = answer?.matchedStockId ?? null;
+  const servedPage = answer?.page;
   const { apply } = applied;
   useEffect(() => {
-    if (search !== null && servedPage !== undefined && servedPage !== search.page) {
+    if (search === null) return;
+    if (matchedStockId !== null && matchedStockId !== search.keyword) {
+      apply(stockIdSearch(search, matchedStockId), { replace: true });
+    } else if (servedPage !== undefined && servedPage !== search.page) {
       apply({ ...search, page: servedPage }, { replace: true });
     }
-  }, [search, servedPage, apply]);
+  }, [search, matchedStockId, servedPage, apply]);
 
   const notice =
     applied.notice === null ? null : (

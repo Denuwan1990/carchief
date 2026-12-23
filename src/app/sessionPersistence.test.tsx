@@ -2,6 +2,8 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import type { StockId } from '@/domain';
+import { localReferenceData } from '@/services';
 import { renderInApp } from '@/test/renderApp';
 
 import { AppRoutes } from './AppRoutes';
@@ -49,5 +51,22 @@ describe('saved and compared vehicles in session storage', () => {
     const compareButtons = await within(latest()).findAllByRole('button', { name: /^Compare / });
     await user.click(compareButtons[0]!);
     expect(window.sessionStorage.length).toBe(0);
+  });
+
+  it.each([
+    ['does not list its stock IDs', { stockIds: undefined }],
+    ['lists only some of them', { stockIds: ['STK165047' as StockId] }],
+    ['answers with an empty stock', { stockIds: [], total: 0 }],
+  ])('keeps a well-formed saved ID when the service %s', (_name, change) => {
+    window.sessionStorage.setItem(
+      'carchief.saved',
+      JSON.stringify({ version: 1, stockIds: ['CCD-999999', 'not an ID'] }),
+    );
+    const local = localReferenceData();
+    renderInApp(<AppRoutes />, {
+      selectionStorage: window.sessionStorage,
+      referenceData: { ...local, catalogue: { ...local.catalogue, ...change } },
+    });
+    expect(screen.getByRole('button', { name: 'Saved, 1 vehicle' })).toBeInTheDocument();
   });
 });

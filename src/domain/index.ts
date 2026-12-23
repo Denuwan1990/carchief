@@ -15,7 +15,13 @@ export { validateRange } from './ranges';
 export type { NumericRange, RangeBounds, RangeIssue, RangeValidation } from './ranges';
 export { isStockId, parseStockId, PRIMARY_DEMO_STOCK_ID, resolveStockId } from './stockId';
 export type { StockId } from './stockId';
-export { deriveVehicleStatus, findDuplicateStockIds, latestVehicleYear, vehicleTitle } from './vehicle';
+export {
+  deriveVehicleStatus,
+  findDuplicateStockIds,
+  isRepresentativePhoto,
+  latestVehicleYear,
+  vehicleTitle,
+} from './vehicle';
 export type {
   Availability,
   BodyType,
@@ -28,8 +34,22 @@ export type {
   VehicleSummary,
 } from './vehicle';
 export { toggleSaved } from './wishlist';
-export { bodyTypeOrder, buildSearchCatalogue, findMake, findModel } from './searchCatalogue';
-export type { CatalogueMake, CatalogueModel, CatalogueOption, SearchCatalogue } from './searchCatalogue';
+export {
+  bodyTypeOrder,
+  buildSearchCatalogue,
+  completeStockIds,
+  findMake,
+  findModel,
+} from './searchCatalogue';
+export type {
+  CatalogueMake,
+  CatalogueModel,
+  CatalogueOption,
+  PriceBand,
+  SearchCatalogue,
+} from './searchCatalogue';
+export { contactCountries } from './contactCountries';
+export type { ContactCountryRecord } from './contactCountries';
 export {
   colourOrder,
   discountBands,

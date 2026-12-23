@@ -6,7 +6,8 @@ import type { Port } from '@/domain';
 import { destinationMessages as m } from './messages';
 
 export interface DestinationNames {
-  readonly portName: (port: Port | string) => string;
+  /** The translated name, else the name from the service, else the port code. */
+  readonly portName: (port: Port) => string;
   /** Country name in the interface language (Intl display names). */
   readonly countryName: (countryCode: string) => string;
   /** "Hambantota, Sri Lanka". */
@@ -17,8 +18,11 @@ export interface DestinationNames {
 export function useDestinationNames(): DestinationNames {
   const intl = useIntl();
   const portName = useCallback(
-    (port: Port | string) =>
-      intl.formatMessage(m.portName, { port: typeof port === 'string' ? port : port.id }),
+    (port: Port) => {
+      const translated = intl.formatMessage(m.portName, { port: port.id });
+      // The message answers with the code itself when it has no name for it.
+      return translated === port.id ? (port.name ?? port.id) : translated;
+    },
     [intl],
   );
   const countryName = useCallback(

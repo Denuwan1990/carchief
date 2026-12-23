@@ -102,13 +102,13 @@ describe.each(forms)('a $name request that fails', ({ name, open, button }) => {
       'unconfirmed',
       refusal('unconfirmed'),
       'We could not confirm that your request arrived',
-      /we may receive it twice/,
+      /If you try again without changes, we will not receive it twice/,
     ],
     [
       'an error of another kind',
       new TypeError('Failed to fetch'),
       'We could not confirm that your request arrived',
-      /we may receive it twice/,
+      /If you try again without changes, we will not receive it twice/,
     ],
     ['rateLimited', refusal('rateLimited'), 'Too many requests', /Wait a little, then try again/],
   ])('%s: says what happened, keeps every value and sends again', async (_code, error, title, body) => {

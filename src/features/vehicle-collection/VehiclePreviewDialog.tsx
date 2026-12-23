@@ -95,7 +95,7 @@ export function VehiclePreviewDialog({ vehicle, onClose, estimate, actions }: Ve
         vehicle={vehicle}
         text={text}
         details={details(vehicle)}
-        photoNote={<PhotoNote className={styles.photoNote} />}
+        photoNote={vehicle.image && <PhotoNote image={vehicle.image} className={styles.photoNote} />}
       >
         {!canQuote && (
           <p className={styles.notice}>

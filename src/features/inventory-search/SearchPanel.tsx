@@ -114,7 +114,7 @@ export function SearchPanel() {
           description: intl.formatMessage(m.modelSuggestion),
         })),
       ),
-      ...catalogue.stockIds.map((stockId) => ({
+      ...(catalogue.stockIds ?? []).map((stockId) => ({
         id: `${STOCK_SUGGESTION_PREFIX}${stockId}`,
         label: stockId,
         description: intl.formatMessage(m.stockIdSuggestion),
@@ -155,7 +155,8 @@ export function SearchPanel() {
     async (drawer: DrawerDraft, signal: AbortSignal) => {
       const result = validateDraft({ ...draft, ...drawer }, 'recommended');
       if (!result.ok) return Promise.reject(new Error('Invalid range'));
-      const found = await source.search(toInventoryQuery(result.search), signal);
+      // Only the total is shown, so one vehicle is enough.
+      const found = await source.search({ ...toInventoryQuery(result.search), pageSize: 1 }, signal);
       return found.total;
     },
     [draft, source],

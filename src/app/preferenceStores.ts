@@ -1,5 +1,11 @@
-import { demoCurrencies, destinationCountries, ports } from '@/data';
-import { restoreDestination, type CurrencyCode, type DestinationSelection, type ValueStore } from '@/domain';
+import {
+  restoreDestination,
+  type CurrencyCode,
+  type CurrencyDefinition,
+  type DestinationOptions,
+  type DestinationSelection,
+  type ValueStore,
+} from '@/domain';
 import { isInterfaceLanguage, type InterfaceLanguage } from '@/i18n';
 import { createValueStore } from '@/services';
 
@@ -10,8 +16,6 @@ export const PREFERENCE_KEYS = {
   destination: 'carchief.destination',
 } as const;
 
-const destinationOptions = { countries: destinationCountries.map((country) => country.code), ports };
-
 export function createLanguageStore(storage: Storage | null): ValueStore<InterfaceLanguage> {
   return createValueStore(storage, {
     key: PREFERENCE_KEYS.language,
@@ -19,16 +23,22 @@ export function createLanguageStore(storage: Storage | null): ValueStore<Interfa
   });
 }
 
-export function createCurrencyStore(storage: Storage | null): ValueStore<CurrencyCode> {
+export function createCurrencyStore(
+  storage: Storage | null,
+  currencies: readonly CurrencyDefinition[],
+): ValueStore<CurrencyCode> {
   return createValueStore(storage, {
     key: PREFERENCE_KEYS.currency,
-    restore: (value) => demoCurrencies.find((currency) => currency.code === value)?.code ?? null,
+    restore: (value) => currencies.find((currency) => currency.code === value)?.code ?? null,
   });
 }
 
-export function createDestinationStore(storage: Storage | null): ValueStore<DestinationSelection> {
+export function createDestinationStore(
+  storage: Storage | null,
+  offered: DestinationOptions,
+): ValueStore<DestinationSelection> {
   return createValueStore(storage, {
     key: PREFERENCE_KEYS.destination,
-    restore: (value) => restoreDestination(value, destinationOptions),
+    restore: (value) => restoreDestination(value, offered),
   });
 }
