@@ -121,6 +121,27 @@ describe.each(forms)('a $name request that fails', ({ name, open, button }) => {
     expect(service.requests).toHaveLength(2);
   });
 
+  it.each(['unavailable', 'rateLimited'] as const)(
+    'after a lost answer, %s does not take back that the request may have arrived',
+    async (code) => {
+      const { user, service } = await sendWith(refusal('unconfirmed'), refusal(code), refusal(code));
+      for (const attempts of [2, 3]) {
+        await user.click(screen.getByRole('button', { name: 'Try again' }));
+        await waitFor(() => {
+          expect(service.requests).toHaveLength(attempts);
+        });
+        expect(await screen.findByRole('button', { name: 'Try again' })).toBeEnabled();
+        expect(screen.getByRole('alert')).toHaveTextContent('We could not confirm that your request arrived');
+      }
+      // Another request has no lost answer behind it, so its own failure is certain again.
+      await user.type(messageField(), '!');
+      await user.click(screen.getByRole('button', { name: button }));
+      await waitFor(() => {
+        expect(screen.queryByRole('heading', { name: /request complete/ })).toBeInTheDocument();
+      });
+    },
+  );
+
   it('keeps focus on Try again when the second attempt fails too', async () => {
     const { user, service } = await sendWith(refusal('unavailable'), refusal('unavailable'));
     await user.click(screen.getByRole('button', { name: 'Try again' }));

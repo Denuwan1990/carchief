@@ -40,6 +40,15 @@ export default mergeConfig(
         },
         {
           extends: true,
+          test: {
+            // Real HTTP over loopback, and the API contract. Node, because the mock server runs there.
+            name: 'integration',
+            environment: 'node',
+            include: ['tests/integration/**/*.test.ts', 'tests/contract/**/*.test.ts'],
+          },
+        },
+        {
+          extends: true,
           plugins: [
             storybookTest({
               configDir: path.join(dirname, '.storybook'),

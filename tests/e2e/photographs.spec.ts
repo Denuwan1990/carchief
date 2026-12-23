@@ -57,6 +57,7 @@ test('photographs far below the fold wait, and none moves the page when it arriv
 
 test('the preview says that the photograph is not this vehicle, and links to the credits', async ({
   page,
+  dataSource,
 }) => {
   await page.goto('/');
   await page
@@ -65,7 +66,13 @@ test('the preview says that the photograph is not this vehicle, and links to the
     .click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByText(/shows the same model, not this vehicle/)).toBeVisible();
-  await dialog.getByRole('link', { name: 'Photo credits' }).click();
+  // The proposed API carries no credit of a photograph, so in HTTP mode the note has no link beside it.
+  if (dataSource === 'http') {
+    await expect(dialog.getByRole('link', { name: 'Photo credits' })).toHaveCount(0);
+    await page.goto('/info/image-credits');
+  } else {
+    await dialog.getByRole('link', { name: 'Photo credits' }).click();
+  }
   await expect(page.getByRole('heading', { level: 1, name: 'Image credits' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'CC BY-SA 4.0' })).toHaveCount(5);
   const { violations } = await new AxeBuilder({ page }).analyze();

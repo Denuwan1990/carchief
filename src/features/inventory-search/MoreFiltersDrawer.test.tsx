@@ -65,6 +65,21 @@ describe('MoreFiltersDrawer', () => {
     expect(onApply).toHaveBeenCalledWith({ ...empty, fuels: ['diesel', 'hybrid'], mileageMax: '50000' });
   });
 
+  it('stops showing the last count when the next one takes long', async () => {
+    let isFirst = true;
+    const { user } = setup(empty, () => {
+      if (!isFirst) return new Promise(() => undefined);
+      isFirst = false;
+      return Promise.resolve(12);
+    });
+    const drawer = await open(user);
+    expect(await within(drawer).findByRole('button', { name: 'Show 12 vehicles' })).toBeVisible();
+    await user.click(within(drawer).getByRole('checkbox', { name: 'Hybrid' }));
+    await waitFor(() => {
+      expect(within(drawer).queryByRole('button', { name: 'Show 12 vehicles' })).not.toBeInTheDocument();
+    });
+  });
+
   it('Cancel discards drawer edits and returns focus to the trigger', async () => {
     const { user, onApply } = setup({ ...empty, colours: ['black'] });
     let drawer = await open(user, 'More filters (1)');

@@ -1,6 +1,6 @@
 # Domain rules, demo data and services
 
-Everything in this page is a demonstration. There is no backend. Vehicles, prices, ports and request references are synthetic, and every local request service says so in its result (`isSimulated: true`).
+Everything in this page is a demonstration. There is no backend. Vehicles, prices, ports and request references are synthetic, and every request service says so in its result (`isSimulated: true`). The same interfaces also have HTTP adapters for a proposed API: see [api-integration.md](api-integration.md).
 
 ## Domain rules (`src/domain`)
 
@@ -49,7 +49,7 @@ Every vehicle photograph has `isActualVehicle: false`. When this is false or mis
 
 ## Services (`src/services`)
 
-Components never read `src/data` directly. Features call a service interface, so a real API can replace the local adapter later without changing components.
+Components never read `src/data` directly. Features call a service interface, so an API can replace the local adapter without changing components. The HTTP adapters do that: `HttpInventorySource`, `HttpRequestService` (quote and sourcing) and `HttpReferenceDataSource` in `src/services/http`.
 
 | Interface         | Local adapter              | Operations                                                                                                                                                          |
 | ----------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -61,7 +61,7 @@ Components never read `src/data` directly. Features call a service interface, so
 
 ### Reference data
 
-`ReferenceData` holds what the interface needs before its first search. `localReferenceData()` builds it from the demo data. `ReferenceDataSource` is the contract for a service that must load it first; it has no adapter yet.
+`ReferenceData` holds what the interface needs before its first search. `localReferenceData()` builds it from the demo data. `ReferenceDataSource` is the contract for a service that must load it first. `HttpReferenceDataSource` does, and `ReferenceDataGate` waits for it.
 
 A source may leave out the list of stock IDs, or give only part of it. The search then works like this:
 
@@ -73,7 +73,7 @@ A source may leave out the list of stock IDs, or give only part of it. The searc
 
 A keyword that is a stock ID, or its six digits when only one vehicle has them, finds that vehicle whatever the filters say, and is reported as `matchedStockId`. Two vehicles with the same digits give no match, so a vehicle is never guessed. Any other keyword is split into words, and each word must be part of the make, model or variant, or be the whole year, so every title shown on a card finds its vehicle and "2021 Toyota" finds only 2021 Toyotas. Digits of any script are read. `describeInventorySourceContract` checks these rules on every source. Filters cover make, body type, year range, price range and the drawer filters (fuel, transmission, mileage, colour, steering, discount, source country, stock location). Results are paged 12 at a time; a page past the end returns the last page. Sorting puts "price on request" and unknown prices last. An invalid range throws `InventoryError` with the code `invalidQuery`.
 
-`getByStockIds` loads a comparison or a saved list with one request. Each ID is in exactly one list of the answer: `vehicles` (in the order asked for), `missing` (not listed any more) or `failed` (not loaded this time). It rejects only when nothing could be loaded. The local adapter never fills `failed`.
+`getByStockIds` loads a comparison or a saved list with one request. Each ID is in exactly one list of the answer: `vehicles` (in the order asked for), `missing` (not listed any more) or `failed` (not loaded this time). It rejects only when nothing could be loaded. The local adapter never fills `failed`. The HTTP adapter asks for 50 at a time and does, when one of several calls fails.
 
 ### Why a request failed
 
@@ -87,11 +87,11 @@ A keyword that is a stock ID, or its six digits when only one vehicle has them, 
 | `vehicleNotAvailable` | The vehicle can no longer be quoted                                 | A similar car or a general quote                                    |
 | `invalidRequest`      | Some details were refused; `fields` names them when the service can | Links to the refused fields, each marked until its value is changed |
 
-An error of any other kind counts as `unconfirmed`. The local services only use `invalidRequest` and `unavailable`; the other codes are tested with test services and shown in the stories.
+An error of any other kind counts as `unconfirmed`. The local services only use `invalidRequest` and `unavailable`. The HTTP adapter uses all of them ([which answer gives which code](api-integration.md#errors)).
 
 ### Sending a request again
 
-The form gives every request an idempotency key: a random UUID that names this one submission (`submissionKeys.ts`).
+The form gives every request an idempotency key: a random UUID that names this one submission (`submissionKeys.ts`, `createIdempotencyKey`).
 
 | What happens                                                                                      | Key       |
 | ------------------------------------------------------------------------------------------------- | --------- |
@@ -102,7 +102,7 @@ The form gives every request an idempotency key: a random UUID that names this o
 
 The key and a copy of the request stay in memory beside the draft. They are never written to storage, the address or a log. A reload forgets them.
 
-**The browser only repeats the key. That a request is stored once depends on the service.** The local services remember their keys until the page closes. A real service must:
+**The browser only repeats the key. That a request is stored once depends on the service.** The local services remember their keys until the page closes, the mock API until it stops. A real service must:
 
 - store the key and the first answer together with the request, in one step, so that two attempts at the same time also give one request;
 - answer a repeat with the first confirmation;
@@ -113,7 +113,7 @@ Without this, the promise "If you try again without changes, we will not receive
 
 ### Where a request goes
 
-`requestMode` in the reference data decides what the pages say. `local` is the default and the only mode in use.
+`requestMode` in the reference data decides what the pages say. `local` is the default. The mock API answers `testSystem`. No service answers `live`.
 
 | Mode         | Before sending                                 | Confirmation                                                                     | Privacy page                         |
 | ------------ | ---------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------ |
@@ -121,7 +121,7 @@ Without this, the promise "If you try again without changes, we will not receive
 | `testSystem` | It goes to a test server; use invented details | A test server received it, CarChief did not                                      | Requests go to a test server         |
 | `live`       | No note                                        | "We received your request", only when the service also says `isSimulated: false` | Neutral text; needs approved wording |
 
-The mode changes words only. It does not choose a service, and no adapter for a test or live service exists.
+The mode changes words only and comes from the service itself, so words and service always match. Which service is used is decided in `src/app/services.ts`.
 
 ### Simulation options
 
@@ -135,7 +135,7 @@ Every operation takes an optional `AbortSignal`. An aborted call rejects with an
 
 ### Contract tests
 
-`src/test/requestServiceContract.ts` does the same for the idempotency key of a `RequestService`.
+The local and the HTTP adapters run the same suites. `src/test/requestServiceContract.ts` does the same for the idempotency key of a `RequestService`.
 
 `src/test/inventorySourceContract.ts` defines the behaviour every `InventorySource` must have. Run it against any new adapter:
 

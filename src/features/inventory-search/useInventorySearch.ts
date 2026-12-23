@@ -7,6 +7,8 @@ export interface InventorySearchState {
   readonly status: RequestStatus;
   /** The newest results; kept while a changed search loads. */
   readonly result: SearchResult | undefined;
+  /** True while Try again runs, so the error and the focus can stay in place. */
+  readonly isRetrying: boolean;
   readonly retry: () => void;
 }
 
@@ -22,5 +24,10 @@ export function useInventorySearch(search: AppliedSearch | null): InventorySearc
           signal,
         ),
   );
-  return { status: request.status, result: request.data, retry: request.retry };
+  return {
+    status: request.status,
+    result: request.data,
+    isRetrying: request.isRetrying,
+    retry: request.retry,
+  };
 }

@@ -96,19 +96,19 @@ for (const width of WIDTHS) {
   });
 }
 
-test('the skip link keeps a confirmation on screen', async ({ page }) => {
+test('the skip link keeps a confirmation on screen', async ({ page, references }) => {
   await page.goto('/quote?stock=STK165047');
   await page.getByRole('combobox', { name: /Destination country/ }).selectOption('LK');
   await page.getByRole('combobox', { name: /Port of arrival/ }).selectOption('LKHBA');
   await page.getByRole('textbox', { name: /Full name/ }).fill('Test Buyer');
   await page.getByRole('textbox', { name: /Email address/ }).fill('buyer@example.test');
   await page.getByRole('button', { name: 'Send quote request' }).click();
-  await expect(page.getByText('DEMO-Q-0001')).toBeVisible();
+  await expect(page.getByText(references.quote)).toBeVisible();
   const skip = page.getByRole('link', { name: 'Skip to main content' });
   await skip.focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('main')).toBeFocused();
-  await expect(page.getByText('DEMO-Q-0001')).toBeVisible();
+  await expect(page.getByText(references.quote)).toBeVisible();
 });
 
 test.describe('an address with a malformed fragment', () => {

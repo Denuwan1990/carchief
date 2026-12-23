@@ -1,3 +1,5 @@
+import { createIdempotencyKey } from '@/services';
+
 /**
  * One idempotency key per draft, so a request that is sent again can be
  * recognised as the same one. Kept in memory only, beside the drafts: the copy
@@ -9,31 +11,34 @@ export interface SubmissionKeys {
   readonly keyFor: (draftKey: string, request: unknown) => string;
   /** True when this draft was sent and nothing has settled it, so the service may already have the request. */
   readonly isPending: (draftKey: string) => boolean;
+  /** Remembers that a request may have arrived: its answer was lost, or nobody waited for it. */
+  readonly markUnclear: (draftKey: string, key: string) => void;
+  /** True when an earlier attempt with the present key may have arrived. */
+  readonly mayHaveArrived: (draftKey: string) => boolean;
   /** Forgets the key and the copy of the request: that request is over, or the visitor cleared it. */
   readonly settle: (draftKey: string) => void;
 }
 
-/** A random UUID (version 4). `crypto.randomUUID` is missing on a page opened over plain HTTP, `getRandomValues` is not. */
-function randomKey(): string {
-  const hex = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte, index) => {
-    const value = index === 6 ? (byte & 0x0f) | 0x40 : index === 8 ? (byte & 0x3f) | 0x80 : byte;
-    return value.toString(16).padStart(2, '0');
-  }).join('');
-  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
-}
-
 export function createSubmissionKeys(): SubmissionKeys {
-  const pending = new Map<string, { readonly key: string; readonly request: string }>();
+  const pending = new Map<
+    string,
+    { readonly key: string; readonly request: string; readonly isUnclear: boolean }
+  >();
   return {
     keyFor: (draftKey, request) => {
       const body = JSON.stringify(request);
       const known = pending.get(draftKey);
       if (known?.request === body) return known.key;
-      const key = randomKey();
-      pending.set(draftKey, { key, request: body });
+      const key = createIdempotencyKey();
+      pending.set(draftKey, { key, request: body, isUnclear: false });
       return key;
     },
     isPending: (draftKey) => pending.has(draftKey),
+    markUnclear: (draftKey, key) => {
+      const known = pending.get(draftKey);
+      if (known?.key === key) pending.set(draftKey, { ...known, isUnclear: true });
+    },
+    mayHaveArrived: (draftKey) => pending.get(draftKey)?.isUnclear === true,
     settle: (draftKey) => {
       pending.delete(draftKey);
     },

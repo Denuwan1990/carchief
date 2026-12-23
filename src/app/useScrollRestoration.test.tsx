@@ -1,5 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -127,6 +128,61 @@ describe('useScrollRestoration', () => {
     await user.click(screen.getByRole('button', { name: 'Back' }));
     await flushFrames();
     expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
+  });
+
+  describe('while the page still loads its vehicles', () => {
+    /** The list above the position grows when it has loaded, and the browser then moves the page with it. */
+    async function goBackToALoadingPage() {
+      const user = userEvent.setup();
+      let pageHeight = 5000;
+      vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockImplementation(() => pageHeight);
+      function LoadingPage() {
+        const { search } = useLocation();
+        const [isLoading, setIsLoading] = useState(true);
+        const finish = () => {
+          setIsLoading(false);
+          pageHeight += 1000;
+          scrollY += 1000;
+        };
+        return search === '?page=2' ? null : (
+          <>
+            <ul aria-busy={isLoading} />
+            <button type="button" onClick={finish}>
+              Vehicles arrive
+            </button>
+          </>
+        );
+      }
+      render(
+        <MemoryRouter initialEntries={['/?browse=slow']}>
+          <Harness />
+          <LoadingPage />
+        </MemoryRouter>,
+      );
+      scrollPageTo(1800);
+      await user.click(screen.getByRole('button', { name: 'Push' }));
+      await user.click(screen.getByRole('button', { name: 'Back' }));
+      await flushFrames();
+      expect(scrollY).toBe(1800);
+      return () => user.click(screen.getByRole('button', { name: 'Vehicles arrive' }));
+    }
+
+    it('keeps the position when the vehicles arrive', async () => {
+      const finish = await goBackToALoadingPage();
+      await finish();
+      await flushFrames();
+      expect(scrollY).toBe(1800);
+    });
+
+    it('stops as soon as the visitor scrolls', async () => {
+      const finish = await goBackToALoadingPage();
+      scrollPageTo(500);
+      await flushFrames();
+      expect(scrollY).toBe(500);
+      await finish();
+      await flushFrames();
+      expect(scrollY).toBe(1500);
+    });
   });
 
   it('asks the browser not to restore on its own, because content loads after the route changes', () => {

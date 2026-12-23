@@ -20,7 +20,14 @@
 | @fontsource-variable/manrope, inter   | 5.3.2   | OFL-1.1      | Self-hosted fonts                               |
 | @fontsource-variable/noto-sans-arabic | 5.3.1   | OFL-1.1      | Self-hosted Arabic font                         |
 
-Development tools are listed in `package.json`.
+Development tools are listed in `package.json`. Two of them serve only the API tests and are never part of a build:
+
+| Package | Version | Licence | Purpose                                                                                       |
+| ------- | ------- | ------- | --------------------------------------------------------------------------------------------- |
+| ajv     | 8.20.0  | MIT     | Checks the answers of the mock and the bodies of the site against the schemas of the contract |
+| js-yaml | 5.6.1   | MIT     | Reads the contract, which is a YAML file                                                      |
+
+The site checks answers with its own decoders, because a schema library in the browser would add weight to every visit.
 
 ## Security audit
 

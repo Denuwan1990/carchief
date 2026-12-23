@@ -1,6 +1,6 @@
 # Security
 
-What the front end does, what it prepares for a host, and what only a server can do. There is no server, account, payment or deployment in this project, so nothing here is active in production.
+What the front end does, what it prepares for a host, and what only a server can do. There is no production server, account, payment or deployment in this project, so nothing here is active in production. The mock API is a test tool for one computer; its limits are in [api-integration.md](api-integration.md#limits-of-the-mock).
 
 ## Rules in the code
 
@@ -8,7 +8,9 @@ What the front end does, what it prepares for a host, and what only a server can
 - **An address is not trusted.** The search is read against fixed lists. The quote page names a stock ID only when it parses, and never repeats other text. A malformed fragment (`#%`) is ignored.
 - **Hidden characters are removed** from text in an address and from what a form sends: control characters and direction overrides, which can show text in another order (`domain/text.ts`). Joiners and marks that languages need stay.
 - **A page that fails stays inside the page frame**, so the header, the footer and unsent drafts are kept.
-- **Personal details stay in memory.** They are never in an address, in storage or in a request to another host.
+- **Personal details stay in memory.** They are never in an address, in storage or in a request to another host. In HTTP mode they are sent once, in the body of a request to the same origin.
+- **An answer is not trusted.** The HTTP client checks status, type and content of every answer. A picture address must be `https` or on the same origin. No text of a server reaches the page or a log.
+- **No cookies are sent** by the HTTP client, and it follows no redirect.
 
 ## Field limits
 
@@ -39,7 +41,7 @@ Lengths count characters (code points) after cleaning, as an OpenAPI `maxLength`
 | `Cache-Control: no-store`, CORS headers | For private pages and the API, once they exist                  | Host, backend |
 
 - **Style hash.** The policy allows one inline style, from React Aria, by its hash. After an update of that package, a browser test fails if the hash changed.
-- **API.** Add its address to `connect-src`.
+- **API.** HTTP mode uses the same origin, so `connect-src 'self'` is enough. An API on another origin needs its address there, and CORS rules on the server.
 - **HSTS.** Browsers remember it, so start with a short `max-age`, raise it to a year when all is well, and add subdomains only when every one uses HTTPS.
 - **Missing files.** A host that answers every unknown path with `index.html` should still answer 404 for a missing file under `/assets`.
 

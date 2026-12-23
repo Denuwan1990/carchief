@@ -1,6 +1,6 @@
 # Journeys
 
-CarChief serves buyers anywhere. The demonstration uses Sri Lanka and the port of Hambantota as one example destination; every list of countries and ports is an example, not the product's scope. All requests go to local simulated services: nothing is sent and nothing is stored.
+CarChief serves buyers anywhere. The demonstration uses Sri Lanka and the port of Hambantota as one example destination; every list of countries and ports is an example, not the product's scope. By default, all requests go to local simulated services: nothing is sent and nothing is stored. In HTTP mode they go to a mock API on the same computer, and the pages say so ([api-integration.md](api-integration.md)).
 
 ## J1: stock quote
 

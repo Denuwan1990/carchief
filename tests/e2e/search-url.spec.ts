@@ -37,7 +37,9 @@ test.describe('search state in the URL', () => {
 
   test('choosing the exact stock ID suggestion searches at once, with one history entry', async ({
     page,
+    listsStockIds,
   }) => {
+    test.skip(!listsStockIds, 'without the list there is nothing to suggest');
     await page.goto('/');
     const field = page.getByRole('combobox', { name: 'Stock ID, make or model' });
     await field.pressSequentially('STK1650');

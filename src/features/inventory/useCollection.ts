@@ -7,6 +7,8 @@ import { useGuardedRequest, type RequestStatus } from './useGuardedRequest';
 export interface CollectionState {
   readonly status: Exclude<RequestStatus, 'idle'> | 'empty';
   readonly vehicles: readonly VehicleSummary[];
+  /** True while Try again runs, so the error and the focus can stay in place. */
+  readonly isRetrying: boolean;
   readonly retry: () => void;
 }
 
@@ -21,5 +23,5 @@ export function useCollection(name: CollectionName): CollectionState {
       : request.status === 'idle'
         ? 'loading'
         : request.status;
-  return { status, vehicles, retry: request.retry };
+  return { status, vehicles, isRetrying: request.isRetrying, retry: request.retry };
 }

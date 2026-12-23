@@ -1,12 +1,14 @@
 # Testing
 
-| Level              | Tool                                                                                            | Location                                      | Command                 |
-| ------------------ | ----------------------------------------------------------------------------------------------- | --------------------------------------------- | ----------------------- |
-| Unit and component | Vitest, jsdom, Testing Library, user-event, jest-dom                                            | `src/**/*.test.{ts,tsx}`                      | `npm test`              |
-| Tooling            | Vitest (Node)                                                                                   | `scripts/**/*.test.ts`, `tests/architecture/` | `npm test`              |
-| Stories            | Vitest browser mode (Chromium via Playwright) with the Storybook plugin and axe                 | `src/**/*.stories.tsx`                        | `npm run test:stories`  |
-| End to end         | Playwright on Chromium, Firefox, WebKit and a 390px phone viewport, with `@axe-core/playwright` | `tests/e2e/`                                  | `npm run test:e2e`      |
-| Coverage           | V8                                                                                              | `coverage/`                                   | `npm run test:coverage` |
+| Level              | Tool                                                                                            | Location                                      | Command                                 |
+| ------------------ | ----------------------------------------------------------------------------------------------- | --------------------------------------------- | --------------------------------------- |
+| Unit and component | Vitest, jsdom, Testing Library, user-event, jest-dom                                            | `src/**/*.test.{ts,tsx}`                      | `npm test`                              |
+| Tooling            | Vitest (Node)                                                                                   | `scripts/**/*.test.ts`, `tests/architecture/` | `npm test`                              |
+| API                | Vitest (Node), real local connections, Ajv                                                      | `tests/integration/`, `tests/contract/`       | `npm run test:api` (also in `npm test`) |
+| Stories            | Vitest browser mode (Chromium via Playwright) with the Storybook plugin and axe                 | `src/**/*.stories.tsx`                        | `npm run test:stories`                  |
+| End to end         | Playwright on Chromium, Firefox, WebKit and a 390px phone viewport, with `@axe-core/playwright` | `tests/e2e/`                                  | `npm run test:e2e`                      |
+| End to end, HTTP   | The same browsers and tests against the mock API, plus service failures                         | `tests/e2e/`, `tests/e2e-http/`               | `npm run test:e2e:http`                 |
+| Coverage           | V8                                                                                              | `coverage/`                                   | `npm run test:coverage`                 |
 
 ## Conventions
 
@@ -19,7 +21,7 @@
 
 - **Domain rules** (`src/domain`): table-driven, one row per case, including boundaries and invalid input.
 - **Fixtures** (`src/data/fixtures.test.ts`): the demo data obeys the domain rules (canonical unique stock IDs, valid prices, real collection members, compatible ports, licensed images only).
-- **Service contracts** (`src/test/inventorySourceContract.ts`): behaviour every `InventorySource` must have. The local adapter also has tests for latency (fake timers), injected failures, retry after failure and abort.
+- **Service contracts** (`src/test/inventorySourceContract.ts`): behaviour every `InventorySource` must have, run on the local and on the HTTP adapter. The local adapter also has tests for latency (fake timers), injected failures, retry after failure and abort.
 - **Requests sent again** (`src/test/requestServiceContract.ts`, `submissionKeys.test.ts`, `src/app/duplicateProtection.test.tsx`): what a service must do with an idempotency key, and when both forms keep it or make a new one.
 - **Where a request goes** (`requestModes.test.tsx`): the words before and after sending in each request mode.
 - **Failures** (`LookupSource` in `src/test/lookupSource.ts`, `submitFailures.test.tsx`): vehicles that fail or are not listed any more, and every reason a request can fail, in both request forms.
@@ -53,6 +55,15 @@ Story tests run axe on every story (`a11y.test: 'error'`), so a violation fails 
 | `layout-stability.spec.ts`   | The quote page does not jump while the vehicle loads                                                                                                                                                                                                                                                                      |
 | `visit-memory.spec.ts`       | Language, currency and destination after a reload and in a new tab; damaged stored values; drafts after Back, reload and Clear draft; no personal detail in browser storage                                                                                                                                               |
 | `photographs.spec.ts`        | Local AVIF files at a fitting size, photographs far below the fold waiting, no page movement when they arrive, the preview note and its credits link, the hero pictures from tablet to desktop in three languages (vehicles whole, words clear of them and at least 4.5:1), and no hero picture download on phones        |
+
+## The same tests in HTTP mode
+
+`playwright.http.config.ts` starts a mock with test scenarios and runs every spec above again on the HTTP build. Three things differ, and `tests/e2e/fixtures.ts` holds them: the form of a reference, the wait for the reference data after opening a page, and the missing link to a photo credit. Two more projects repeat the journeys with a stock that lists no stock IDs, or only some.
+
+| Spec in `tests/e2e-http` | What it covers                                                                                                                                                                                                                                            |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `browsing.spec.ts`       | Photographs from the service; a failed, slow or wrong start; a failed search and collection that recover in place; a saved vehicle that stays when it cannot be loaded; Arabic at 320 and 1280; axe on these states; the site never sends the test header |
+| `requests.spec.ts`       | What is sent and confirmed; a lost answer repeated with the same key and body; unavailable, too many requests, a refused email, a vehicle that was sold; French and Arabic at 320; axe on these states                                                    |
 
 ## Coverage
 

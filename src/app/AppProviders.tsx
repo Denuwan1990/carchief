@@ -26,7 +26,7 @@ import {
 import { StickyInsetProvider } from '@/ui';
 
 import { createCurrencyStore, createDestinationStore } from './preferenceStores';
-import { createServices, initialReferenceData } from './services';
+import { createServices, initialReferenceData, type AppServices } from './services';
 
 /** Storage keys of the saved and compared vehicles. Only stock IDs are written under them. */
 export const SELECTION_KEYS = { saved: 'carchief.saved', compare: 'carchief.compare' } as const;
@@ -35,13 +35,15 @@ export interface AppProvidersProps {
   readonly children: ReactNode;
   /** Search options, currencies, destinations and the request mode. Default: the local data, ready at once. */
   readonly referenceData?: ReferenceData | undefined;
-  /** Replaces the local inventory (tests and stories simulate latency or failure this way). */
+  /** The services that `referenceData` belongs to. Default: the configured ones, without a delay. */
+  readonly services?: AppServices | undefined;
+  /** Replaces the inventory (tests and stories simulate latency or failure this way). */
   readonly inventorySource?: InventorySource | undefined;
   readonly initialCompare?: readonly StockId[] | undefined;
   readonly initialSaved?: readonly StockId[] | undefined;
   /** Starting destination (tests and stories). The app starts with none. */
   readonly initialDestination?: DestinationSelection | undefined;
-  /** Request services. Default: simulated, with no delay (the app passes a delay so sending is visible). */
+  /** Replace one request service (tests and stories). */
   readonly quoteService?: QuoteService | undefined;
   readonly sourcingService?: SourcingService | undefined;
   /**
@@ -87,6 +89,7 @@ function RouterBridge({ children }: { readonly children: ReactNode }) {
 export function AppProviders({
   children,
   referenceData = initialReferenceData ?? undefined,
+  services,
   inventorySource,
   initialCompare,
   initialSaved,
@@ -100,6 +103,7 @@ export function AppProviders({
   }
   const { catalogue, currencies, countryCodes, ports, requestMode } = referenceData;
   const [defaults] = useState(createServices);
+  const { inventory, quote, sourcing } = services ?? defaults;
   const stores = useMemo(() => {
     if (selectionStorage === undefined) return undefined;
     const isKnown = knownStockIdRule(catalogue);
@@ -118,7 +122,7 @@ export function AppProviders({
     <RouterBridge>
       <StickyInsetProvider>
         <CurrencyProvider currencies={currencies} store={stores?.currency}>
-          <InventoryProvider source={inventorySource ?? defaults.inventory} catalogue={catalogue}>
+          <InventoryProvider source={inventorySource ?? inventory} catalogue={catalogue}>
             <DestinationProvider
               countries={countryCodes}
               ports={ports}
@@ -126,8 +130,8 @@ export function AppProviders({
               store={stores?.destination}
             >
               <EnquiryServicesProvider
-                quote={quoteService ?? defaults.quote}
-                sourcing={sourcingService ?? defaults.sourcing}
+                quote={quoteService ?? quote}
+                sourcing={sourcingService ?? sourcing}
                 contactCountries={contactCountries}
                 requestMode={requestMode}
               >

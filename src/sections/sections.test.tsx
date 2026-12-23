@@ -4,7 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { NumericRange } from '@/domain';
 import type { InterfaceLanguage } from '@/i18n';
-import { LocalInventorySource, localReferenceData, type ReferenceData, type RequestMode } from '@/services';
+import {
+  LocalInventorySource,
+  localReferenceData,
+  type CollectionName,
+  type ReferenceData,
+  type RequestMode,
+} from '@/services';
 import { renderInApp } from '@/test/renderApp';
 
 import { AnnouncementBar } from './AnnouncementBar';
@@ -291,6 +297,31 @@ describe('ShippingSection', () => {
     expect(screen.getByRole('radio', { name: /Hambantota/ })).toBeChecked();
     expect(screen.getByText('Selected')).toBeVisible();
     expect(screen.getByText('Shipping information and quotes now use Hambantota.')).toBeInTheDocument();
+  });
+});
+
+describe('CollectionSection that could not be loaded', () => {
+  it('keeps the focus while Try again runs, then moves it to the heading', async () => {
+    const user = userEvent.setup();
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let calls = 0;
+    class HeldSource extends LocalInventorySource {
+      override async listCollection(name: CollectionName, signal?: AbortSignal) {
+        calls += 1;
+        if (calls === 1) throw new Error('unavailable');
+        await held;
+        return super.listCollection(name, signal);
+      }
+    }
+    renderInApp(<CollectionSection kind="premium" />, { inventorySource: new HeldSource() });
+    await user.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(screen.getByRole('button', { name: /Try again/ })).toHaveFocus();
+    release();
+    expect((await screen.findAllByRole('article')).length).toBeGreaterThan(0);
+    expect(screen.getByRole('heading', { name: 'Premium Collection' })).toHaveFocus();
   });
 });
 

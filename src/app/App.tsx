@@ -7,13 +7,14 @@ import { AppProviders } from './AppProviders';
 import { AppRoutes } from './AppRoutes';
 import { ErrorBoundary } from './ErrorBoundary';
 import { createLanguageStore } from './preferenceStores';
-import { createServices } from './services';
+import { ReferenceDataGate } from './ReferenceDataGate';
+import { createServices, initialReferenceData } from './services';
 
 /** Read once: session storage lasts for this tab and is cleared when the tab closes. */
 const selectionStorage = readSessionStorage();
 const languageStore = createLanguageStore(selectionStorage);
 
-/** Simulated requests take a short, fixed time so the sending state is visible. Nothing leaves the browser. */
+/** In local mode requests take a short, fixed time, so the sending state is visible, and nothing leaves the browser. */
 const services = createServices({ latencyMs: 900 });
 
 export function App() {
@@ -21,14 +22,17 @@ export function App() {
     <LocaleProvider store={languageStore}>
       <ErrorBoundary>
         <BrowserRouter>
-          <AppProviders
-            selectionStorage={selectionStorage}
-            inventorySource={services.inventory}
-            quoteService={services.quote}
-            sourcingService={services.sourcing}
-          >
-            <AppRoutes />
-          </AppProviders>
+          <ReferenceDataGate initial={initialReferenceData} source={services.referenceData}>
+            {(referenceData) => (
+              <AppProviders
+                selectionStorage={selectionStorage}
+                referenceData={referenceData}
+                services={services}
+              >
+                <AppRoutes />
+              </AppProviders>
+            )}
+          </ReferenceDataGate>
         </BrowserRouter>
       </ErrorBoundary>
     </LocaleProvider>

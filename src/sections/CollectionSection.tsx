@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
 
 import { useDestination, useDestinationNames } from '@/features/destination';
-import { useCollection } from '@/features/inventory';
+import { useCollection, useRetryFocus } from '@/features/inventory';
 import { ConnectedVehicleGrid } from '@/features/vehicle-collection';
 import { Button, ButtonLink, Container, EmptyState, ErrorState, Surface, cx, useMediaQuery } from '@/ui';
 
@@ -44,7 +44,13 @@ export function CollectionSection({ kind }: { readonly kind: CollectionKind }) {
   const [isExpanded, setIsExpanded] = useState(false);
   const focusFirstRevealed = useRef(false);
   const gridRef = useRef<HTMLDivElement>(null);
-  const isReady = collection.status === 'ready';
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const { status, isRetrying } = collection;
+  const retry = useRetryFocus(
+    { status: status === 'empty' ? 'ready' : status, isRetrying, retry: collection.retry },
+    headingRef,
+  );
+  const isReady = status === 'ready';
   const hiddenCount =
     isWide || isExpanded || !isReady ? 0 : Math.max(0, collection.vehicles.length - PHONE_INITIAL_VEHICLES);
   const shownVehicles =
@@ -68,6 +74,7 @@ export function CollectionSection({ kind }: { readonly kind: CollectionKind }) {
       <Container>
         <SectionHeading
           id={id}
+          headingRef={headingRef}
           title={intl.formatMessage(title)}
           description={
             <>
@@ -82,16 +89,17 @@ export function CollectionSection({ kind }: { readonly kind: CollectionKind }) {
             </ButtonLink>
           }
         />
-        {collection.status === 'error' ? (
+        {status === 'error' || isRetrying ? (
           <ErrorState
             headingLevel={3}
             title={intl.formatMessage(m.errorTitle)}
             description={intl.formatMessage(m.errorDescription)}
             retryLabel={intl.formatMessage(m.retry)}
             retryingLabel={intl.formatMessage(m.retrying)}
-            onRetry={collection.retry}
+            isRetrying={isRetrying}
+            onRetry={retry}
           />
-        ) : collection.status === 'empty' ? (
+        ) : status === 'empty' ? (
           <EmptyState
             headingLevel={3}
             title={intl.formatMessage(m.emptyTitle)}

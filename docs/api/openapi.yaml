@@ -1,0 +1,1138 @@
+# PROPOSED CONTRACT, NOT APPROVED. It needs agreement with a backend team.
+# It is derived from what this application needs. It does not describe any existing CarChief API.
+# How the application uses it, and what a real service must add: docs/api-integration.md.
+openapi: 3.1.1
+info:
+  title: CarChief buyer API (proposal)
+  version: 0.2.1
+  summary: Public stock search, reference data, and quotation and sourcing requests.
+  description: |
+    A proposal for discussion. Names, limits and codes are assumptions until a backend team agrees.
+    All examples are synthetic.
+
+    Rules for the whole contract
+
+    - Money is in whole US dollars. Shipping, duty and tax are never part of a vehicle price.
+    - Text lengths count Unicode code points, after hidden control characters are removed.
+    - A list parameter is repeated (`fuel=petrol&fuel=hybrid`). Within one list any value matches;
+      different filters must all match. Any other repeated or unknown parameter is a 400.
+    - Request bodies refuse unknown fields. Clients ignore unknown response fields, so a new optional
+      response field is a compatible change. A new value in an enumeration is not: it needs notice.
+    - Every error is a problem document (RFC 9457). Clients read `type`, never `title` or `detail`.
+    - Errors and logs never repeat contact details or message text.
+    - Reading is safe to repeat. A POST is safe to repeat only with the same `Idempotency-Key` and body.
+servers:
+  - url: /api/v1
+    description: >-
+      Same origin as the site, behind a gateway or proxy. No CORS is needed and the content security
+      policy (`connect-src 'self'`) stays as it is.
+tags:
+  - name: Stock
+    description: Public vehicle data
+  - name: Reference data
+    description: Values the forms and filters offer
+  - name: Requests
+    description: Personal data. Write only, there is no way to read a request back.
+paths:
+  /vehicles:
+    get:
+      operationId: searchVehicles
+      tags: [Stock]
+      summary: Search, filter, sort and page through vehicles
+      description: |
+        Journey: homepage search, shop-by links, More filters (which needs only `total`).
+
+        `q` is read in this order. (1) A complete stock ID, or its six digits when exactly one vehicle has
+        them: that vehicle only, every filter is ignored, and `matchedStockId` is set. Two vehicles with the
+        same digits give no match; the server never guesses. (2) Otherwise words in any order: each must be
+        in the make, model or variant, or be the whole year. Digits of any script are read.
+
+        A page past the end answers with the last page. A price filter leaves out vehicles without a public
+        price. Sorting by price puts them last. Equal values keep a stable order, so no vehicle is repeated
+        or lost between pages.
+      security: []
+      parameters:
+        - name: q
+          in: query
+          description: Free text or a stock ID
+          schema: { type: string, maxLength: 100 }
+          examples:
+            stockId: { value: STK165047 }
+            words: { value: toyota 2021 }
+        - name: make
+          in: query
+          description: Exact name from the reference data
+          schema: { $ref: '#/components/schemas/VehicleName' }
+        - name: model
+          in: query
+          description: Exact name from the reference data. Usually sent with `make`.
+          schema: { $ref: '#/components/schemas/VehicleName' }
+        - name: bodyType
+          in: query
+          schema: { $ref: '#/components/schemas/BodyType' }
+        - name: yearFrom
+          in: query
+          description: Must not be later than `yearTo`
+          schema: { $ref: '#/components/schemas/ModelYear' }
+        - name: yearTo
+          in: query
+          schema: { $ref: '#/components/schemas/ModelYear' }
+        - name: priceMinUsd
+          in: query
+          description: Must not be higher than `priceMaxUsd`
+          schema: { $ref: '#/components/schemas/PriceFilterUsd' }
+        - name: priceMaxUsd
+          in: query
+          schema: { $ref: '#/components/schemas/PriceFilterUsd' }
+        - name: mileageMaxKm
+          in: query
+          description: Upper limit, included
+          schema: { type: integer, minimum: 0, maximum: 1000000 }
+        - name: fuel
+          in: query
+          schema:
+            { type: array, maxItems: 5, uniqueItems: true, items: { $ref: '#/components/schemas/FuelType' } }
+        - name: transmission
+          in: query
+          schema:
+            {
+              type: array,
+              maxItems: 3,
+              uniqueItems: true,
+              items: { $ref: '#/components/schemas/Transmission' },
+            }
+        - name: colour
+          in: query
+          schema:
+            {
+              type: array,
+              maxItems: 9,
+              uniqueItems: true,
+              items: { $ref: '#/components/schemas/VehicleColour' },
+            }
+        - name: steering
+          in: query
+          schema:
+            { type: array, maxItems: 2, uniqueItems: true, items: { $ref: '#/components/schemas/Steering' } }
+        - name: sourceCountry
+          in: query
+          description: Market the vehicle was bought in
+          schema:
+            {
+              type: array,
+              maxItems: 50,
+              uniqueItems: true,
+              items: { $ref: '#/components/schemas/CountryCode' },
+            }
+        - name: stockLocation
+          in: query
+          description: Country where the vehicle waits for shipping
+          schema:
+            {
+              type: array,
+              maxItems: 50,
+              uniqueItems: true,
+              items: { $ref: '#/components/schemas/CountryCode' },
+            }
+        - name: discount
+          in: query
+          schema: { $ref: '#/components/schemas/DiscountBand' }
+        - name: sort
+          in: query
+          schema: { $ref: '#/components/schemas/VehicleSort' }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 999, default: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 48, default: 12 }
+      responses:
+        '200':
+          description: One page of results. No match is a normal answer with `total` 0.
+          headers:
+            Cache-Control: { $ref: '#/components/headers/ShortCache' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SearchResult' }
+              examples:
+                exactStockId: { $ref: '#/components/examples/SearchExact' }
+                nothingFound: { $ref: '#/components/examples/SearchEmpty' }
+        '400': { $ref: '#/components/responses/InvalidQuery' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+  /vehicles/batch:
+    get:
+      operationId: getVehicles
+      tags: [Stock]
+      summary: Several vehicles by stock ID
+      description: |
+        Journey: comparison (up to three) and saved vehicles. One request replaces one request for each
+        vehicle. `items` and `missing` together hold every distinct ID that was asked for. A client with more than
+        50 IDs sends several requests. This fixed path comes before `/vehicles/{stockId}` (OpenAPI 3.1.1,
+        section 4.8.8.1), and `batch` can never be a stock ID, because a stock ID holds a digit.
+      security: []
+      parameters:
+        - name: ids
+          in: query
+          required: true
+          description: Repeated, for example `ids=STK165047&ids=CCD-104233`
+          schema:
+            {
+              type: array,
+              minItems: 1,
+              maxItems: 50,
+              uniqueItems: true,
+              items: { $ref: '#/components/schemas/StockId' },
+            }
+      responses:
+        '200':
+          description: The vehicles found, in the order asked for, and the IDs that are not listed
+          headers:
+            Cache-Control: { $ref: '#/components/headers/ShortCache' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VehicleBatch' }
+              examples:
+                oneMissing: { $ref: '#/components/examples/BatchOneMissing' }
+        '400': { $ref: '#/components/responses/InvalidQuery' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+  /vehicles/{stockId}:
+    get:
+      operationId: getVehicle
+      tags: [Stock]
+      summary: One vehicle
+      description: |
+        Journey: the quote page. A reserved or sold vehicle that is still listed is a 200 with its
+        `availability`, so the page can explain it. Only an ID that is not listed is a 404.
+      security: []
+      parameters:
+        - name: stockId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/StockId' }
+          example: STK165047
+      responses:
+        '200':
+          description: The vehicle
+          headers:
+            Cache-Control: { $ref: '#/components/headers/ShortCache' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VehicleSummary' }
+              examples:
+                available: { $ref: '#/components/examples/VehicleAvailable' }
+        '400': { $ref: '#/components/responses/InvalidQuery' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+  /collections/{name}:
+    get:
+      operationId: listCollection
+      tags: [Stock]
+      summary: A curated homepage list
+      description: 'Journey: homepage. An empty collection is a 200 with no items. Order is part of the answer.'
+      security: []
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: { type: string, enum: [latestArrivals, premium, recommended] }
+      responses:
+        '200':
+          description: Vehicles in display order
+          headers:
+            Cache-Control: { $ref: '#/components/headers/ShortCache' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VehicleCollection' }
+              examples:
+                empty: { value: { items: [] } }
+        '404': { $ref: '#/components/responses/UnknownRoute' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+  /reference-data:
+    get:
+      operationId: getReferenceData
+      tags: [Reference data]
+      summary: Filter options with counts, currencies and destinations
+      description: |
+        Journey: every page, once at the start. Country names, currency names and telephone codes are not
+        here: the browser and the application have them in the language of the visitor.
+      security: []
+      responses:
+        '200':
+          description: Values that a browser may keep for some minutes
+          headers:
+            Cache-Control:
+              description: For example `public, max-age=300`
+              schema: { type: string }
+            ETag:
+              description: Lets a browser ask whether the data changed
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReferenceData' }
+              examples:
+                small: { $ref: '#/components/examples/ReferenceDataSmall' }
+        '304':
+          description: Not changed since the given ETag. It repeats both headers of the 200.
+          headers:
+            Cache-Control: { schema: { type: string } }
+            ETag: { schema: { type: string } }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+  /quote-requests:
+    post:
+      operationId: createQuoteRequest
+      tags: [Requests]
+      summary: Ask for a price for one vehicle, or a general quote
+      description: |
+        Journey: quotation. Without `stockId` it is a general quote and needs a `message`.
+        The server answers 201 only after the request is safely stored.
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        description: At most 32 KiB
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuoteRequest' }
+            examples:
+              vehicle: { $ref: '#/components/examples/QuoteForVehicle' }
+              general: { $ref: '#/components/examples/QuoteGeneral' }
+      responses:
+        '201': { $ref: '#/components/responses/RequestReceived' }
+        '400': { $ref: '#/components/responses/MalformedRequest' }
+        '409': { $ref: '#/components/responses/QuoteConflict' }
+        '413': { $ref: '#/components/responses/ContentTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/InvalidFields' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+  /sourcing-requests:
+    post:
+      operationId: createSourcingRequest
+      tags: [Requests]
+      summary: Ask CarChief to find a vehicle
+      description: |
+        Journey: guided sourcing for a first-time buyer. Every wish is optional; a destination country is
+        enough. The server answers 201 only after the request is safely stored.
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        description: At most 32 KiB
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SourcingRequest' }
+            examples:
+              family: { $ref: '#/components/examples/SourcingFamilyCar' }
+      responses:
+        '201': { $ref: '#/components/responses/RequestReceived' }
+        '400': { $ref: '#/components/responses/MalformedRequest' }
+        '409': { $ref: '#/components/responses/RequestInProgress' }
+        '413': { $ref: '#/components/responses/ContentTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/InvalidFields' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+components:
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: |
+        A random UUID for one submission. A repeat after an unclear result sends the same key and the same
+        body, and gets the first answer again, so one request is stored. A changed form gets a new key.
+        Only a stored request uses up a key: after an error answer the same key may be sent again.
+        The server looks for a stored key before any other check, so a repeat of a stored request never gets
+        an error such as `vehicle-not-available`.
+        The server keeps a key for at least 24 hours (to be agreed). Follows the idea of the IETF draft
+        `draft-ietf-httpapi-idempotency-key-header`, which is not a standard yet.
+      schema: { type: string, format: uuid, minLength: 36, maxLength: 36 }
+      example: 2f1c0d5e-7a0b-4a53-9a43-0d6f3f1f9f10
+  headers:
+    RetryAfter:
+      description: Seconds to wait before another try
+      schema: { type: integer, minimum: 0 }
+    ShortCache:
+      description: Stock changes, so keep answers for a short time only, for example `public, max-age=60`
+      schema: { type: string }
+    NoStore:
+      description: Always `no-store`
+      schema: { type: string, const: no-store }
+  responses:
+    RequestReceived:
+      description: Stored. There is no address to read it back, so there is no `Location` header.
+      headers:
+        Cache-Control: { $ref: '#/components/headers/NoStore' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/RequestConfirmation' }
+          examples:
+            received: { $ref: '#/components/examples/Confirmation' }
+    InvalidQuery:
+      description: A parameter is unknown, repeated by mistake, out of range or in the wrong form
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            inverted: { $ref: '#/components/examples/ProblemInvertedRange' }
+    MalformedRequest:
+      description: The body is not JSON, or the `Idempotency-Key` is missing or not a UUID
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            malformed: { $ref: '#/components/examples/ProblemMalformed' }
+    NotFound:
+      description: Not listed. A client trusts this only with the type `/problems/vehicle-not-found`, never a bare 404 or another type.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            unknown: { $ref: '#/components/examples/ProblemNotFound' }
+    UnknownRoute:
+      description: No such path or collection. It never means that a vehicle is not listed.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            route: { $ref: '#/components/examples/ProblemRoute' }
+    QuoteConflict:
+      description: |
+        `vehicle-not-available`: reserved, sold or not listed any more since the page was opened.
+        `request-in-progress`: the same key is still being handled; repeat with the same key.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            sold: { $ref: '#/components/examples/ProblemVehicleNotAvailable' }
+            inProgress: { $ref: '#/components/examples/ProblemInProgress' }
+    RequestInProgress:
+      description: '`request-in-progress`: the same key is still being handled; repeat with the same key.'
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            inProgress: { $ref: '#/components/examples/ProblemInProgress' }
+    ContentTooLarge:
+      description: The body is larger than 32 KiB
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            tooLarge: { $ref: '#/components/examples/ProblemTooLarge' }
+    UnsupportedMediaType:
+      description: The body is not `application/json`
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            mediaType: { $ref: '#/components/examples/ProblemMediaType' }
+    InvalidFields:
+      description: |
+        `invalid-fields`: one or more fields, listed in `errors`.
+        `idempotency-key-reused`: the key was used before with another body.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            fields: { $ref: '#/components/examples/ProblemInvalidFields' }
+            keyReused: { $ref: '#/components/examples/ProblemKeyReused' }
+    RateLimited:
+      description: Too many requests from one client
+      headers:
+        Retry-After: { $ref: '#/components/headers/RetryAfter' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            limited: { $ref: '#/components/examples/ProblemRateLimited' }
+    Unavailable:
+      description: The service refuses work for now. A POST with this answer was not stored.
+      headers:
+        Retry-After: { $ref: '#/components/headers/RetryAfter' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            unavailable: { $ref: '#/components/examples/ProblemUnavailable' }
+    UnexpectedError:
+      description: Any other failure. For a POST the client must assume that the result is not known.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            internal: { $ref: '#/components/examples/ProblemInternal' }
+            forbidden: { $ref: '#/components/examples/ProblemForbidden' }
+            method: { $ref: '#/components/examples/ProblemMethod' }
+  schemas:
+    StockId:
+      type: string
+      description: |
+        The only identity of a vehicle. Capital letters, digits and hyphens, with at least one digit.
+        The exact format, and whether an ID is ever used again, must be agreed.
+        Until then the site reads only the two formats of the demonstration, `STK` with six digits and `CCD-`
+        with six digits, and leaves out a vehicle with any other ID.
+      minLength: 3
+      maxLength: 20
+      pattern: '^(?=.*[0-9])[A-Z0-9]+(?:-[A-Z0-9]+)*$'
+    CountryCode:
+      type: string
+      description: ISO 3166-1 alpha-2
+      pattern: '^[A-Z]{2}$'
+    PortCode:
+      type: string
+      description: UN/LOCODE without a space. The first two letters are the country.
+      pattern: '^[A-Z]{2}[A-Z2-9]{3}$'
+    CurrencyCode:
+      type: string
+      description: ISO 4217
+      pattern: '^[A-Z]{3}$'
+    VehicleName:
+      type: string
+      description: A make or a model
+      minLength: 1
+      maxLength: 60
+    ModelYear:
+      type: integer
+      description: 1990 up to the next calendar year. The server checks the upper end, because it moves.
+      minimum: 1990
+      maximum: 2100
+    PriceFilterUsd: { type: integer, minimum: 0, maximum: 500000 }
+    BudgetUsd:
+      type: integer
+      description: The upper limit is far above any price. It stops a typing mistake.
+      minimum: 1
+      maximum: 10000000
+    BodyType: { type: string, enum: [hatchback, sedan, wagon, suv, mpv, van, pickup, coupe] }
+    FuelType: { type: string, enum: [petrol, diesel, hybrid, pluginHybrid, electric] }
+    Transmission: { type: string, enum: [automatic, cvt, manual] }
+    VehicleColour: { type: string, enum: [white, pearlWhite, black, silver, grey, blue, red, green, beige] }
+    Steering:
+      type: string
+      description: Side of the steering wheel. Many destinations accept only one.
+      enum: [right, left]
+    Availability: { type: string, enum: [inStock, reserved, unavailable] }
+    DiscountBand:
+      type: string
+      description: |
+        Reduction from the previous price, rounded to one decimal place. `any`: every reduced price.
+        `upTo5`: up to 5%. `fiveTo10`: more than 5% and up to 10%. `over10`: more than 10%.
+      enum: [any, upTo5, fiveTo10, over10]
+    VehicleSort:
+      type: string
+      enum: [recommended, priceLowToHigh, priceHighToLow, newestYear, lowestMileage]
+      default: recommended
+    Price:
+      description: A missing price is a state of its own. It is never sent as 0.
+      oneOf:
+        - type: object
+          title: Known price
+          required: [kind, amountUsd]
+          properties:
+            kind: { const: known }
+            amountUsd: { type: integer, minimum: 1 }
+        - type: object
+          title: Reduced price
+          description: '`previousUsd` is higher than `amountUsd`.'
+          required: [kind, amountUsd, previousUsd]
+          properties:
+            kind: { const: discounted }
+            amountUsd: { type: integer, minimum: 1 }
+            previousUsd: { type: integer, minimum: 2 }
+        - type: object
+          title: No public price
+          description: '`onRequest`: ask the seller. `unknown`: not priced yet.'
+          required: [kind]
+          properties:
+            kind: { enum: [onRequest, unknown] }
+    ImageUrl:
+      type: string
+      description: HTTPS, or a path on the same site. The site must allow the host in its content security policy.
+      format: uri-reference
+      maxLength: 2048
+      pattern: '^(?:https://[^\s\\/]|/(?![/\\]))[^\s\\]*$'
+    VehicleImage:
+      type: object
+      required: [url, width, height, isActualVehicle]
+      properties:
+        url: { $ref: '#/components/schemas/ImageUrl' }
+        width: { type: integer, minimum: 1 }
+        height: { type: integer, minimum: 1 }
+        isActualVehicle:
+          type: boolean
+          description: False when the picture shows the same model but not this vehicle. The page then says so.
+        alternatives:
+          type: array
+          description: |
+            Every size of the picture in every format, including the file of `url`. A browser takes the first
+            format it can show and then looks only at the sizes of that format, so a size that is missing
+            from a format is never used.
+          maxItems: 12
+          items:
+            type: object
+            required: [url, width, mediaType]
+            properties:
+              url: { $ref: '#/components/schemas/ImageUrl' }
+              width: { type: integer, minimum: 1 }
+              mediaType: { type: string, enum: [image/avif, image/webp, image/jpeg] }
+    VehicleSummary:
+      type: object
+      description: What a card, a list, a comparison or a quote needs. An absent optional field means "not stated".
+      required:
+        - stockId
+        - make
+        - model
+        - year
+        - bodyType
+        - fuel
+        - transmission
+        - mileageKm
+        - price
+        - availability
+        - isNewArrival
+        - stockLocationCountryCode
+      properties:
+        stockId: { $ref: '#/components/schemas/StockId' }
+        make: { $ref: '#/components/schemas/VehicleName' }
+        model: { $ref: '#/components/schemas/VehicleName' }
+        variant: { type: string, minLength: 1, maxLength: 80 }
+        year: { type: integer, minimum: 1900, maximum: 2100 }
+        bodyType: { $ref: '#/components/schemas/BodyType' }
+        fuel: { $ref: '#/components/schemas/FuelType' }
+        transmission: { $ref: '#/components/schemas/Transmission' }
+        mileageKm: { type: integer, minimum: 0 }
+        engineCc: { type: integer, minimum: 1 }
+        price: { $ref: '#/components/schemas/Price' }
+        availability: { $ref: '#/components/schemas/Availability' }
+        isNewArrival: { type: boolean }
+        stockLocationCountryCode: { $ref: '#/components/schemas/CountryCode' }
+        sourceCountryCode: { $ref: '#/components/schemas/CountryCode' }
+        colour: { $ref: '#/components/schemas/VehicleColour' }
+        steering: { $ref: '#/components/schemas/Steering' }
+        image: { $ref: '#/components/schemas/VehicleImage' }
+    SearchResult:
+      type: object
+      required: [items, total, page, pageCount, matchedStockId]
+      properties:
+        items: { type: array, maxItems: 48, items: { $ref: '#/components/schemas/VehicleSummary' } }
+        total: { type: integer, minimum: 0, description: Every match on all pages }
+        page: { type: integer, minimum: 1, description: The page really returned }
+        pageCount: { type: integer, minimum: 1, description: 1 when nothing matches }
+        matchedStockId:
+          description: Set when `q` named one listed stock ID
+          oneOf:
+            - { $ref: '#/components/schemas/StockId' }
+            - { type: 'null' }
+    VehicleBatch:
+      type: object
+      required: [items, missing]
+      properties:
+        items: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/VehicleSummary' } }
+        missing: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/StockId' } }
+    VehicleCollection:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, maxItems: 24, items: { $ref: '#/components/schemas/VehicleSummary' } }
+    Count: { type: integer, minimum: 0 }
+    ReferenceData:
+      type: object
+      required: [isTestSystem, catalogue, currencies, destinations]
+      properties:
+        isTestSystem:
+          type: boolean
+          description: |
+            True when requests go to a test or demonstration system. The forms say so before anybody sends
+            personal details, because a confirmation comes too late for that.
+        catalogue: { $ref: '#/components/schemas/Catalogue' }
+        currencies:
+          type: array
+          description: The first one is the default. US dollars must be in the list with the rate 1.
+          minItems: 1
+          maxItems: 50
+          items: { $ref: '#/components/schemas/Currency' }
+        destinations:
+          type: object
+          required: [countries, ports]
+          properties:
+            countries: { type: array, maxItems: 250, items: { $ref: '#/components/schemas/CountryCode' } }
+            ports: { type: array, maxItems: 2000, items: { $ref: '#/components/schemas/Port' } }
+    Catalogue:
+      type: object
+      description: Options that exist in stock, with the number of vehicles. An option without stock is left out, except a price band.
+      required:
+        - total
+        - newestYear
+        - makes
+        - bodyTypes
+        - fuels
+        - transmissions
+        - colours
+        - steerings
+        - sourceCountries
+        - stockLocations
+        - discounts
+        - priceBands
+      properties:
+        total: { $ref: '#/components/schemas/Count' }
+        newestYear:
+          { type: [integer, 'null'], minimum: 1900, maximum: 2100, description: Null when there is no stock }
+        makes: { type: array, maxItems: 200, items: { $ref: '#/components/schemas/CatalogueMake' } }
+        bodyTypes:
+          {
+            type: array,
+            items:
+              {
+                type: object,
+                required: [value, count],
+                properties:
+                  {
+                    value: { $ref: '#/components/schemas/BodyType' },
+                    count: { $ref: '#/components/schemas/Count' },
+                  },
+              },
+          }
+        fuels:
+          {
+            type: array,
+            items:
+              {
+                type: object,
+                required: [value, count],
+                properties:
+                  {
+                    value: { $ref: '#/components/schemas/FuelType' },
+                    count: { $ref: '#/components/schemas/Count' },
+                  },
+              },
+          }
+        transmissions:
+          {
+            type: array,
+            items:
+              {
+                type: object,
+                required: [value, count],
+                properties:
+                  {
+                    value: { $ref: '#/components/schemas/Transmission' },
+                    count: { $ref: '#/components/schemas/Count' },
+                  },
+              },
+          }
+        colours:
+          {
+            type: array,
+            items:
+              {
+                type: object,
+                required: [value, count],
+                properties:
+                  {
+                    value: { $ref: '#/components/schemas/VehicleColour' },
+                    count: { $ref: '#/components/schemas/Count' },
+                  },
+              },
+          }
+        steerings:
+          {
+            type: array,
+            items:
+              {
+                type: object,
+                required: [value, count],
+                properties:
+                  {
+                    value: { $ref: '#/components/schemas/Steering' },
+                    count: { $ref: '#/components/schemas/Count' },
+                  },
+              },
+          }
+        sourceCountries: { type: array, items: { $ref: '#/components/schemas/CountryCount' } }
+        stockLocations: { type: array, items: { $ref: '#/components/schemas/CountryCount' } }
+        discounts:
+          {
+            type: array,
+            items:
+              {
+                type: object,
+                required: [value, count],
+                properties:
+                  {
+                    value: { $ref: '#/components/schemas/DiscountBand' },
+                    count: { $ref: '#/components/schemas/Count' },
+                  },
+              },
+          }
+        priceBands:
+          type: array
+          description: Shortcuts "up to" or "and above", so each has exactly one limit. They may overlap.
+          maxItems: 12
+          items:
+            type: object
+            required: [minUsd, maxUsd, count]
+            properties:
+              minUsd: { type: [integer, 'null'], minimum: 0 }
+              maxUsd: { type: [integer, 'null'], minimum: 0 }
+              count: { $ref: '#/components/schemas/Count' }
+            oneOf:
+              - { properties: { minUsd: { type: integer }, maxUsd: { type: 'null' } } }
+              - { properties: { minUsd: { type: 'null' }, maxUsd: { type: integer } } }
+        stockIds:
+          type: array
+          description: |
+            Optional, for a small stock only: all listed IDs, used for suggestions while typing. A larger
+            service leaves it out. Search then answers the six digits of an ID, and nothing else changes.
+          maxItems: 500
+          items: { $ref: '#/components/schemas/StockId' }
+    CountryCount:
+      type: object
+      required: [value, count]
+      properties:
+        value: { $ref: '#/components/schemas/CountryCode' }
+        count: { $ref: '#/components/schemas/Count' }
+    CatalogueMake:
+      type: object
+      required: [name, count, models]
+      properties:
+        name: { $ref: '#/components/schemas/VehicleName' }
+        count: { $ref: '#/components/schemas/Count' }
+        models:
+          type: array
+          maxItems: 500
+          items:
+            type: object
+            required: [name, count]
+            properties:
+              name: { $ref: '#/components/schemas/VehicleName' }
+              count: { $ref: '#/components/schemas/Count' }
+    Currency:
+      type: object
+      description: For display only. A quotation decides the real price.
+      required: [code, ratePerUsd, roundingStep, asOf]
+      properties:
+        code: { $ref: '#/components/schemas/CurrencyCode' }
+        ratePerUsd:
+          { type: number, exclusiveMinimum: 0, description: Units of this currency for one US dollar }
+        roundingStep:
+          {
+            type: integer,
+            minimum: 1,
+            description: 'Converted prices are rounded to this step, the same on every channel',
+          }
+        asOf: { type: string, format: date-time, description: When the rate was set }
+    Port:
+      type: object
+      required: [id, countryCode, name]
+      properties:
+        id: { $ref: '#/components/schemas/PortCode' }
+        countryCode: { $ref: '#/components/schemas/CountryCode' }
+        name:
+          {
+            type: string,
+            minLength: 1,
+            maxLength: 80,
+            description: 'English name, shown when the site has no translation',
+          }
+    Destination:
+      type: object
+      additionalProperties: false
+      required: [countryCode]
+      properties:
+        countryCode: { $ref: '#/components/schemas/CountryCode' }
+        portId:
+          description: A port of this country. The server checks that they belong together.
+          allOf: [{ $ref: '#/components/schemas/PortCode' }]
+    Contact:
+      type: object
+      description: Personal data. A phone number is needed for a reply by phone or WhatsApp, and always needs its country.
+      additionalProperties: false
+      required: [name, email, replyBy]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100, pattern: '\S' }
+        email:
+          type: string
+          format: idn-email
+          maxLength: 254
+          pattern: '^[^\s@<>,;:]+@[^\s@<>,;:.]+(?:\.[^\s@<>,;:.]+)+$'
+        contactCountryCode:
+          description: Country of the phone number. It is separate from the destination.
+          allOf: [{ $ref: '#/components/schemas/CountryCode' }]
+        phone:
+          type: string
+          description: 6 to 15 digits with usual separators, then an optional extension of up to 6 digits
+          maxLength: 32
+          pattern: '^(?:[+\s()./\u2010-\u2015-]*[0-9]){6,15}[+\s()./\u2010-\u2015-]*(?:(?:[eE][xX][tT](?:[eE][nN][sS][iI][oO][nN]|[nN])?|[pP][oO][sS][tT][eE]|[xX]|#)[.:]?\s*[0-9]{1,6})?$'
+        replyBy: { type: string, enum: [email, whatsapp, phone] }
+      allOf:
+        - if: { required: [phone] }
+          then: { required: [contactCountryCode] }
+        - if: { required: [replyBy], properties: { replyBy: { enum: [whatsapp, phone] } } }
+          then: { required: [phone] }
+    Message:
+      type: string
+      description: Plain text. It is never read as HTML, and a server keeps it out of email headers.
+      minLength: 1
+      maxLength: 2000
+      pattern: '\S'
+    QuoteRequest:
+      type: object
+      additionalProperties: false
+      required: [destination, contact]
+      properties:
+        stockId: { $ref: '#/components/schemas/StockId' }
+        destination:
+          description: A quotation needs the port
+          allOf:
+            - { $ref: '#/components/schemas/Destination' }
+            - { type: object, required: [portId] }
+        contact: { $ref: '#/components/schemas/Contact' }
+        message: { $ref: '#/components/schemas/Message' }
+      anyOf:
+        - { required: [stockId] }
+        - { required: [message] }
+    SourcingRequest:
+      type: object
+      additionalProperties: false
+      required: [wishes, destination, contact]
+      properties:
+        wishes: { $ref: '#/components/schemas/VehicleWishes' }
+        destination: { $ref: '#/components/schemas/Destination' }
+        contact: { $ref: '#/components/schemas/Contact' }
+        message: { $ref: '#/components/schemas/Message' }
+    VehicleWishes:
+      type: object
+      description: Every field is optional. A "from" value must not be higher than its "to" value.
+      additionalProperties: false
+      properties:
+        make: { $ref: '#/components/schemas/VehicleName' }
+        model: { $ref: '#/components/schemas/VehicleName' }
+        bodyType: { $ref: '#/components/schemas/BodyType' }
+        yearFrom: { $ref: '#/components/schemas/ModelYear' }
+        yearTo: { $ref: '#/components/schemas/ModelYear' }
+        budgetMinUsd: { $ref: '#/components/schemas/BudgetUsd' }
+        budgetMaxUsd: { $ref: '#/components/schemas/BudgetUsd' }
+    RequestConfirmation:
+      type: object
+      required: [reference, isSimulated]
+      properties:
+        reference:
+          {
+            type: string,
+            minLength: 6,
+            maxLength: 40,
+            description: Shown to the buyer. It must not be guessable or show how many requests exist.,
+          }
+        isSimulated:
+          type: boolean
+          description: |
+            True from any test or demonstration system, false only when a person at CarChief will really see
+            the request. Required, so no server can forget to say it, and the page never claims more than is true.
+    Problem:
+      type: object
+      description: RFC 9457 with two extension members, `requestId` and `errors`
+      required: [type, title, status]
+      properties:
+        type: { $ref: '#/components/schemas/ProblemType' }
+        title: { type: string, description: 'Short English text for developers, never shown to a buyer' }
+        status: { type: integer, minimum: 400, maximum: 599 }
+        requestId: { type: string, maxLength: 64, description: For support. It holds no personal data. }
+        errors: { type: array, maxItems: 20, items: { $ref: '#/components/schemas/FieldProblem' } }
+    ProblemType:
+      type: string
+      format: uri-reference
+      description: |
+        The identifier of a problem. It is a name, not an address that a client opens. One type for each
+        situation. A client treats an unknown type like `internal-error`. Status: `invalid-query` and
+        `malformed-request` 400, `forbidden` 403, `vehicle-not-found` and `route-not-found` 404,
+        `method-not-allowed` 405 (with an `Allow` header), `vehicle-not-available` and `request-in-progress`
+        409, `content-too-large` 413, `unsupported-media-type` 415, `invalid-fields` and
+        `idempotency-key-reused` 422, `rate-limited` 429, `internal-error` 500, `unavailable` 503.
+      enum:
+        - /problems/invalid-query
+        - /problems/malformed-request
+        - /problems/forbidden
+        - /problems/vehicle-not-found
+        - /problems/route-not-found
+        - /problems/method-not-allowed
+        - /problems/vehicle-not-available
+        - /problems/request-in-progress
+        - /problems/content-too-large
+        - /problems/unsupported-media-type
+        - /problems/invalid-fields
+        - /problems/idempotency-key-reused
+        - /problems/rate-limited
+        - /problems/internal-error
+        - /problems/unavailable
+    FieldProblem:
+      type: object
+      required: [pointer, code]
+      properties:
+        pointer:
+          type: string
+          description: JSON Pointer to a body field, as in the example of RFC 9457, or `?name` for a query parameter
+          maxLength: 100
+        code:
+          {
+            type: string,
+            enum: [required, too_long, invalid_format, out_of_range, inverted_range, not_allowed],
+          }
+  examples:
+    VehicleAvailable:
+      summary: Synthetic vehicle with a picture of the same model
+      value: &vehicle
+        stockId: STK165047
+        make: Suzuki
+        model: Swift
+        variant: Hybrid MZ
+        year: 2024
+        bodyType: hatchback
+        fuel: hybrid
+        transmission: cvt
+        mileageKm: 12400
+        engineCc: 1197
+        price: { kind: known, amountUsd: 14900 }
+        availability: inStock
+        isNewArrival: true
+        stockLocationCountryCode: JP
+        sourceCountryCode: JP
+        colour: silver
+        steering: right
+        image:
+          url: /api/v1/media/suzuki-swift-800.webp
+          width: 800
+          height: 600
+          isActualVehicle: false
+          alternatives:
+            - { url: /api/v1/media/suzuki-swift-400.avif, width: 400, mediaType: image/avif }
+            - { url: /api/v1/media/suzuki-swift-800.avif, width: 800, mediaType: image/avif }
+            - { url: /api/v1/media/suzuki-swift-400.webp, width: 400, mediaType: image/webp }
+            - { url: /api/v1/media/suzuki-swift-800.webp, width: 800, mediaType: image/webp }
+    SearchExact:
+      summary: The keyword was a stock ID
+      value: { items: [*vehicle], total: 1, page: 1, pageCount: 1, matchedStockId: STK165047 }
+    SearchEmpty:
+      summary: Nothing matches
+      value: { items: [], total: 0, page: 1, pageCount: 1, matchedStockId: null }
+    BatchOneMissing:
+      summary: One of two is not listed any more
+      value: { items: [*vehicle], missing: [CCD-999999] }
+    ReferenceDataSmall:
+      summary: Shortened and synthetic
+      value:
+        isTestSystem: true
+        catalogue:
+          total: 1
+          newestYear: 2024
+          makes: [{ name: Suzuki, count: 1, models: [{ name: Swift, count: 1 }] }]
+          bodyTypes: [{ value: hatchback, count: 1 }]
+          fuels: [{ value: hybrid, count: 1 }]
+          transmissions: [{ value: cvt, count: 1 }]
+          colours: [{ value: silver, count: 1 }]
+          steerings: [{ value: right, count: 1 }]
+          sourceCountries: [{ value: JP, count: 1 }]
+          stockLocations: [{ value: JP, count: 1 }]
+          discounts: []
+          priceBands:
+            - { minUsd: null, maxUsd: 20000, count: 1 }
+            - { minUsd: 20000, maxUsd: null, count: 0 }
+        currencies:
+          - { code: USD, ratePerUsd: 1, roundingStep: 100, asOf: '2026-01-01T00:00:00Z' }
+          - { code: JPY, ratePerUsd: 150, roundingStep: 10000, asOf: '2026-01-01T00:00:00Z' }
+        destinations:
+          countries: [LK, KE]
+          ports:
+            - { id: LKHBA, countryCode: LK, name: Hambantota }
+            - { id: KEMBA, countryCode: KE, name: Mombasa }
+    QuoteForVehicle:
+      summary: One vehicle, reply by WhatsApp. The person is invented.
+      value:
+        stockId: STK165047
+        destination: { countryCode: LK, portId: LKHBA }
+        contact:
+          {
+            name: Example Buyer,
+            email: buyer@example.com,
+            contactCountryCode: LK,
+            phone: 70 000 0000,
+            replyBy: whatsapp,
+          }
+        message: Please include shipping.
+    QuoteGeneral:
+      summary: No stock ID, so the message is required
+      value:
+        destination: { countryCode: KE, portId: KEMBA }
+        contact: { name: Example Buyer, email: buyer@example.com, replyBy: email }
+        message: A small automatic car for city use.
+    SourcingFamilyCar:
+      summary: First-time buyer without a port
+      value:
+        wishes: { bodyType: suv, yearFrom: 2019, yearTo: 2023, budgetMaxUsd: 30000 }
+        destination: { countryCode: KE }
+        contact: { name: Example Buyer, email: buyer@example.com, replyBy: email }
+    Confirmation:
+      summary: From a test system
+      value: { reference: DEMO-Q-7K2M9X, isSimulated: true }
+    ProblemInvertedRange:
+      value:
+        {
+          type: /problems/invalid-query,
+          title: Invalid query,
+          status: 400,
+          errors: [{ pointer: '?yearTo', code: inverted_range }],
+        }
+    ProblemMalformed:
+      value: { type: /problems/malformed-request, title: The body is not valid JSON, status: 400 }
+    ProblemNotFound:
+      value: { type: /problems/vehicle-not-found, title: No vehicle with this stock ID, status: 404 }
+    ProblemRoute:
+      value: { type: /problems/route-not-found, title: No such path, status: 404 }
+    ProblemForbidden:
+      value: { type: /problems/forbidden, title: The request is refused, status: 403 }
+    ProblemMethod:
+      value: { type: /problems/method-not-allowed, title: Use a method from the Allow header, status: 405 }
+    ProblemVehicleNotAvailable:
+      value:
+        { type: /problems/vehicle-not-available, title: The vehicle can no longer be quoted, status: 409 }
+    ProblemInProgress:
+      value:
+        {
+          type: /problems/request-in-progress,
+          title: The first request with this key is still being handled,
+          status: 409,
+        }
+    ProblemTooLarge:
+      value: { type: /problems/content-too-large, title: The body is too large, status: 413 }
+    ProblemMediaType:
+      value: { type: /problems/unsupported-media-type, title: Send application/json, status: 415 }
+    ProblemInvalidFields:
+      value:
+        type: /problems/invalid-fields
+        title: Some fields are not valid
+        status: 422
+        errors:
+          - { pointer: '#/contact/email', code: invalid_format }
+          - { pointer: '#/destination/portId', code: required }
+    ProblemKeyReused:
+      value:
+        { type: /problems/idempotency-key-reused, title: This key was used with another body, status: 422 }
+    ProblemRateLimited:
+      value: { type: /problems/rate-limited, title: Too many requests, status: 429 }
+    ProblemInternal:
+      value: { type: /problems/internal-error, title: Unexpected error, status: 500, requestId: req-0001 }
+    ProblemUnavailable:
+      value: { type: /problems/unavailable, title: Service temporarily unavailable, status: 503 }

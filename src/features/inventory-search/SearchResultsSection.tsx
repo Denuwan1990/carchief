@@ -1,5 +1,5 @@
 import { Pencil, X } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useIntl } from 'react-intl';
 import { Link } from 'react-router';
 
@@ -17,6 +17,7 @@ import {
   Select,
 } from '@/ui';
 
+import { useIsSlow, useRetryFocus } from '../inventory';
 import { ConnectedVehicleGrid } from '../vehicle-collection';
 import { useSharedAppliedSearch } from './AppliedSearchProvider';
 import { focusResults, RESULTS_HEADING_ID } from './focusWhenAvailable';
@@ -47,6 +48,10 @@ export function SearchResultsSection() {
   const { search } = applied;
   const results = useInventorySearch(search);
   const chips = useSearchChips(search);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const retry = useRetryFocus(results, headingRef);
+  // The vehicles of the last search stay for a moment only: they do not belong to the filters above them.
+  const isSlow = useIsSlow(results.status === 'loading');
 
   const go = (next: AppliedSearch | null) => {
     if (applied.apply(next)) focusResults();
@@ -107,7 +112,7 @@ export function SearchResultsSection() {
         {notice}
         <div className={styles.header}>
           <div>
-            <h2 id={RESULTS_HEADING_ID} tabIndex={-1} className={styles.heading}>
+            <h2 ref={headingRef} id={RESULTS_HEADING_ID} tabIndex={-1} className={styles.heading}>
               {intl.formatMessage(isFiltered ? r.title : r.allStock)}
             </h2>
             <p role="status" className={styles.count}>
@@ -179,13 +184,14 @@ export function SearchResultsSection() {
             </Button>
           </div>
         )}
-        {results.status === 'error' ? (
+        {results.status === 'error' || results.isRetrying ? (
           <ErrorState
             title={intl.formatMessage(r.errorTitle)}
             description={intl.formatMessage(r.errorDescription)}
             retryLabel={intl.formatMessage(r.retry)}
             retryingLabel={intl.formatMessage(r.retrying)}
-            onRetry={results.retry}
+            isRetrying={results.isRetrying}
+            onRetry={retry}
             headingLevel={3}
           />
         ) : isReady && result.total === 0 ? (
@@ -216,7 +222,7 @@ export function SearchResultsSection() {
             <ConnectedVehicleGrid
               labelledBy={RESULTS_HEADING_ID}
               vehicles={result?.items ?? []}
-              isLoading={result === undefined}
+              isLoading={result === undefined || isSlow}
               headingLevel={3}
             />
             {isReady && (

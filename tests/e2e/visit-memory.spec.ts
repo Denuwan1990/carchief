@@ -76,13 +76,22 @@ test.describe('preferences', () => {
 test.describe('request drafts', () => {
   test('a quote draft survives a visit to another page and browser Back, and a reload removes it', async ({
     page,
+    dataSource,
   }) => {
     await page.goto('/quote?stock=STK165047');
     const name = page.getByRole('textbox', { name: /Full name/ });
     await name.fill('Test Buyer');
     await page.getByRole('textbox', { name: /Email address/ }).fill('buyer@example.test');
 
-    await page.getByRole('main').getByRole('link', { name: 'Photo credits' }).click();
+    // In HTTP mode the photograph has no credit link of its own (see photographs.spec.ts).
+    const footer = page.getByRole('contentinfo');
+    const group = footer.getByRole('button', { name: 'Legal' });
+    if (dataSource === 'http' && (await group.isVisible())) await group.click();
+    await (
+      dataSource === 'http'
+        ? footer.getByRole('link', { name: 'Image credits' })
+        : page.getByRole('main').getByRole('link', { name: 'Photo credits' })
+    ).click();
     // The address changes before the new page is drawn. Going back sooner would never leave the form.
     await expect(page.getByRole('heading', { level: 1, name: 'Image credits' })).toBeVisible();
     await page.goBack();

@@ -9,7 +9,7 @@ const MAX_ATTEMPTS = 60;
 
 /**
  * Restores the scroll position when the visitor goes Back or Forward, after
- * client-side content has rendered. New navigations (links, Search, page
+ * client-side content has rendered, and keeps it until that content has loaded. New navigations (links, Search, page
  * links) are left alone: AppLayout decides where the view goes.
  */
 export function useScrollRestoration(): void {
@@ -46,12 +46,18 @@ export function useScrollRestoration(): void {
     const target = positions.get(key) ?? 0;
     let attempts = 0;
     let frame = 0;
+    let last: { readonly y: number; readonly height: number } | null = null;
     const restore = () => {
+      const height = document.documentElement.scrollHeight;
+      // Another position on a page of the same height: the visitor scrolls, so the page is theirs.
+      if (last?.height === height && Math.abs(window.scrollY - last.y) > 1) return;
       window.scrollTo(0, target);
+      last = { y: window.scrollY, height };
       attempts += 1;
-      if (Math.abs(window.scrollY - target) > 1 && attempts < MAX_ATTEMPTS) {
-        frame = requestAnimationFrame(restore);
-      }
+      const isReached = Math.abs(last.y - target) <= 1;
+      // Vehicles that arrive above the position push the content down, and the browser moves the page with it.
+      const isLoading = document.querySelector('[aria-busy="true"]') !== null;
+      if (isLoading || (!isReached && attempts < MAX_ATTEMPTS)) frame = requestAnimationFrame(restore);
     };
     frame = requestAnimationFrame(restore);
     return () => {

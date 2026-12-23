@@ -56,6 +56,20 @@ const MAY_IMPORT_DATA = {
   app: ['src/app/services.ts', 'src/app/AppRoutes.tsx', 'src/app/**/*.stories.tsx'],
 };
 
+/** The one file that chooses between the local and the HTTP adapters. */
+const CHOOSES_ADAPTERS = 'src/app/services.ts';
+
+const HTTP_ADAPTERS = {
+  group: ['@/services/http', '@/services/http/*', './http', './http/*'],
+  message: 'Only src/app/services.ts chooses the HTTP adapters (see docs/architecture.md).',
+};
+
+/** The public entry of the services also holds the local adapters, and with them the demonstration data. */
+const LOCAL_ADAPTERS = {
+  regex: String.raw`^(?:\.\.(?:/index)?|\.\./[Ll]ocal.*|@/services(?:/(?:index|[Ll]ocal.*))?)$`,
+  message: 'HTTP adapters must not import the local ones: import the interface file itself.',
+};
+
 const PUBLIC_ENTRY_ONLY = [
   {
     group: ['@/ui/*', '!@/ui/styles.css'],
@@ -74,7 +88,7 @@ const NO_RELATIVE_ESCAPE = {
 
 /**
  * @param {string} layer
- * @param {string[]} [extra] Layers allowed on top of the table.
+ * @param {string[]} [extra] Allowed on top of the table: layers, and `http` for the HTTP adapters.
  */
 function restrictionsFor(layer, extra = []) {
   const allowed = [...(MAY_IMPORT[layer] ?? []), ...extra];
@@ -87,6 +101,7 @@ function restrictionsFor(layer, extra = []) {
     ...(layer === 'ui'
       ? []
       : PUBLIC_ENTRY_ONLY.filter((rule) => !(layer === 'automotive' && rule.group[0] === '@/automotive/*'))),
+    ...(extra.includes('http') ? [] : [HTTP_ADAPTERS]),
     NO_RELATIVE_ESCAPE,
   ];
 }
@@ -126,6 +141,25 @@ const dataConfigs = Object.entries(MAY_IMPORT_DATA).map(([layer, files]) => ({
   files,
   rules: { 'no-restricted-imports': ['error', { patterns: restrictionsFor(layer, ['data']) }] },
 }));
+
+/** @type {import('eslint').Linter.Config[]} */
+const adapterConfigs = [
+  {
+    name: 'carchief/adapters/choice',
+    files: [CHOOSES_ADAPTERS],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: restrictionsFor('app', ['data', 'http']) }],
+    },
+  },
+  {
+    name: 'carchief/adapters/http',
+    files: ['src/services/http/**/*.ts'],
+    ignores: TEST_FILES,
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [...restrictionsFor('services'), LOCAL_ADAPTERS] }],
+    },
+  },
+];
 
 /* Inside the UI library: tokens < primitives < composites. */
 /** @type {import('eslint').Linter.Config[]} */
@@ -175,6 +209,7 @@ const uiInternalConfigs = [
 export default defineConfig([
   globalIgnores([
     'dist',
+    'dist-http',
     'storybook-static',
     'coverage',
     'playwright-report',
@@ -217,7 +252,13 @@ export default defineConfig([
 
   {
     name: 'carchief/node-tooling',
-    files: ['*.{js,ts}', 'scripts/**/*.{mjs,ts}', 'tests/**/*.ts', '.storybook/main.ts'],
+    files: [
+      '*.{js,ts}',
+      'scripts/**/*.{mjs,ts}',
+      'tools/**/*.{mjs,ts}',
+      'tests/**/*.ts',
+      '.storybook/main.ts',
+    ],
     languageOptions: { globals: globals.node },
     rules: { 'no-console': 'off' },
   },
@@ -253,6 +294,7 @@ export default defineConfig([
 
   ...layerConfigs,
   ...dataConfigs,
+  ...adapterConfigs,
   ...uiInternalConfigs,
 
   {

@@ -9,6 +9,7 @@ import { focusLandmark, SkipLink } from '@/ui';
 import styles from './AppLayout.module.css';
 import { decodeFragment } from './decodeFragment';
 import { ErrorBoundary } from './ErrorBoundary';
+import { focusHashTarget } from './focusHashTarget';
 import { useScrollRestoration } from './useScrollRestoration';
 
 const messages = defineMessages({
@@ -16,21 +17,6 @@ const messages = defineMessages({
 });
 
 const MAIN_ID = 'main-content';
-const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]';
-
-/** Focuses the element a hash names (a section heading or the search form), retrying while it renders. */
-function focusHashTarget(id: string, attempts = 10) {
-  const target = document.getElementById(id);
-  if (target === null) {
-    if (attempts > 0)
-      requestAnimationFrame(() => {
-        focusHashTarget(id, attempts - 1);
-      });
-    return;
-  }
-  const focusable = target.matches(FOCUSABLE) ? target : target.querySelector<HTMLElement>(FOCUSABLE);
-  (focusable ?? target).focus();
-}
 
 /**
  * Page frame shared by every route: skip link, announcements, header, main,

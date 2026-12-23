@@ -6,4 +6,5 @@ export { useGuardedRequest } from './useGuardedRequest';
 export type { GuardedRequest, RequestStatus } from './useGuardedRequest';
 export { useVehicleLookup } from './useVehicleLookup';
 export type { VehicleLookup } from './useVehicleLookup';
+export { useIsSlow } from './useIsSlow';
 export { useRetryFocus } from './useRetryFocus';

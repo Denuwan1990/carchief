@@ -6,6 +6,7 @@ import { discountBands, mileageStepsKm, type SearchCatalogue } from '@/domain';
 import { Button, Checkbox, CheckboxGroup, Dialog, Select } from '@/ui';
 
 import { useToast } from '../announcements';
+import { useIsSlow } from '../inventory';
 import { vehicleMessages as v } from '../vehicle-collection';
 import { filterMessages as f } from './filterMessages';
 import { searchMessages as m } from './messages';
@@ -45,18 +46,22 @@ export function MoreFiltersDrawer({
   const countryName = useCountryName();
   const [isOpen, setOpen] = useState(false);
   const [local, setLocal] = useState(value);
-  const [matches, setMatches] = useState<number | null>(null);
+  /** The last count, and the filters that it belongs to. */
+  const [counted, setCounted] = useState<{ draft: DrawerDraft; count: number | null } | null>(null);
+  // The last count stays for a moment only: it does not belong to the filters above it.
+  const isSlow = useIsSlow(isOpen && counted?.draft !== local);
+  const matches = isSlow ? null : (counted?.count ?? null);
 
   useEffect(() => {
     if (!isOpen) return undefined;
     const controller = new AbortController();
     countMatches(local, controller.signal).then(
       (count) => {
-        if (!controller.signal.aborted) setMatches(count);
+        if (!controller.signal.aborted) setCounted({ draft: local, count });
       },
       () => {
         // A failed or cancelled count leaves the generic label; Apply still works.
-        if (!controller.signal.aborted) setMatches(null);
+        if (!controller.signal.aborted) setCounted({ draft: local, count: null });
       },
     );
     return () => {
@@ -111,7 +116,7 @@ export function MoreFiltersDrawer({
         if (open) {
           dismissPassing();
           setLocal(value);
-          setMatches(null);
+          setCounted(null);
         }
         setOpen(open);
       }}

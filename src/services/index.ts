@@ -1,3 +1,4 @@
+export { createIdempotencyKey } from './idempotencyKey';
 export { InventoryError } from './InventorySource';
 export type {
   CollectionName,

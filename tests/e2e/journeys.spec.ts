@@ -6,8 +6,9 @@ import { expect, test } from './fixtures';
 /**
  * The two demonstration journeys, end to end against the production build:
  * J1 finds STK165047, previews it and asks for a quote to Hambantota;
- * J2 asks for a car to be found. Requests go to local simulated services, and
- * the fixture fails any test that makes a request outside the local server.
+ * J2 asks for a car to be found. Requests go to local simulated services, or in
+ * HTTP mode to the mock API, and the fixture fails any test that makes a
+ * request outside the local server.
  */
 
 const WIDTHS = [320, 390, 768, 1024, 1440] as const;
@@ -54,7 +55,7 @@ test.describe('J1: stock quote for STK165047 to Hambantota', () => {
   });
 
   for (const width of WIDTHS) {
-    test(`search, preview, quote and confirmation at ${String(width)} px`, async ({ page }) => {
+    test(`search, preview, quote and confirmation at ${String(width)} px`, async ({ page, references }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/');
       const field = page.getByRole('combobox', { name: 'Stock ID, make or model' });
@@ -88,7 +89,7 @@ test.describe('J1: stock quote for STK165047 to Hambantota', () => {
       const confirmation = page.getByRole('heading', { name: 'Quote request complete (demonstration)' });
       await expect(confirmation).toBeFocused();
       await expect(page.getByText(/stock ID .*STK165047.* Hambantota, Sri Lanka/)).toBeVisible();
-      await expect(page.getByText('DEMO-Q-0001')).toBeVisible();
+      await expect(page.getByText(references.quote)).toBeVisible();
       await noHorizontalScroll(page);
     });
   }
@@ -125,7 +126,7 @@ test.describe('J2: find a car for me', () => {
   });
 
   for (const width of WIDTHS) {
-    test(`from the hero to a sourcing confirmation at ${String(width)} px`, async ({ page }) => {
+    test(`from the hero to a sourcing confirmation at ${String(width)} px`, async ({ page, references }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/');
       await page.getByRole('link', { name: 'Find a car for me' }).first().click();
@@ -150,7 +151,7 @@ test.describe('J2: find a car for me', () => {
       await expect(
         page.getByRole('heading', { name: 'Sourcing request complete (demonstration)' }),
       ).toBeFocused();
-      await expect(page.getByText('DEMO-S-0001')).toBeVisible();
+      await expect(page.getByText(references.sourcing)).toBeVisible();
       await expect(page.getByText(/Toyota Aqua/)).toBeVisible();
     });
   }
@@ -232,6 +233,7 @@ async function fillDetails(page: Page, phone: string) {
 test.describe('correcting values that cannot be used', () => {
   test('a quote request keeps a long message and a wrong phone number until they are corrected', async ({
     page,
+    references,
   }) => {
     await page.goto('/quote');
     await fillDetails(page, 'call me 123456 maybe');
@@ -247,10 +249,13 @@ test.describe('correcting values that cannot be used', () => {
     await expect(phone).toBeFocused();
     await phone.fill('077ー123ー4567 ext 12');
     await page.getByRole('button', { name: 'Send quote request' }).click();
-    await expect(page.getByText('DEMO-Q-0001')).toBeVisible();
+    await expect(page.getByText(references.quote)).toBeVisible();
   });
 
-  test('a sourcing request asks for a budget in range, in the currency shown', async ({ page }) => {
+  test('a sourcing request asks for a budget in range, in the currency shown', async ({
+    page,
+    references,
+  }) => {
     await page.goto('/find-a-car');
     await fillDetails(page, '77 123 4567');
     const budget = page.getByRole('textbox', { name: /Maximum budget/ });
@@ -260,7 +265,7 @@ test.describe('correcting values that cannot be used', () => {
     await expect(budget).toBeFocused();
     await budget.fill('15,000');
     await page.getByRole('button', { name: 'Send sourcing request' }).click();
-    await expect(page.getByText('DEMO-S-0001')).toBeVisible();
+    await expect(page.getByText(references.sourcing)).toBeVisible();
   });
 });
 

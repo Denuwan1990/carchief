@@ -12,6 +12,7 @@ React 19 with Vite 8 and strict TypeScript 6. Routing uses React Router 8 (`Brow
 LocaleProvider          interface language, document lang and dir, React Intl, React Aria I18nProvider
   ErrorBoundary         last resort: translated fallback with a reload action
     BrowserRouter
+      ReferenceDataGate HTTP mode only: loads the reference data, with a loading and a retry state
       AppProviders      shared state (see State ownership), React Aria router bridge
         AppRoutes       layout route: skip link, announcement bar, header, main, footer, compare tray;
                         a second ErrorBoundary inside main replaces only the page that failed
@@ -22,8 +23,8 @@ LocaleProvider          interface language, document lang and dir, React Intl, R
 
 Services and reference data are chosen in one place, `src/app/services.ts`:
 
-- `createServices()` gives the inventory, quote and sourcing services. `AppProviders` puts them into contexts, and a test or story can pass its own.
-- `initialReferenceData` is what the interface must know before its first search: the search catalogue with its price bands, currencies, destination countries, ports and the request mode (`ReferenceData`). The local data is part of the build, so the first render waits for nothing. `AppProviders` stops with a clear error when there is none.
+- `createServices()` gives the inventory, quote, sourcing and reference data services, all local or all over HTTP. `VITE_DATA_SOURCE` decides when the site is built ([api-integration.md](api-integration.md#two-modes)). `AppProviders` puts them into contexts, and a test or story can pass its own.
+- `initialReferenceData` is what the interface must know before its first search: the search catalogue with its price bands, currencies, destination countries, ports and the request mode (`ReferenceData`). The local data is part of the build, so the first render waits for nothing. In HTTP mode it is null and `ReferenceDataGate` loads it before anything else. `AppProviders` stops with a clear error when there is none.
 
 `LocaleProvider` is the single owner of the interface language. It passes the same locale to React Intl and to React Aria, and it sets `lang` and `dir` on the `html` element.
 
@@ -50,6 +51,7 @@ Each folder under `src/` is a layer. A layer may import only the layers listed f
 Further rules:
 
 - Only named files may import `data`: `LocalInventorySource.ts` and `localReferenceData.ts` in `services`, and `services.ts`, `AppRoutes.tsx` (the image credits page) and the stories in `app`. Everything else receives its data through a service or a provider, so the demonstration data can be replaced in one place. Tests may import it.
+- Only `src/app/services.ts` may import the HTTP adapters (`@/services/http`), and the HTTP adapters never import the local ones or `data`. Nothing in `src` imports `tools`.
 - Outside `ui`, import the library from `@/ui` only (the stylesheet `@/ui/styles.css` is the one exception). Outside `automotive`, import from `@/automotive` only.
 - Inside `ui`, tokens import no components, and primitives import no composites.
 - Cross-folder imports use the `@/` alias. `../../` is rejected.
@@ -57,11 +59,11 @@ Further rules:
 
 The path alias `@/*` points to `src/*` and is configured in `tsconfig.app.json`, `vite.config.ts` (also used by Vitest and Storybook) and the ESLint TypeScript resolver.
 
-`tests/architecture/boundaries.test.ts` runs the real ESLint configuration against virtual files. It checks that 21 forbidden imports fail, that allowed imports pass, and that a cycle between two fixture files is reported.
+`tests/architecture/boundaries.test.ts` runs the real ESLint configuration against virtual files. It checks that 28 forbidden imports fail, that allowed imports pass, and that a cycle between two fixture files is reported.
 
 ## TypeScript
 
-`tsconfig.base.json` enables `strict` plus `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`, `erasableSyntaxOnly` and the unused-code checks. There are four projects: `app` (browser code, Storybook config), `node` (configs, scripts, architecture tests), `e2e` (Playwright) and the root that references them.
+`tsconfig.base.json` enables `strict` plus `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`, `erasableSyntaxOnly` and the unused-code checks. There are five projects: `app` (browser code, Storybook config), `node` (configs, scripts, architecture tests), `integration` (mock API, API and contract tests), `e2e` (Playwright) and the root that references them.
 
 ## State ownership
 
@@ -87,6 +89,6 @@ Components in `ui` and `automotive` are presentational: they receive state and c
 
 ## Script size
 
-The build makes one JavaScript file of 911 kB (273 kB gzip). Vite prints a notice above 500 kB. When it was 890 kB, measured with a private source map (the normal build has none, see [security.md](security.md#source-maps)), React DOM is about 207 kB, React Aria and React Stately about 220 kB, the router 39 kB, all application code about 210 kB, and the three message catalogues about 109 kB.
+The build makes one JavaScript file of 914 kB (274 kB gzip). Vite prints a notice above 500 kB. When it was 890 kB, measured with a private source map (the normal build has none, see [security.md](security.md#source-maps)), React DOM is about 207 kB, React Aria and React Stately about 220 kB, the router 39 kB, all application code about 210 kB, and the three message catalogues about 109 kB.
 
 It is one file on purpose for now. Splitting the libraries into a second file would silence the notice without sending fewer bytes. Two changes would send fewer: loading French and Arabic only when chosen (about 78 kB before compression), and loading the request, guide and credits pages on demand. Both add a loading state to navigation or to the first screen of a returning visitor, so they belong to a performance phase with its own measurements.
