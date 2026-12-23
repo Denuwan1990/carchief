@@ -13,15 +13,16 @@ For a buyer who knows the vehicle.
 
 States:
 
-| State                       | Behaviour                                                                                                                                                                                                                       |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Loading the vehicle         | Skeleton, then the form                                                                                                                                                                                                         |
-| Unknown stock ID            | Notice, then the general quote form                                                                                                                                                                                             |
-| Text that is not a stock ID | A notice that the stock ID in the link is not valid, without the text, then the general quote form. A blank value is a general quote                                                                                            |
-| Reserved or unavailable     | Warning with **Find a similar car** (prefilled sourcing) and **Request a general quote**; no stock quote. This is demonstration behaviour, not a confirmed business rule                                                        |
-| Missing or invalid input    | Error summary that links to each field; the first invalid field is named                                                                                                                                                        |
-| Send failed                 | Error message with **Try again**; every value stays. Trying again checks the form first, the same way as the send button                                                                                                        |
-| Sent                        | Focused confirmation with the demonstration reference and links to all stock and to "What a price includes". It keeps the vehicle, destination and details as they were sent, even if the visitor changes the destination later |
+| State                       | Behaviour                                                                                                                                                                                                                            |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Loading the vehicle         | Skeleton, then the form                                                                                                                                                                                                              |
+| Vehicle not loaded          | "We could not load this vehicle" with **Try again**, and the general quote form below it. It never says that the stock ID is unknown. After a successful retry, focus moves to the page heading                                      |
+| Unknown stock ID            | Notice, then the general quote form                                                                                                                                                                                                  |
+| Text that is not a stock ID | A notice that the stock ID in the link is not valid, without the text, then the general quote form. A blank value is a general quote                                                                                                 |
+| Reserved or unavailable     | Warning with **Find a similar car** (prefilled sourcing) and **Request a general quote**; no stock quote. This is demonstration behaviour, not a confirmed business rule                                                             |
+| Missing or invalid input    | Error summary that links to each field; the first invalid field is named                                                                                                                                                             |
+| Send failed                 | A message beside the send button says what happened and what can help; every value stays. See [Why a request failed](data-and-services.md#why-a-request-failed). Trying again checks the form first, the same way as the send button |
+| Sent                        | Focused confirmation with the demonstration reference and links to all stock and to "What a price includes". It keeps the vehicle, destination and details as they were sent, even if the visitor changes the destination later      |
 
 ## General quote
 

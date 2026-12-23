@@ -81,6 +81,6 @@ Components in `ui` and `automotive` are presentational: they receive state and c
 
 ## Script size
 
-The build makes one JavaScript file of 890 kB (267 kB gzip). Vite prints a notice above 500 kB. Measured with a private source map (the normal build has none, see [security.md](security.md#source-maps)), React DOM is about 207 kB, React Aria and React Stately about 220 kB, the router 39 kB, all application code about 210 kB, and the three message catalogues about 109 kB.
+The build makes one JavaScript file of 903 kB (271 kB gzip). Vite prints a notice above 500 kB. When it was 890 kB, measured with a private source map (the normal build has none, see [security.md](security.md#source-maps)), React DOM is about 207 kB, React Aria and React Stately about 220 kB, the router 39 kB, all application code about 210 kB, and the three message catalogues about 109 kB.
 
 It is one file on purpose for now. Splitting the libraries into a second file would silence the notice without sending fewer bytes. Two changes would send fewer: loading French and Arabic only when chosen (about 78 kB before compression), and loading the request, guide and credits pages on demand. Both add a loading state to navigation or to the first screen of a returning visitor, so they belong to a performance phase with its own measurements.

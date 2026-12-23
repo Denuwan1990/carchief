@@ -43,5 +43,6 @@ export * from './composites/Toast';
 // Utilities
 export { cx } from './internal/cx';
 export { focusLandmark } from './internal/focusLandmark';
+export { useAnswerCount } from './internal/useAnswerCount';
 export { useMediaQuery } from './internal/useMediaQuery';
 export { usePrefersReducedMotion } from './internal/usePrefersReducedMotion';

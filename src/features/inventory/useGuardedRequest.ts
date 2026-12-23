@@ -6,12 +6,15 @@ export interface GuardedRequest<T> {
   readonly status: RequestStatus;
   /** The latest successful result. Kept while a newer request loads, so content does not flash away. */
   readonly data: T | undefined;
+  /** True while Try again runs for the same key, so a page can keep the error, and the focus, in place. */
+  readonly isRetrying: boolean;
   readonly retry: () => void;
 }
 
 interface Settled<T> {
   /** Which request (key and attempt) this answer belongs to. */
   readonly token: string;
+  readonly key: string;
   readonly status: 'ready' | 'error';
   readonly data: T | undefined;
 }
@@ -35,28 +38,31 @@ export function useGuardedRequest<T>(
   const token = key === null ? null : `${key}#${String(attempt)}`;
 
   useEffect(() => {
-    if (token === null) return undefined;
+    if (key === null || token === null) return undefined;
     const current = ++sequence.current;
     const controller = new AbortController();
     runRequest(controller.signal).then(
       (data) => {
-        if (current === sequence.current) setSettled({ token, status: 'ready', data });
+        if (current === sequence.current) setSettled({ token, key, status: 'ready', data });
       },
       (error: unknown) => {
         if (current !== sequence.current || isAbort(error)) return;
-        setSettled((previous) => ({ token, status: 'error', data: previous?.data }));
+        setSettled((previous) => ({ token, key, status: 'error', data: previous?.data }));
       },
     );
     return () => {
       controller.abort();
     };
-  }, [token]);
+  }, [key, token]);
 
   const retry = useCallback(() => {
     setAttempt((value) => value + 1);
   }, []);
 
-  if (token === null) return { status: 'idle', data: undefined, retry };
-  if (settled?.token === token) return { status: settled.status, data: settled.data, retry };
-  return { status: 'loading', data: settled?.data, retry };
+  if (token === null) return { status: 'idle', data: undefined, isRetrying: false, retry };
+  if (settled?.token === token) {
+    return { status: settled.status, data: settled.data, isRetrying: false, retry };
+  }
+  // The same key without an answer yet means that its earlier attempt has settled: this is a retry.
+  return { status: 'loading', data: settled?.data, isRetrying: settled?.key === key, retry };
 }

@@ -7,8 +7,8 @@ import { focusLandmark, useStickyInset } from '@/ui';
 
 import { useToast } from '../announcements';
 import { useCompare } from '../compare';
-import { useVehicleLookup } from '../inventory';
-import { outcomeMessages, useUntilNavigation } from '../vehicle-collection';
+import { useRetryFocus, useVehicleLookup } from '../inventory';
+import { LookupFailure, lookupMessages, outcomeMessages, useUntilNavigation } from '../vehicle-collection';
 import { CompareDialog } from './CompareDialog';
 import { compareTrayMessages as m } from './messages';
 
@@ -31,8 +31,9 @@ export function CompareTrayContainer({ id }: { readonly id?: string | undefined 
   /** Set by Undo: the restored tray takes focus once it is back on screen. */
   const focusTrayOnReturn = useRef(false);
   const compare = useCompare();
-  const vehicles = useVehicleLookup(compare.selection);
+  const lookup = useVehicleLookup(compare.selection);
   const trayRef = useRef<HTMLElement>(null);
+  const retry = useRetryFocus(lookup, trayRef);
   /** What was compared when the dialog opened; null while it is closed. */
   const [openedWith, setOpenedWith] = useUntilNavigation<readonly StockId[]>();
   const isVisible = compare.selection.length > 0;
@@ -45,10 +46,17 @@ export function CompareTrayContainer({ id }: { readonly id?: string | undefined 
     }
   }, [isVisible]);
 
-  const items: CompareTrayItem[] = vehicles.map((vehicle) => ({
-    stockId: vehicle.stockId,
-    title: vehicleTitle(vehicle),
-  }));
+  /** One row for each selected vehicle that is known, in the chosen order. A vehicle still loading has none yet. */
+  const items: CompareTrayItem[] = compare.selection.flatMap((stockId) => {
+    const vehicle = lookup.vehicles.find((candidate) => candidate.stockId === stockId);
+    if (vehicle !== undefined) return [{ stockId, title: vehicleTitle(vehicle) }];
+    if (lookup.missing.includes(stockId))
+      return [{ stockId, title: intl.formatMessage(lookupMessages.missingItem) }];
+    if (lookup.failed.includes(stockId))
+      return [{ stockId, title: intl.formatMessage(lookupMessages.failedItem) }];
+    return [];
+  });
+  const isLoaded = (stockId: StockId) => lookup.vehicles.some((vehicle) => vehicle.stockId === stockId);
   const isFull = compare.selection.length >= COMPARE_LIMIT;
 
   const undoClear = (previous: readonly StockId[]) => {
@@ -120,11 +128,15 @@ export function CompareTrayContainer({ id }: { readonly id?: string | undefined 
             title: intl.formatMessage(m.title),
             count: intl.formatMessage(m.count, { count: compare.selection.length, limit: COMPARE_LIMIT }),
             limit: isFull ? intl.formatMessage(m.limit, { limit: COMPARE_LIMIT }) : undefined,
-            remove: (item) => intl.formatMessage(m.remove, { title: item.title, stockId: item.stockId }),
+            remove: (item) =>
+              isLoaded(item.stockId)
+                ? intl.formatMessage(m.remove, { title: item.title, stockId: item.stockId })
+                : intl.formatMessage(lookupMessages.remove, { stockId: `\u2068${item.stockId}\u2069` }),
             clear: intl.formatMessage(m.clear),
             compareNow: intl.formatMessage(m.compareNow),
             showList: intl.formatMessage(m.showList),
           }}
+          notice={lookup.failed.length > 0 ? <LookupFailure lookup={lookup} onRetry={retry} /> : undefined}
           onRemove={remove}
           onClear={clearAll}
           onCompare={() => {
@@ -138,7 +150,7 @@ export function CompareTrayContainer({ id }: { readonly id?: string | undefined 
         onOpenChange={(isOpen) => {
           if (!isOpen) setOpenedWith(null);
         }}
-        vehicles={vehicles}
+        lookup={lookup}
         onRemove={(stockId) => {
           compare.toggle(stockId);
         }}

@@ -20,6 +20,7 @@
 - **Domain rules** (`src/domain`): table-driven, one row per case, including boundaries and invalid input.
 - **Fixtures** (`src/data/fixtures.test.ts`): the demo data obeys the domain rules (canonical unique stock IDs, valid prices, real collection members, compatible ports, licensed images only).
 - **Service contracts** (`src/test/inventorySourceContract.ts`): behaviour every `InventorySource` must have. The local adapter also has tests for latency (fake timers), injected failures, retry after failure and abort.
+- **Failures** (`LookupSource` in `src/test/lookupSource.ts`, `submitFailures.test.tsx`): vehicles that fail or are not listed any more, and every reason a request can fail, in both request forms.
 - **Components**: role and name queries, keyboard operation, pending and disabled states, right-to-left rendering.
 - **Regression** (`src/features/vehicle-collection/sameNameRegression.test.tsx`): saved and compared vehicles keep their identity when two cards share a name and the list is reordered.
 - **Stories**: every story renders in Chromium and passes axe; stories with a `play` function also check interaction. Stories are independent of their order: `.storybook/preview.tsx` clears React Aria's live-announcer messages between stories.

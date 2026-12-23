@@ -20,21 +20,12 @@ import {
   type Port,
   type RangeValidation,
 } from '@/domain';
-import type { SourcingRequest } from '@/services';
-import {
-  Alert,
-  Button,
-  ButtonLink,
-  ErrorSummary,
-  FieldRow,
-  Select,
-  TextField,
-  type ErrorSummaryItem,
-} from '@/ui';
+import type { RequestField, SourcingRequest } from '@/services';
+import { ButtonLink, ErrorSummary, FieldRow, Select, TextField, type ErrorSummaryItem } from '@/ui';
 
-import { DestinationFields, useDestination, useDestinationNames } from '../destination';
+import { destinationMessages, DestinationFields, useDestination, useDestinationNames } from '../destination';
 import { useCurrency } from '../locale';
-import { contactFieldId, contactFieldOrder, ContactFields, contactIssueText } from './ContactFields';
+import { ContactFields, contactSummary, contactValues } from './ContactFields';
 import { DraftControls, RestoredDraftNotice } from './DraftControls';
 import styles from './Enquiry.module.css';
 import { useEnquiryServices } from './EnquiryServicesProvider';
@@ -43,7 +34,9 @@ import { RequestActions } from './RequestActions';
 import { RequestConfirmation } from './RequestConfirmation';
 import { useDiscardDraft, useRequestDraft } from './requestDrafts';
 import { emptyContact, useSubmitAttempts } from './useRequestForm';
+import { SubmitFailureAlert } from './SubmitFailureAlert';
 import { useCurrentConfirmation } from './useCurrentConfirmation';
+import { useRefusedFields } from './useRefusedFields';
 import { useSimulatedSubmit, type SentRequest, type SimulatedSubmit } from './useSimulatedSubmit';
 
 const ID = 'sourcing';
@@ -176,6 +169,29 @@ function SourcingFields({
   const typedIn = currencies.find((candidate) => candidate.code === draft.budgetCurrency) ?? currency;
   const budget = budgetIn(draft.budget, typedIn, currency);
 
+  const isSending = request.status === 'sending';
+  const refusal = useRefusedFields(request.failure, isSending, {
+    ...contactValues(contact),
+    country: destination.selection.countryCode,
+    port: destination.selection.portId,
+    message,
+    make,
+    model,
+    year: `${yearFrom}|${yearTo}`,
+    // As typed, with its currency: another display currency does not change the amount.
+    budget: `${draft.budget} ${draft.budgetCurrency ?? ''}`,
+  });
+  const { refused } = refusal;
+  // A refusal ends when the next attempt starts; any other failure stays in place while it runs.
+  const showsFailure = request.failure?.code !== 'invalidRequest';
+  /** The text beside a field the service refused, and its line in the error summary. */
+  const refusedText = (field: RequestField) =>
+    refused.has(field) ? intl.formatMessage(e.refusedField) : undefined;
+  const refusedItem = (field: RequestField, id: string, label: string): ErrorSummaryItem[] =>
+    refused.has(field)
+      ? [{ fieldId: `${ID}-${id}`, message: intl.formatMessage(e.refusedSummary, { field: label }) }]
+      : [];
+
   const years = { from: parseWholeNumber(yearFrom), to: parseWholeNumber(yearTo) };
   const bounds = { min: firstYear, max: latestVehicleYear(new Date()) };
   // NaN (not a whole number) fails the range check as `notWholeNumber`.
@@ -210,21 +226,21 @@ function SourcingFields({
     yearIssue === null ? undefined : intl.formatMessage(m.rangeIssue, { issue: yearIssue.issue, ...bounds });
 
   const summary: ErrorSummaryItem[] = [
-    ...(yearIssue && yearMessage ? [{ fieldId: `${ID}-year-${yearIssue.field}`, message: yearMessage }] : []),
-    ...(budgetError === undefined ? [] : [{ fieldId: `${ID}-budget`, message: budgetError }]),
+    ...refusedItem('make', 'make', intl.formatMessage(m.make)),
+    ...refusedItem('model', 'model', intl.formatMessage(m.model)),
+    ...(yearIssue && yearMessage
+      ? [{ fieldId: `${ID}-year-${yearIssue.field}`, message: yearMessage }]
+      : refusedItem('year', 'year-from', intl.formatMessage(m.yearFrom))),
+    ...(budgetError === undefined
+      ? refusedItem('budget', 'budget', intl.formatMessage(m.budget, { currency: currency.code }))
+      : [{ fieldId: `${ID}-budget`, message: budgetError }]),
     ...(countryMissing ? [{ fieldId: `${ID}-country`, message: intl.formatMessage(e.countryError) }] : []),
-    ...contactFieldOrder.flatMap((field) => {
-      const issue = issues[field];
-      return issue === undefined
-        ? []
-        : [
-            {
-              fieldId: contactFieldId(ID, field),
-              message: contactIssueText(intl, field, issue),
-            },
-          ];
-    }),
-    ...(messageError === undefined ? [] : [{ fieldId: `${ID}-message`, message: messageError }]),
+    ...refusedItem('country', 'country', intl.formatMessage(destinationMessages.country)),
+    ...refusedItem('port', 'port', intl.formatMessage(destinationMessages.port)),
+    ...contactSummary(intl, ID, contact, issues, refused),
+    ...(messageError === undefined
+      ? refusedItem('message', 'message', intl.formatMessage(m.message))
+      : [{ fieldId: `${ID}-message`, message: messageError }]),
   ];
 
   const chosenBody = bodyTypeOrder.find((value) => value === bodyType);
@@ -248,6 +264,7 @@ function SourcingFields({
       request.reset();
       return;
     }
+    refusal.rememberSent();
     request.submit(
       {
         wishes: {
@@ -272,8 +289,6 @@ function SourcingFields({
     attemptSend();
   };
 
-  const isSending = request.status === 'sending';
-
   const clearDraft = () => {
     clear();
     resetAttempts();
@@ -283,22 +298,12 @@ function SourcingFields({
   return (
     <form className={styles.form} noValidate aria-busy={isSending} onSubmit={onSubmit}>
       {wasRestored && <RestoredDraftNotice />}
-      <ErrorSummary key={attempt} title={intl.formatMessage(e.problemTitle)} errors={summary} />
-      {request.status === 'failed' && (
-        <Alert
-          tone="error"
-          isUrgent
-          headingLevel={2}
-          title={intl.formatMessage(e.failedTitle)}
-          action={
-            <Button variant="secondary" size="sm" onPress={attemptSend}>
-              {intl.formatMessage(e.tryAgain)}
-            </Button>
-          }
-        >
-          {intl.formatMessage(e.failedBody)}
-        </Alert>
-      )}
+      {/* Keyed by attempt and answer, so a refusal that arrives later takes focus too. */}
+      <ErrorSummary
+        key={`${String(attempt)}-${String(refusal.isRefusal)}`}
+        title={intl.formatMessage(e.problemTitle)}
+        errors={summary}
+      />
       <fieldset className={styles.fieldset}>
         <legend className={styles.legend}>{intl.formatMessage(m.wishLegend)}</legend>
         <p className={styles.hint}>{intl.formatMessage(m.wishHint)}</p>
@@ -310,6 +315,7 @@ function SourcingFields({
             onChange={(next) => {
               update({ make: next });
             }}
+            errorMessage={refusedText('make')}
             maxLength={60}
           />
           <TextField
@@ -319,6 +325,7 @@ function SourcingFields({
             onChange={(next) => {
               update({ model: next });
             }}
+            errorMessage={refusedText('model')}
             maxLength={60}
           />
         </FieldRow>
@@ -345,7 +352,7 @@ function SourcingFields({
             onChange={(next) => {
               update({ yearFrom: next });
             }}
-            errorMessage={yearIssue?.field === 'from' ? yearMessage : undefined}
+            errorMessage={yearIssue?.field === 'from' ? yearMessage : refusedText('year')}
           />
           <TextField
             id={`${ID}-year-to`}
@@ -356,7 +363,7 @@ function SourcingFields({
             onChange={(next) => {
               update({ yearTo: next });
             }}
-            errorMessage={yearIssue?.field === 'to' ? yearMessage : undefined}
+            errorMessage={yearIssue?.field === 'to' ? yearMessage : refusedText('year')}
           />
         </FieldRow>
         <TextField
@@ -367,7 +374,7 @@ function SourcingFields({
           onChange={(next) => {
             update({ budget: next, budgetCurrency: next === '' ? null : currency.code });
           }}
-          errorMessage={budgetError}
+          errorMessage={budgetError ?? refusedText('budget')}
         />
       </fieldset>
       <fieldset className={styles.fieldset}>
@@ -378,7 +385,8 @@ function SourcingFields({
           isRequired
           isPortRequired={false}
           requiredLabel={intl.formatMessage(e.required)}
-          countryErrorMessage={countryMissing ? intl.formatMessage(e.countryError) : undefined}
+          countryErrorMessage={countryMissing ? intl.formatMessage(e.countryError) : refusedText('country')}
+          portErrorMessage={refusedText('port')}
         />
       </fieldset>
       <fieldset className={styles.fieldset}>
@@ -390,6 +398,7 @@ function SourcingFields({
             update({ contact: next });
           }}
           issues={issues}
+          refused={refused}
         />
         <TextField
           id={`${ID}-message`}
@@ -400,10 +409,19 @@ function SourcingFields({
           onChange={(next) => {
             update({ message: next });
           }}
-          errorMessage={messageError}
+          errorMessage={messageError ?? refusedText('message')}
         />
         <DraftControls canClear={isDirty && !isSending} onClear={clearDraft} />
       </fieldset>
+      {/* Beside the button that was pressed, so the answer is on screen without a jump. */}
+      {request.failure !== null && (refusal.isRefusal ? refusal.needsMessage : showsFailure) && (
+        <SubmitFailureAlert
+          code={request.failure.code}
+          vehicle={null}
+          isSending={isSending}
+          onRetry={attemptSend}
+        />
+      )}
       <RequestActions submitLabel={intl.formatMessage(m.submit)} isSending={isSending} />
     </form>
   );

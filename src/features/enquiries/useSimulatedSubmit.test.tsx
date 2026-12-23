@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { RequestConfirmation } from '@/services';
+import { RequestError, type RequestConfirmation } from '@/services';
 
 import { useSimulatedSubmit } from './useSimulatedSubmit';
 
@@ -63,6 +63,34 @@ describe('useSimulatedSubmit', () => {
       expect(result.current.status).toBe('sent');
     });
     expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it('gives the reason of a failure, and forgets it on success', async () => {
+    const send = vi
+      .fn<(request: string, signal: AbortSignal) => Promise<RequestConfirmation>>()
+      .mockRejectedValueOnce(new RequestError('invalidRequest', 'Refused.', ['email']))
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(confirmation);
+    const { result } = renderHook(() => useSimulatedSubmit(send));
+    const submit = () => {
+      act(() => {
+        result.current.submit('request', 'snapshot');
+      });
+    };
+    expect(result.current.failure).toBeNull();
+    submit();
+    await waitFor(() => {
+      expect(result.current.failure).toEqual({ code: 'invalidRequest', fields: ['email'] });
+    });
+    submit();
+    await waitFor(() => {
+      expect(result.current.failure).toEqual({ code: 'unconfirmed', fields: [] });
+    });
+    submit();
+    await waitFor(() => {
+      expect(result.current.status).toBe('sent');
+    });
+    expect(result.current.failure).toBeNull();
   });
 
   it('aborts the request when the form goes away', () => {

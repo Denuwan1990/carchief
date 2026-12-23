@@ -6,15 +6,42 @@ export interface RequestConfirmation {
   readonly isSimulated: true;
 }
 
-export type RequestErrorCode = 'invalidRequest' | 'unavailable';
+/**
+ * Why a request did not go through:
+ * - `invalidRequest`: the service refused some details; `fields` names them when it can.
+ * - `vehicleNotAvailable`: the vehicle can no longer be quoted.
+ * - `rateLimited`: too many requests; nothing was accepted.
+ * - `unavailable`: the service says that it did not accept the request.
+ * - `unconfirmed`: no usable answer, so the request may have arrived.
+ */
+export type RequestErrorCode =
+  'invalidRequest' | 'vehicleNotAvailable' | 'rateLimited' | 'unavailable' | 'unconfirmed';
+
+/** A part of a request that a service can refuse, by the name the forms use. `other` is anything else. */
+export type RequestField =
+  | 'name'
+  | 'email'
+  | 'contactCountry'
+  | 'phone'
+  | 'replyBy'
+  | 'country'
+  | 'port'
+  | 'message'
+  | 'make'
+  | 'model'
+  | 'year'
+  | 'budget'
+  | 'other';
 
 export class RequestError extends Error {
   override readonly name = 'RequestError';
   readonly code: RequestErrorCode;
+  readonly fields: readonly RequestField[];
 
-  constructor(code: RequestErrorCode, message: string) {
+  constructor(code: RequestErrorCode, message: string, fields: readonly RequestField[] = []) {
     super(message);
     this.code = code;
+    this.fields = fields;
   }
 }
 

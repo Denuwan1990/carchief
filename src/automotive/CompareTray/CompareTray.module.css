@@ -22,6 +22,12 @@
   overflow-block: auto;
 }
 
+/* The first row, over every column. The wide layout moves the other rows down by one. */
+.notice {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+
 .summary {
   display: flex;
   gap: var(--cc-ref-space-8);
@@ -166,6 +172,19 @@
     grid-column: 3;
     grid-row: 1 / span 2;
     flex-wrap: nowrap;
+  }
+
+  .notice ~ .summary {
+    grid-row: 2;
+  }
+
+  .notice ~ .limit {
+    grid-row: 3;
+  }
+
+  .notice ~ .list,
+  .notice ~ .actions {
+    grid-row: 2 / span 2;
   }
 }
 

@@ -1,5 +1,8 @@
 export { vehicleMessages } from './messages';
 export { outcomeMessages } from './outcomeMessages';
+export { lookupMessages } from './lookupMessages';
+export { LookupFailure } from './LookupFailure';
+export type { LookupFailureProps } from './LookupFailure';
 export { useVehicleCardText } from './useVehicleCardText';
 export { VehicleCollectionGrid } from './VehicleCollectionGrid';
 export type { VehicleCollectionGridProps } from './VehicleCollectionGrid';

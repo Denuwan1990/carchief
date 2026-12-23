@@ -18,6 +18,7 @@ import {
   type InventorySort,
   type InventorySource,
   type SearchResult,
+  type VehicleBatch,
 } from './InventorySource';
 import { Simulation, type SimulationOptions } from './simulation';
 
@@ -95,6 +96,18 @@ export class LocalInventorySource implements InventorySource {
       signal,
       () => this.vehicles.find((v) => v.stockId === stockId) ?? null,
     );
+  }
+
+  getByStockIds(stockIds: readonly StockId[], signal?: AbortSignal): Promise<VehicleBatch> {
+    return this.respond('getByStockIds', signal, () => {
+      const vehicles = stockIds.flatMap((id) => this.vehicles.find((v) => v.stockId === id) ?? []);
+      const found = new Set(vehicles.map((vehicle) => vehicle.stockId));
+      return Object.freeze({
+        vehicles: Object.freeze(vehicles),
+        missing: Object.freeze(stockIds.filter((id) => !found.has(id))),
+        failed: Object.freeze([]),
+      });
+    });
   }
 
   listCollection(name: CollectionName, signal?: AbortSignal): Promise<readonly VehicleSummary[]> {

@@ -1,5 +1,5 @@
 import { ChevronUp, GitCompareArrows, X } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type Ref } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from 'react';
 
 import type { StockId } from '@/domain';
 import { Button, Icon, IconButton, LtrIsolate, useMediaQuery } from '@/ui';
@@ -8,7 +8,7 @@ import styles from './CompareTray.module.css';
 
 export interface CompareTrayItem {
   readonly stockId: StockId;
-  /** Display name, for example "2024 Suzuki Swift Hybrid MZ". Identity comes from the stock ID. */
+  /** Display name, for example "2024 Suzuki Swift Hybrid MZ", or why there is none. Identity comes from the stock ID. */
   readonly title: string;
 }
 
@@ -31,6 +31,8 @@ export interface CompareTrayText {
 export interface CompareTrayProps {
   readonly items: readonly CompareTrayItem[];
   readonly text: CompareTrayText;
+  /** A problem with the list, for example a failed load with Try again. Visible when a phone hides the list. */
+  readonly notice?: ReactNode;
   readonly onRemove: (stockId: StockId) => void;
   readonly onClear: () => void;
   readonly onCompare: () => void;
@@ -49,7 +51,16 @@ const WIDE_QUERY = '(width >= 48em)';
  * one-line summary with a toggle; the list scrolls inside at most half the
  * viewport. After a removal, focus moves to the next remove button.
  */
-export function CompareTray({ items, text, onRemove, onClear, onCompare, ref, id }: CompareTrayProps) {
+export function CompareTray({
+  items,
+  text,
+  notice,
+  onRemove,
+  onClear,
+  onCompare,
+  ref,
+  id,
+}: CompareTrayProps) {
   const listId = useId();
   const isWide = useMediaQuery(WIDE_QUERY);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -76,6 +87,7 @@ export function CompareTray({ items, text, onRemove, onClear, onCompare, ref, id
       data-expanded={showList || undefined}
     >
       <div className={styles.inner}>
+        {notice !== undefined && notice !== null && <div className={styles.notice}>{notice}</div>}
         <div className={styles.summary}>
           <p className={styles.heading}>
             <Icon icon={GitCompareArrows} size={20} />

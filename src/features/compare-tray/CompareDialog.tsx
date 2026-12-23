@@ -3,12 +3,15 @@ import { useIntl } from 'react-intl';
 
 import { VehiclePrice } from '@/automotive';
 import { deriveVehicleStatus, vehicleTitle, type StockId, type VehicleSummary } from '@/domain';
-import { Button, ButtonLink, Dialog, EmptyState, LtrIsolate } from '@/ui';
+import { Button, ButtonLink, Dialog, EmptyState, LtrIsolate, Skeleton } from '@/ui';
 
 import { destinationMessages, useDestination, useDestinationNames } from '../destination';
+import { useRetryFocus, type VehicleLookup } from '../inventory';
 import { searchMessages } from '../inventory-search';
 import {
   isQuotable,
+  LookupFailure,
+  lookupMessages,
   similarCarHref,
   useUntilNavigation,
   useVehicleCardText,
@@ -23,7 +26,8 @@ import { compareTrayMessages as m } from './messages';
 export interface CompareDialogProps {
   readonly isOpen: boolean;
   readonly onOpenChange: (isOpen: boolean) => void;
-  readonly vehicles: readonly VehicleSummary[];
+  /** The compared vehicles. `idle` means that nothing is compared. */
+  readonly lookup: VehicleLookup;
   readonly onRemove: (stockId: StockId) => void;
 }
 
@@ -39,12 +43,17 @@ interface Row {
  *
  * The next step comes first: a quote for a vehicle that is available, a
  * similar car for one that is not. A title opens the vehicle preview on top.
+ * Vehicles that could not be loaded, or are not listed any more, are named above the table.
  */
-export function CompareDialog({ isOpen, onOpenChange, vehicles, onRemove }: CompareDialogProps) {
+export function CompareDialog({ isOpen, onOpenChange, lookup, onRemove }: CompareDialogProps) {
+  const { vehicles, missing, failed } = lookup;
   const intl = useIntl();
   const text = useVehicleCardText();
   const titleId = useId();
   const tableRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLElement | null>(null);
+  // Chromium and Firefox leave focus in the dialog when the pressed button goes. WebKit does not.
+  const retry = useRetryFocus(lookup, dialogRef);
   const [previewId, setPreviewId] = useUntilNavigation<StockId>();
   const previewed = vehicles.find((vehicle) => vehicle.stockId === previewId) ?? null;
   const { port } = useDestination();
@@ -126,6 +135,16 @@ export function CompareDialog({ isOpen, onOpenChange, vehicles, onRemove }: Comp
     onRemove(vehicle.stockId);
   };
 
+  /** The row goes with its button, so focus moves to the dialog first. */
+  const removeProblem = (stockId: StockId) => {
+    dialogRef.current?.focus();
+    onRemove(stockId);
+  };
+  const problems = [
+    ...failed.map((stockId) => ({ stockId, reason: intl.formatMessage(lookupMessages.failedItem) })),
+    ...missing.map((stockId) => ({ stockId, reason: intl.formatMessage(lookupMessages.missingItem) })),
+  ];
+
   return (
     <Dialog
       title={intl.formatMessage(m.dialogTitle)}
@@ -135,12 +154,48 @@ export function CompareDialog({ isOpen, onOpenChange, vehicles, onRemove }: Comp
       isOpen={isOpen}
       onOpenChange={onOpenChange}
     >
-      {vehicles.length === 0 ? (
+      <div
+        ref={(node) => {
+          dialogRef.current = node?.closest<HTMLElement>('[role="dialog"]') ?? null;
+        }}
+      >
+        <LookupFailure lookup={lookup} onRetry={retry} />
+      </div>
+      {problems.length > 0 && (
+        <ul className={styles.problems}>
+          {problems.map(({ stockId, reason }) => (
+            <li key={stockId} className={styles.problem}>
+              <span>
+                <LtrIsolate>{stockId}</LtrIsolate> <span className={styles.reason}>{reason}</span>
+              </span>
+              <Button
+                variant="text"
+                size="sm"
+                accessibleName={intl.formatMessage(lookupMessages.remove, {
+                  stockId: `\u2068${stockId}\u2069`,
+                })}
+                onPress={() => {
+                  removeProblem(stockId);
+                }}
+              >
+                {intl.formatMessage(m.removeShort)}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {lookup.status === 'idle' && (
         <EmptyState
           title={intl.formatMessage(m.emptyTitle)}
           description={intl.formatMessage(m.emptyDescription)}
         />
-      ) : (
+      )}
+      {lookup.status === 'loading' && vehicles.length === 0 && (
+        <div role="status" aria-label={intl.formatMessage(vehicleMessages.loading)}>
+          <Skeleton shape="block" blockSize="12rem" />
+        </div>
+      )}
+      {vehicles.length > 0 && (
         <div
           ref={tableRef}
           className={styles.scroller}

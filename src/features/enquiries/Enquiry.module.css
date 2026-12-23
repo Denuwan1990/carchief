@@ -149,3 +149,10 @@
 .note {
   color: var(--cc-color-text-secondary);
 }
+
+/* Takes focus only when the button that had it goes away. */
+.failure:focus-visible {
+  border-radius: var(--cc-radius-input);
+  outline: var(--cc-focus-width) solid var(--cc-color-focus-ring-on-light);
+  outline-offset: var(--cc-focus-offset);
+}

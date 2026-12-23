@@ -11,11 +11,11 @@ import {
   type StockId,
   type VehicleSummary,
 } from '@/domain';
-import type { QuoteRequest } from '@/services';
-import { Alert, Button, ButtonLink, ErrorSummary, TextField, type ErrorSummaryItem } from '@/ui';
+import type { QuoteRequest, RequestField } from '@/services';
+import { ButtonLink, ErrorSummary, TextField, type ErrorSummaryItem } from '@/ui';
 
-import { useDestination, useDestinationNames, DestinationFields } from '../destination';
-import { contactFieldId, contactFieldOrder, ContactFields, contactIssueText } from './ContactFields';
+import { destinationMessages, useDestination, useDestinationNames, DestinationFields } from '../destination';
+import { ContactFields, contactSummary, contactValues } from './ContactFields';
 import { DraftControls, RestoredDraftNotice } from './DraftControls';
 import styles from './Enquiry.module.css';
 import { useEnquiryServices } from './EnquiryServicesProvider';
@@ -24,7 +24,9 @@ import { RequestActions } from './RequestActions';
 import { RequestConfirmation } from './RequestConfirmation';
 import { useDiscardDraft, useRequestDraft } from './requestDrafts';
 import { emptyContact, useSubmitAttempts } from './useRequestForm';
+import { SubmitFailureAlert } from './SubmitFailureAlert';
 import { useCurrentConfirmation } from './useCurrentConfirmation';
+import { useRefusedFields } from './useRefusedFields';
 import { useSimulatedSubmit, type SentRequest, type SimulatedSubmit } from './useSimulatedSubmit';
 import { VehicleSummaryPanel } from './VehicleSummaryPanel';
 
@@ -124,6 +126,24 @@ function QuoteFields({
   const { contact, message } = draft;
   const { attempt, issues, markAttempt, resetAttempts } = useSubmitAttempts(contact);
 
+  const isSending = request.status === 'sending';
+  const refusal = useRefusedFields(request.failure, isSending, {
+    ...contactValues(contact),
+    country: destination.selection.countryCode,
+    port: destination.selection.portId,
+    message,
+  });
+  const { refused } = refusal;
+  // A refusal ends when the next attempt starts; any other failure stays in place while it runs.
+  const showsFailure = request.failure?.code !== 'invalidRequest';
+  /** The text beside a field the service refused, and its line in the error summary. */
+  const refusedText = (field: RequestField) =>
+    refused.has(field) ? intl.formatMessage(e.refusedField) : undefined;
+  const refusedItem = (field: RequestField, id: string, label: string): ErrorSummaryItem[] =>
+    refused.has(field)
+      ? [{ fieldId: `${ID}-${id}`, message: intl.formatMessage(e.refusedSummary, { field: label }) }]
+      : [];
+
   const isGeneral = vehicle === null;
   const shown = attempt > 0;
   const countryMissing = shown && destination.selection.countryCode === null;
@@ -136,21 +156,17 @@ function QuoteFields({
         ? intl.formatMessage(m.generalMessageError)
         : intl.formatMessage(e.messageTooLong, { limit: contactLimits.message });
 
+  const messageLabel = intl.formatMessage(isGeneral ? m.generalMessage : m.messageOptional);
+
   const summary: ErrorSummaryItem[] = [
     ...(countryMissing ? [{ fieldId: `${ID}-country`, message: intl.formatMessage(e.countryError) }] : []),
+    ...refusedItem('country', 'country', intl.formatMessage(destinationMessages.country)),
     ...(portMissing ? [{ fieldId: `${ID}-port`, message: intl.formatMessage(e.portError) }] : []),
-    ...contactFieldOrder.flatMap((field) => {
-      const issue = issues[field];
-      return issue === undefined
-        ? []
-        : [
-            {
-              fieldId: contactFieldId(ID, field),
-              message: contactIssueText(intl, field, issue),
-            },
-          ];
-    }),
-    ...(messageError === undefined ? [] : [{ fieldId: `${ID}-message`, message: messageError }]),
+    ...refusedItem('port', 'port', intl.formatMessage(destinationMessages.port)),
+    ...contactSummary(intl, ID, contact, issues, refused),
+    ...(messageError === undefined
+      ? refusedItem('message', 'message', messageLabel)
+      : [{ fieldId: `${ID}-message`, message: messageError }]),
   ];
 
   /** The only way to send, used by the submit button and by Try again: every attempt is validated. */
@@ -164,6 +180,7 @@ function QuoteFields({
       return;
     }
     const stockId = vehicle?.stockId ?? null;
+    refusal.rememberSent();
     request.submit(
       {
         stockId,
@@ -180,8 +197,6 @@ function QuoteFields({
     attemptSend();
   };
 
-  const isSending = request.status === 'sending';
-
   const clearDraft = () => {
     clear();
     resetAttempts();
@@ -191,22 +206,12 @@ function QuoteFields({
   return (
     <form className={styles.form} noValidate aria-busy={isSending} onSubmit={onSubmit}>
       {wasRestored && <RestoredDraftNotice />}
-      <ErrorSummary key={attempt} title={intl.formatMessage(e.problemTitle)} errors={summary} />
-      {request.status === 'failed' && (
-        <Alert
-          tone="error"
-          isUrgent
-          headingLevel={2}
-          title={intl.formatMessage(e.failedTitle)}
-          action={
-            <Button variant="secondary" size="sm" onPress={attemptSend}>
-              {intl.formatMessage(e.tryAgain)}
-            </Button>
-          }
-        >
-          {intl.formatMessage(e.failedBody)}
-        </Alert>
-      )}
+      {/* Keyed by attempt and answer, so a refusal that arrives later takes focus too. */}
+      <ErrorSummary
+        key={`${String(attempt)}-${String(refusal.isRefusal)}`}
+        title={intl.formatMessage(e.problemTitle)}
+        errors={summary}
+      />
       {vehicle !== null && (
         <VehicleSummaryPanel vehicle={vehicle} label={intl.formatMessage(m.vehicleRegion)} />
       )}
@@ -216,8 +221,8 @@ function QuoteFields({
           idPrefix={ID}
           isRequired
           requiredLabel={intl.formatMessage(e.required)}
-          countryErrorMessage={countryMissing ? intl.formatMessage(e.countryError) : undefined}
-          portErrorMessage={portMissing ? intl.formatMessage(e.portError) : undefined}
+          countryErrorMessage={countryMissing ? intl.formatMessage(e.countryError) : refusedText('country')}
+          portErrorMessage={portMissing ? intl.formatMessage(e.portError) : refusedText('port')}
         />
       </fieldset>
       <fieldset className={styles.fieldset}>
@@ -229,10 +234,11 @@ function QuoteFields({
             update({ contact: next });
           }}
           issues={issues}
+          refused={refused}
         />
         <TextField
           id={`${ID}-message`}
-          label={intl.formatMessage(isGeneral ? m.generalMessage : m.messageOptional)}
+          label={messageLabel}
           multiline
           rows={4}
           isRequired={isGeneral}
@@ -241,10 +247,19 @@ function QuoteFields({
           onChange={(next) => {
             update({ message: next });
           }}
-          errorMessage={messageError}
+          errorMessage={messageError ?? refusedText('message')}
         />
         <DraftControls canClear={isDirty && !isSending} onClear={clearDraft} />
       </fieldset>
+      {/* Beside the button that was pressed, so the answer is on screen without a jump. */}
+      {request.failure !== null && (refusal.isRefusal ? refusal.needsMessage : showsFailure) && (
+        <SubmitFailureAlert
+          code={request.failure.code}
+          vehicle={vehicle}
+          isSending={isSending}
+          onRetry={attemptSend}
+        />
+      )}
       <RequestActions submitLabel={intl.formatMessage(m.submit)} isSending={isSending} />
     </form>
   );

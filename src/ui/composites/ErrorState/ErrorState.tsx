@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 
 import { cx } from '@/ui/internal/cx';
+import { useAnswerCount } from '@/ui/internal/useAnswerCount';
 import { Button } from '@/ui/primitives/Button';
 import { Alert, type AlertHeadingLevel } from '../Alert';
 import styles from './ErrorState.module.css';
@@ -37,11 +38,12 @@ export function ErrorState({
   headingLevel = 2,
   className,
 }: ErrorStateProps) {
+  const answers = useAnswerCount(isRetrying);
   return (
     <Alert
       tone="error"
       isUrgent
-      title={title}
+      title={<Fragment key={answers}>{title}</Fragment>}
       headingLevel={headingLevel}
       className={cx(styles.errorState, className)}
       action={

@@ -37,6 +37,17 @@ export const enquiryMessages = defineMessages<{
   failedTitle: None;
   failedBody: None;
   tryAgain: None;
+  unconfirmedTitle: None;
+  unconfirmedBody: None;
+  rateLimitedTitle: None;
+  rateLimitedBody: None;
+  vehicleGoneTitle: None;
+  vehicleGoneBody: None;
+  refusedBody: None;
+  refusedField: None;
+  refusedSummary: { field: string };
+  vehicleFailedTitle: None;
+  vehicleFailedBody: { stockId: string };
   demoBeforeSend: None;
   demoNote: None;
   reference: None;
@@ -99,6 +110,38 @@ export const enquiryMessages = defineMessages<{
     defaultMessage: 'Your details are still in the form. Try again, or come back later.',
   },
   tryAgain: { id: 'enquiry.tryAgain', defaultMessage: 'Try again' },
+  unconfirmedTitle: {
+    id: 'enquiry.unconfirmedTitle',
+    defaultMessage: 'We could not confirm that your request arrived',
+  },
+  unconfirmedBody: {
+    id: 'enquiry.unconfirmedBody',
+    defaultMessage: 'It may have arrived. If you try again, we may receive it twice.',
+  },
+  rateLimitedTitle: { id: 'enquiry.rateLimitedTitle', defaultMessage: 'Too many requests' },
+  rateLimitedBody: { id: 'enquiry.rateLimitedBody', defaultMessage: 'Wait a little, then try again.' },
+  vehicleGoneTitle: {
+    id: 'enquiry.vehicleGoneTitle',
+    defaultMessage: 'This vehicle is no longer available',
+  },
+  vehicleGoneBody: {
+    id: 'enquiry.vehicleGoneBody',
+    defaultMessage: 'Your request was not sent. You can look for a similar car or ask for a general quote.',
+  },
+  refusedBody: {
+    id: 'enquiry.refusedBody',
+    defaultMessage: 'Some details were not accepted. Check the form.',
+  },
+  refusedField: { id: 'enquiry.refusedField', defaultMessage: 'Check this field.' },
+  refusedSummary: { id: 'enquiry.refusedSummary', defaultMessage: '{field}: check this field' },
+  vehicleFailedTitle: {
+    id: 'enquiry.vehicleFailedTitle',
+    defaultMessage: 'We could not load this vehicle',
+  },
+  vehicleFailedBody: {
+    id: 'enquiry.vehicleFailedBody',
+    defaultMessage: 'Try again to see stock ID {stockId}, or ask for a general quote below.',
+  },
   demoBeforeSend: {
     id: 'enquiry.demoBeforeSend',
     defaultMessage: 'This is a demonstration. No request will be sent.',

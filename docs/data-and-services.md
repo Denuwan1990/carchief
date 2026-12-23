@@ -50,11 +50,27 @@ Components never read `src/data` directly. Features call a service interface, so
 
 | Interface         | Local adapter              | Operations                                                                                                                                                          |
 | ----------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `InventorySource` | `LocalInventorySource`     | `search(query)`, `getByStockId(id)`, `listCollection(name)`                                                                                                         |
+| `InventorySource` | `LocalInventorySource`     | `search(query)`, `getByStockId(id)`, `getByStockIds(ids)`, `listCollection(name)`                                                                                   |
 | `QuoteService`    | `SimulatedQuoteService`    | `submit(request)` returns a `DEMO-Q-` reference; rejects a missing port, invalid contact details, a message that is too long, and a general quote without a message |
 | `SourcingService` | `SimulatedSourcingService` | `submit(request)` returns a `DEMO-S-` reference; rejects a missing country, invalid contact details, a message that is too long, and a year or budget out of range  |
 
 Search rules: a keyword that is a stock ID, or its six digits when only one vehicle has them, finds that vehicle whatever the filters say, and is reported as `matchedStockId`. Two vehicles with the same digits give no match, so a vehicle is never guessed. Any other keyword is split into words, and each word must be part of the make, model or variant, or be the whole year, so every title shown on a card finds its vehicle and "2021 Toyota" finds only 2021 Toyotas. Digits of any script are read. `describeInventorySourceContract` checks these rules on every source. Filters cover make, body type, year range, price range and the drawer filters (fuel, transmission, mileage, colour, steering, discount, source country, stock location). Results are paged 12 at a time; a page past the end returns the last page. Sorting puts "price on request" and unknown prices last. An invalid range throws `InventoryError` with the code `invalidQuery`.
+
+`getByStockIds` loads a comparison or a saved list with one request. Each ID is in exactly one list of the answer: `vehicles` (in the order asked for), `missing` (not listed any more) or `failed` (not loaded this time). It rejects only when nothing could be loaded. The local adapter never fills `failed`.
+
+### Why a request failed
+
+`submit` rejects with a `RequestError`. Its code decides what the form says and offers:
+
+| Code                  | Meaning                                                             | The form offers                                                     |
+| --------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `unavailable`         | The service says that it did not accept the request                 | Try again                                                           |
+| `unconfirmed`         | No usable answer, so the request may have arrived                   | Try again, with a warning that the request may be received twice    |
+| `rateLimited`         | Too many requests                                                   | Try again after a pause                                             |
+| `vehicleNotAvailable` | The vehicle can no longer be quoted                                 | A similar car or a general quote                                    |
+| `invalidRequest`      | Some details were refused; `fields` names them when the service can | Links to the refused fields, each marked until its value is changed |
+
+An error of any other kind counts as `unconfirmed`. The local services only use `invalidRequest` and `unavailable`; the other codes are tested with test services and shown in the stories.
 
 ### Simulation options
 

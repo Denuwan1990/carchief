@@ -1,17 +1,21 @@
 import { Heart, X } from 'lucide-react';
+import { useRef } from 'react';
 import { useIntl } from 'react-intl';
 
 import { useToast } from '@/features/announcements';
 import { destinationMessages, useDestination, useDestinationNames } from '@/features/destination';
-import { useVehicleLookup } from '@/features/inventory';
+import { useRetryFocus, useVehicleLookup } from '@/features/inventory';
 import {
+  LookupFailure,
+  lookupMessages,
   useUntilNavigation,
+  vehicleMessages,
   VehiclePreviewDialog,
   vehicleTitle,
   VehicleTitleButton,
 } from '@/features/vehicle-collection';
 import { useWishlist } from '@/features/wishlist';
-import { IconButton, LtrIsolate, PopoverDisclosure } from '@/ui';
+import { IconButton, LtrIsolate, PopoverDisclosure, Skeleton } from '@/ui';
 
 import { navMessages as n } from '../messages';
 import styles from './SiteHeader.module.css';
@@ -19,13 +23,17 @@ import styles from './SiteHeader.module.css';
 /**
  * Saved vehicles for this visit (wishlist entry), identified by stock ID. A
  * title opens the vehicle preview, where the quote starts. The list stays open
- * under the preview, so closing it returns focus to the same title.
+ * under the preview, so closing it returns focus to the same title. A saved
+ * vehicle that could not be loaded, or is not listed any more, keeps its row.
  */
 export function SavedMenu() {
   const intl = useIntl();
   const wishlist = useWishlist();
   const ids = [...wishlist.savedIds];
-  const vehicles = useVehicleLookup(ids);
+  const lookup = useVehicleLookup(ids);
+  const { vehicles, missing, failed } = lookup;
+  const titleRef = useRef<HTMLParagraphElement>(null);
+  const retry = useRetryFocus(lookup, titleRef);
   const { dismissPassing } = useToast();
   const { port } = useDestination();
   const { portName } = useDestinationNames();
@@ -50,12 +58,49 @@ export function SavedMenu() {
         }}
       >
         <div className={styles.panelBody}>
-          <p className={styles.panelTitle}>{intl.formatMessage(n.savedTitle)}</p>
-          {vehicles.length === 0 ? (
-            <p className={styles.panelNote}>{intl.formatMessage(n.savedEmpty)}</p>
-          ) : (
+          <p ref={titleRef} tabIndex={-1} className={styles.panelTitle}>
+            {intl.formatMessage(n.savedTitle)}
+          </p>
+          <LookupFailure lookup={lookup} onRetry={retry} />
+          {ids.length === 0 && <p className={styles.panelNote}>{intl.formatMessage(n.savedEmpty)}</p>}
+          {lookup.status === 'loading' && vehicles.length === 0 && (
+            <div role="status" aria-label={intl.formatMessage(vehicleMessages.loading)}>
+              <Skeleton shape="block" blockSize="3rem" />
+            </div>
+          )}
+          {ids.length > 0 && (
             <ul className={styles.savedList}>
-              {vehicles.map((vehicle) => {
+              {ids.map((stockId) => {
+                const vehicle = vehicles.find((candidate) => candidate.stockId === stockId);
+                if (vehicle === undefined) {
+                  const reason = missing.includes(stockId)
+                    ? lookupMessages.missingItem
+                    : failed.includes(stockId)
+                      ? lookupMessages.failedItem
+                      : null;
+                  if (reason === null) return null;
+                  return (
+                    <li key={stockId} className={styles.savedItem}>
+                      <span className={styles.savedText}>
+                        <LtrIsolate className={styles.savedId}>{stockId}</LtrIsolate>
+                        <span>{intl.formatMessage(reason)}</span>
+                      </span>
+                      <IconButton
+                        icon={X}
+                        size="sm"
+                        variant="ghost"
+                        label={intl.formatMessage(lookupMessages.remove, {
+                          stockId: `\u2068${stockId}\u2069`,
+                        })}
+                        onPress={() => {
+                          // The row goes with its button.
+                          titleRef.current?.focus();
+                          wishlist.toggle(stockId);
+                        }}
+                      />
+                    </li>
+                  );
+                }
                 const title = vehicleTitle(vehicle);
                 return (
                   <li key={vehicle.stockId} className={styles.savedItem}>

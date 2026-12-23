@@ -60,6 +60,16 @@ export interface SearchResult {
   readonly matchedStockId: StockId | null;
 }
 
+/** The answer for several stock IDs. Every ID asked for is in exactly one of the three lists. */
+export interface VehicleBatch {
+  /** The vehicles found, in the order asked for. */
+  readonly vehicles: readonly VehicleSummary[];
+  /** Not listed any more. */
+  readonly missing: readonly StockId[];
+  /** Could not be loaded or read this time. They may still be listed. */
+  readonly failed: readonly StockId[];
+}
+
 export type InventoryErrorCode = 'unavailable' | 'invalidQuery';
 
 /** A failure the interface can explain: the service is unavailable (retry), or the query is invalid. */
@@ -82,5 +92,7 @@ export class InventoryError extends Error {
 export interface InventorySource {
   search(query: InventoryQuery, signal?: AbortSignal): Promise<SearchResult>;
   getByStockId(stockId: StockId, signal?: AbortSignal): Promise<VehicleSummary | null>;
+  /** One request for a comparison or a saved list. It rejects only when nothing could be loaded. */
+  getByStockIds(stockIds: readonly StockId[], signal?: AbortSignal): Promise<VehicleBatch>;
   listCollection(name: CollectionName, signal?: AbortSignal): Promise<readonly VehicleSummary[]>;
 }

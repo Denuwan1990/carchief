@@ -71,7 +71,7 @@ import { VehicleCard } from '@/automotive';
 | `CompareButton`         | Compare toggle; when the comparison is full it becomes unavailable but stays focusable, with the limit as its description; a compared vehicle can always be removed                                                                                                                                                  |
 | `DemoLabel`             | Marks demonstration content                                                                                                                                                                                                                                                                                          |
 | `VehiclePreview`        | Body of the compact preview: photo (with an optional `photoNote`) or fallback, status, every detail as a labelled pair ("Not stated" when missing). The dialog supplies title, price and next step                                                                                                                   |
-| `CompareTray`           | Fixed comparison tray: named region, pre-rendered status line with the limit message, collapsed summary on phones, "Compare now" and "Clear all"                                                                                                                                                                     |
+| `CompareTray`           | Fixed comparison tray: named region, pre-rendered status line with the limit message, collapsed summary on phones, optional `notice` above the list for a failed load, "Compare now" and "Clear all"                                                                                                                 |
 
 ### One card everywhere
 

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { demoVehicles } from '@/data';
 import type { StockId } from '@/domain';
+import { LookupSource } from '@/test/lookupSource';
 import { renderInApp } from '@/test/renderApp';
 
 import { ConnectedVehicleGrid } from '../vehicle-collection';
@@ -229,5 +230,125 @@ describe('CompareTrayContainer emptied comparison', () => {
       expect(screen.getByRole('button', { name: 'Compare now' })).toHaveFocus();
     });
     expect(screen.queryByText('Comparison cleared')).not.toBeInTheDocument();
+  });
+});
+
+describe('CompareTrayContainer when vehicles cannot be loaded', () => {
+  const three = ['STK165047', 'CCD-104233', 'CCD-104501'] as unknown as readonly StockId[];
+
+  async function openTray(source: LookupSource) {
+    const user = userEvent.setup();
+    renderInApp(page(), { initialCompare: three, inventorySource: source });
+    const tray = await screen.findByRole('region', { name: 'Vehicle comparison' });
+    return { user, tray };
+  }
+
+  it('keeps the vehicles that arrived, names the one that failed, and recovers', async () => {
+    const source = new LookupSource();
+    source.failed = ['CCD-104233'];
+    const { user, tray } = await openTray(source);
+    // The failure is outside the list, because a phone shows the list only on request.
+    expect(await within(tray).findByRole('alert')).toHaveTextContent('1 vehicle could not be loaded.');
+    await user.click(within(tray).getByRole('button', { name: 'Show compared vehicles' }));
+    const rows = within(tray).getAllByRole('listitem');
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringContaining('Suzuki Swift') as string,
+      'CCD-104233Could not be loaded',
+      expect.stringContaining('Toyota Sienta') as string,
+    ]);
+    source.failed = [];
+    await user.click(within(tray).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => {
+      expect(within(tray).queryByText('Could not be loaded')).not.toBeInTheDocument();
+    });
+    expect(within(tray).queryByRole('alert')).not.toBeInTheDocument();
+    expect(tray).toHaveFocus();
+  });
+
+  it('lets the visitor remove a vehicle that is no longer listed', async () => {
+    const source = new LookupSource();
+    source.missing = ['CCD-104233'];
+    const { user, tray } = await openTray(source);
+    await user.click(within(tray).getByRole('button', { name: 'Show compared vehicles' }));
+    expect(await within(tray).findByText('No longer listed')).toBeVisible();
+    expect(within(tray).queryByRole('alert')).not.toBeInTheDocument();
+    await user.click(within(tray).getByRole('button', { name: /^Remove \W?CCD-104233\W?$/ }));
+    expect(within(tray).getByText('2 of 3 selected')).toBeInTheDocument();
+    expect(within(tray).queryByText('No longer listed')).not.toBeInTheDocument();
+  });
+
+  it('shows the failure in the comparison, not an empty comparison, and recovers there', async () => {
+    const source = new LookupSource();
+    source.isDown = true;
+    const { user, tray } = await openTray(source);
+    await within(tray).findByRole('alert');
+    await user.click(within(tray).getByRole('button', { name: 'Compare now' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Compare vehicles' });
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('3 vehicles could not be loaded.');
+    expect(within(dialog).queryByText('Nothing to compare yet')).not.toBeInTheDocument();
+    source.isDown = false;
+    await user.click(within(dialog).getByRole('button', { name: 'Try again' }));
+    const table = await within(dialog).findByRole('region', { name: 'Comparison table' });
+    expect(within(table).getAllByRole('columnheader')).toHaveLength(3);
+    // The pressed button is gone: the dialog takes the focus back, one frame later.
+    await waitFor(() => {
+      expect(dialog).toHaveFocus();
+    });
+  });
+
+  it('compares the vehicles that arrived and lists the others with a way to remove them', async () => {
+    const source = new LookupSource();
+    source.failed = ['CCD-104233'];
+    source.missing = ['CCD-104501'];
+    const { user, tray } = await openTray(source);
+    await within(tray).findByRole('alert');
+    await user.click(within(tray).getByRole('button', { name: 'Compare now' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Compare vehicles' });
+    expect(within(dialog).getAllByRole('columnheader')).toHaveLength(1);
+    expect(within(dialog).getByText('Could not be loaded').closest('li')).toHaveTextContent('CCD-104233');
+    expect(within(dialog).getByText('No longer listed').closest('li')).toHaveTextContent('CCD-104501');
+    await user.click(within(dialog).getByRole('button', { name: /^Remove \W?CCD-104501\W?$/ }));
+    expect(within(dialog).queryByText('No longer listed')).not.toBeInTheDocument();
+    expect(dialog).toHaveFocus();
+  });
+
+  it('says that the comparison is loading while nothing has arrived', async () => {
+    const source = new LookupSource();
+    source.isStuck = true;
+    const { user, tray } = await openTray(source);
+    await user.click(within(tray).getByRole('button', { name: 'Compare now' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Compare vehicles' });
+    expect(within(dialog).getByRole('status', { name: 'Loading vehicles' })).toBeInTheDocument();
+    expect(within(dialog).queryByText('Nothing to compare yet')).not.toBeInTheDocument();
+  });
+
+  it('keeps the other rows and the focus in the tray when a vehicle is removed while others failed', async () => {
+    const source = new LookupSource({ simulation: { latencyMs: 20 } });
+    source.isDown = true;
+    const { user, tray } = await openTray(source);
+    await within(tray).findByRole('alert');
+    await user.click(within(tray).getByRole('button', { name: 'Show compared vehicles' }));
+    await user.click(within(tray).getByRole('button', { name: /^Remove \W?STK165047\W?$/ }));
+    expect(within(tray).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(tray).getByRole('alert')).toHaveTextContent('2 vehicles could not be loaded.');
+    expect(within(tray).getByRole('button', { name: /^Remove \W?CCD-104233\W?$/ })).toHaveFocus();
+    await waitFor(() => {
+      expect(within(tray).queryByRole('button', { name: /Loading/ })).not.toBeInTheDocument();
+    });
+    expect(within(tray).getByRole('button', { name: /^Remove \W?CCD-104233\W?$/ })).toHaveFocus();
+  });
+
+  it('writes the message again when the retry fails too, so it is announced again', async () => {
+    const source = new LookupSource();
+    source.isDown = true;
+    const { user, tray } = await openTray(source);
+    await within(tray).findByRole('alert');
+    const text = '3 vehicles could not be loaded.';
+    const first = within(tray).getByText(text);
+    await user.click(within(tray).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => {
+      expect(within(tray).getByText(text)).not.toBe(first);
+    });
+    expect(within(tray).getByRole('button', { name: 'Try again' })).toHaveFocus();
   });
 });

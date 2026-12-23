@@ -2,7 +2,15 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { MemoryRouter } from 'react-router';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
-import { SimulatedQuoteService, type QuoteService } from '@/services';
+import {
+  LocalInventorySource,
+  RequestError,
+  SimulatedQuoteService,
+  type InventorySource,
+  type QuoteService,
+  type RequestErrorCode,
+  type RequestField,
+} from '@/services';
 
 import { AppProviders } from './AppProviders';
 import { AppRoutes } from './AppRoutes';
@@ -10,13 +18,14 @@ import { AppRoutes } from './AppRoutes';
 interface PageArgs {
   readonly route: string;
   readonly quoteService?: QuoteService | undefined;
+  readonly inventorySource?: InventorySource | undefined;
 }
 
 /** A request or guide page on an in-memory route, with the app's providers and local simulated services. */
-function Page({ route, quoteService }: PageArgs) {
+function Page({ route, quoteService, inventorySource }: PageArgs) {
   return (
     <MemoryRouter initialEntries={[route]}>
-      <AppProviders quoteService={quoteService}>
+      <AppProviders quoteService={quoteService} inventorySource={inventorySource}>
         <AppRoutes />
       </AppProviders>
     </MemoryRouter>
@@ -126,18 +135,98 @@ export const ClearDraft: Story = {
   },
 };
 
+/** A service that answers every request with one failure. */
+const failing = (code: RequestErrorCode, fields?: readonly RequestField[]): QuoteService => ({
+  submit: () => Promise.reject(new RequestError(code, 'A failure for this story.', fields)),
+});
+
+async function sendQuote(canvasElement: HTMLElement) {
+  const page = within(canvasElement);
+  const find = (id: string) => {
+    const found = canvasElement.querySelector<HTMLElement>(`#quote-${id}`);
+    if (found === null) throw new Error(`${id} is missing`);
+    return found;
+  };
+  await page.findByRole('region', { name: /Vehicle|المركبة/ });
+  await userEvent.selectOptions(find('country'), 'LK');
+  await userEvent.selectOptions(find('port'), 'LKHBA');
+  await userEvent.type(find('name'), 'Test Buyer');
+  await userEvent.type(find('email'), 'buyer@example.test');
+  const submit = canvasElement.querySelector<HTMLElement>('form button[type="submit"]');
+  if (submit === null) throw new Error('The submit button is missing');
+  await userEvent.click(submit);
+  const alert = await page.findByRole('alert');
+  await expect(find('name')).toHaveValue('Test Buyer');
+  // The answer is on screen where the visitor is, not only announced.
+  await waitFor(() => {
+    const { top, bottom } = alert.getBoundingClientRect();
+    return expect(top >= 0 && bottom <= window.innerHeight).toBe(true);
+  });
+  await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+  return alert;
+}
+
 export const SendFailure: Story = {
   args: { quoteService: new SimulatedQuoteService({ simulation: { failures: Infinity } }) },
   play: async ({ canvasElement }) => {
-    const page = within(canvasElement);
-    await userEvent.selectOptions(await page.findByRole('combobox', { name: /Destination country/ }), 'LK');
-    await userEvent.selectOptions(page.getByRole('combobox', { name: /Port of arrival/ }), 'LKHBA');
-    await userEvent.type(page.getByRole('textbox', { name: /Full name/ }), 'Test Buyer');
-    await userEvent.type(page.getByRole('textbox', { name: /Email address/ }), 'buyer@example.test');
-    await userEvent.click(page.getByRole('button', { name: 'Send quote request' }));
-    await waitFor(() => expect(page.getByText('Your request was not sent')).toBeVisible());
-    await expect(page.getByRole('textbox', { name: /Full name/ })).toHaveValue('Test Buyer');
-    await expect(page.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    const alert = await sendQuote(canvasElement);
+    await expect(alert).toHaveTextContent('Your request was not sent');
+    await expect(within(alert).getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  },
+};
+
+/** No usable answer: the request may have arrived, so the page does not say that it was not sent. */
+export const SendUnconfirmed: Story = {
+  args: { quoteService: failing('unconfirmed') },
+  play: async ({ canvasElement }) => {
+    await expect(await sendQuote(canvasElement)).toHaveTextContent(
+      'We could not confirm that your request arrived',
+    );
+  },
+};
+
+export const SendTooOften: Story = {
+  args: { quoteService: failing('rateLimited') },
+  play: async ({ canvasElement }) => {
+    await expect(await sendQuote(canvasElement)).toHaveTextContent('Too many requests');
+  },
+};
+
+/** The vehicle went while the visitor was typing. Another try cannot help, so the next steps are links. */
+export const VehicleGone: Story = {
+  args: { quoteService: failing('vehicleNotAvailable') },
+  play: async ({ canvasElement }) => {
+    const alert = await sendQuote(canvasElement);
+    await expect(within(alert).getByRole('link', { name: 'Find a similar car' })).toBeInTheDocument();
+  },
+};
+
+/** The service refused two details. Each is marked until it changes. */
+export const DetailsRefused: Story = {
+  args: { quoteService: failing('invalidRequest', ['port', 'email']) },
+  play: async ({ canvasElement }) => {
+    const alert = await sendQuote(canvasElement);
+    await expect(within(alert).getAllByRole('link')).toHaveLength(2);
+    await expect(alert.parentElement).toHaveFocus();
+  },
+};
+
+export const ArabicDetailsRefused: Story = {
+  ...DetailsRefused,
+  globals: { locale: 'ar', viewport: { value: 'reflow320' } },
+};
+
+/** The vehicle could not be loaded. That never reads as an unknown stock ID, and a general quote stays possible. */
+export const VehicleNotLoaded: Story = {
+  args: {
+    inventorySource: new LocalInventorySource({
+      simulation: { failures: Infinity, failOperations: ['getByStockId'] },
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByRole('alert')).toHaveTextContent(
+      'We could not load this vehicle',
+    );
   },
 };
 

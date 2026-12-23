@@ -62,6 +62,26 @@ export function describeInventorySourceContract(name: string, createSource: () =
       expect(await source.getByStockId('CCD-999999' as StockId)).toBeNull();
     });
 
+    it('gets several vehicles in the order asked for and reports an ID that is not listed', async () => {
+      const ids = ['CCD-104501', 'STK999999', PRIMARY_DEMO_STOCK_ID] as StockId[];
+      const batch = await createSource().getByStockIds(ids);
+      expect(batch.vehicles.map((vehicle) => vehicle.stockId)).toEqual(['CCD-104501', PRIMARY_DEMO_STOCK_ID]);
+      expect(batch.missing).toEqual(['STK999999']);
+      expect(batch.failed).toEqual([]);
+    });
+
+    it('answers an empty list of stock IDs without vehicles', async () => {
+      expect(await createSource().getByStockIds([])).toEqual({ vehicles: [], missing: [], failed: [] });
+    });
+
+    it('rejects with an AbortError when a request for several vehicles is cancelled', async () => {
+      const controller = new AbortController();
+      controller.abort();
+      await expect(
+        createSource().getByStockIds([PRIMARY_DEMO_STOCK_ID], controller.signal),
+      ).rejects.toMatchObject({ name: 'AbortError' });
+    });
+
     it('lists a named collection in order', async () => {
       const items = await createSource().listCollection('latestArrivals');
       expect(items.length).toBeGreaterThan(0);

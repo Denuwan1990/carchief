@@ -10,7 +10,8 @@ import {
   type ContactIssue,
   type ContactIssues,
 } from '@/domain';
-import { Combobox, FieldRow, RadioGroup, TextField, type ComboboxItem } from '@/ui';
+import type { RequestField } from '@/services';
+import { Combobox, FieldRow, RadioGroup, TextField, type ComboboxItem, type ErrorSummaryItem } from '@/ui';
 
 import { useCountryName } from '../locale';
 import styles from './Enquiry.module.css';
@@ -24,16 +25,53 @@ export interface ContactFieldsProps {
   readonly onChange: (value: ContactDetails) => void;
   /** Issues to show, set after a submit attempt. */
   readonly issues: ContactIssues;
+  /** Fields the service refused, marked until they change. */
+  readonly refused?: ReadonlySet<RequestField> | undefined;
 }
 
-/** Field order, shared with the error summary so links follow the page. */
-export const contactFieldOrder: readonly ContactField[] = ['name', 'email', 'contactCountry', 'phone'];
-
-export const contactFieldId = (idPrefix: string, field: ContactField) =>
+const contactFieldId = (idPrefix: string, field: ContactField) =>
   `${idPrefix}-${field === 'contactCountry' ? 'dial' : field}`;
 
+/** The page order of the contact fields that a service can refuse. */
+const contactFieldOrder = ['name', 'email', 'replyBy', 'contactCountry', 'phone'] as const;
+
+/** The contact fields as comparable values, to tell when a refused one has changed. */
+export const contactValues = (contact: ContactDetails) => ({
+  name: contact.name,
+  email: contact.email,
+  replyBy: contact.replyBy,
+  contactCountry: contact.contactCountryCode,
+  phone: contact.phone ?? '',
+});
+
+/** Contact problems for the error summary, in the order of the page: what the form found, then what the service refused. */
+export const contactSummary = (
+  intl: IntlShape,
+  idPrefix: string,
+  contact: ContactDetails,
+  issues: ContactIssues,
+  refused: ReadonlySet<RequestField>,
+): ErrorSummaryItem[] => {
+  const labels = {
+    name: intl.formatMessage(m.name),
+    email: intl.formatMessage(m.email),
+    replyBy: intl.formatMessage(m.replyBy),
+    contactCountry: intl.formatMessage(m.dialCode),
+    phone: intl.formatMessage(m.phone, { channel: contact.replyBy }),
+  };
+  return contactFieldOrder.flatMap((field) => {
+    const issue = field === 'replyBy' ? undefined : issues[field];
+    const fieldId = field === 'replyBy' ? `${idPrefix}-reply` : contactFieldId(idPrefix, field);
+    if (field !== 'replyBy' && issue !== undefined)
+      return [{ fieldId, message: contactIssueText(intl, field, issue) }];
+    return refused.has(field)
+      ? [{ fieldId, message: intl.formatMessage(m.refusedSummary, { field: labels[field] }) }]
+      : [];
+  });
+};
+
 /** The text of an issue, the same next to the field and in the error summary. */
-export const contactIssueText = (intl: IntlShape, field: ContactField, issue: ContactIssue) =>
+const contactIssueText = (intl: IntlShape, field: ContactField, issue: ContactIssue) =>
   intl.formatMessage(m.contactIssue, {
     field,
     issue,
@@ -46,15 +84,17 @@ export const contactIssueText = (intl: IntlShape, field: ContactField, issue: Co
  * is found by name or calling code and kept as a country code, independently
  * of the delivery destination.
  */
-export function ContactFields({ idPrefix, value, onChange, issues }: ContactFieldsProps) {
+export function ContactFields({ idPrefix, value, onChange, issues, refused }: ContactFieldsProps) {
   const intl = useIntl();
   const { contactCountries } = useEnquiryServices();
   const countryName = useCountryName();
   const required = intl.formatMessage(m.required);
   const needsPhone = value.replyBy !== 'email';
+  const refusal = (field: RequestField) =>
+    refused?.has(field) === true ? intl.formatMessage(m.refusedField) : undefined;
   const issue = (field: ContactField) => {
     const found = issues[field];
-    return found === undefined ? undefined : contactIssueText(intl, field, found);
+    return found === undefined ? refusal(field) : contactIssueText(intl, field, found);
   };
   const set = (patch: Partial<ContactDetails>) => {
     onChange({ ...value, ...patch });
@@ -129,6 +169,7 @@ export function ContactFields({ idPrefix, value, onChange, issues }: ContactFiel
           const channel = replyChannels.find((candidate) => candidate === replyBy);
           if (channel) set({ replyBy: channel });
         }}
+        errorMessage={refusal('replyBy')}
       />
       <FieldRow columns="narrow-wide">
         <Combobox

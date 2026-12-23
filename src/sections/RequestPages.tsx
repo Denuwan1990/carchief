@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { useIntl } from 'react-intl';
 
 import { parseSourcingPrefill, QuoteJourney, SourcingForm } from '@/features/enquiries';
@@ -11,16 +12,19 @@ import styles from './RequestPages.module.css';
 export function QuoteRequestPage({ stock }: { readonly stock: string | null }) {
   const intl = useIntl();
   const title = intl.formatMessage(m.quoteTitle);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   return (
     <Container className={styles.page}>
       <DocumentTitle page={title} />
       <header className={styles.header}>
-        <h1 className={styles.title}>{title}</h1>
+        <h1 ref={headingRef} tabIndex={-1} className={styles.title}>
+          {title}
+        </h1>
         <p className={styles.intro}>
           {intl.formatMessage(stock === null ? m.quoteIntroGeneral : m.quoteIntroVehicle)}
         </p>
       </header>
-      <QuoteJourney stock={stock} />
+      <QuoteJourney stock={stock} headingRef={headingRef} />
     </Container>
   );
 }

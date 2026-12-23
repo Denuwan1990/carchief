@@ -1,3 +1,25 @@
+/* Compared vehicles without a column: not loaded, or not listed any more. */
+.problems {
+  display: grid;
+  gap: var(--cc-ref-space-8);
+  margin: 0;
+  margin-block: var(--cc-ref-space-12);
+  padding: 0;
+  list-style: none;
+}
+
+.problem {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cc-ref-space-8);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.reason {
+  color: var(--cc-color-text-secondary);
+}
+
 .scroller {
   overflow-inline: auto;
   border-radius: var(--cc-radius-input);
