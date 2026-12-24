@@ -61,13 +61,11 @@ export function ReferenceDataGate({ initial, source, children }: ReferenceDataGa
   const isReady = data !== undefined;
   const hasRetried = useRef(false);
 
-  const hasWaited = initial === null;
-
-  // By now the browser has stopped looking for the section that the address names.
+  // The site is on the page only after the browser has first looked for the section that the address names.
   useEffect(() => {
-    const target = hasWaited && isReady ? decodeFragment(window.location.hash) : null;
-    if (target !== null) focusHashTarget(target);
-  }, [hasWaited, isReady]);
+    const target = isReady ? decodeFragment(window.location.hash) : null;
+    return target === null ? undefined : focusHashTarget(target, { keep: true });
+  }, [isReady]);
 
   // The pressed button is gone with the message, so the focus goes to the start of the page that replaces it.
   useEffect(() => {

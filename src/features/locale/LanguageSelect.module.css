@@ -1,17 +1,24 @@
 .root {
   display: grid;
-  grid-template-columns: auto auto;
-  align-items: center;
+}
+
+/* The label and the field share a line, and with larger text on a phone they take one each. */
+.field {
+  display: flex;
+  flex-wrap: wrap;
   column-gap: var(--cc-ref-space-8);
+  align-items: center;
 }
 
 .label {
+  flex: 1 1 auto;
   font-size: var(--cc-type-label-size);
   font-weight: var(--cc-type-label-weight);
   line-height: var(--cc-type-label-line-height);
 }
 
 .select {
+  flex: 1 1 auto;
   min-block-size: var(--cc-target-project);
   padding-inline: var(--cc-ref-space-12);
   border: var(--cc-ref-border-width-1) solid var(--cc-color-border-input);
@@ -23,7 +30,6 @@
 }
 
 .notice {
-  grid-column: 1 / -1;
   max-inline-size: 32ch;
   font-size: var(--cc-type-specification-size);
   line-height: var(--cc-type-specification-line-height);

@@ -74,7 +74,9 @@
   inset-inline-start: 0;
   z-index: var(--cc-z-index-overlay);
   inline-size: max-content;
-  min-inline-size: 12rem;
+
+  /* A minimum wins over a maximum, so with larger text it must fit the screen too. */
+  min-inline-size: min(12rem, 100vi - 2 * var(--cc-layout-page-margin));
   max-inline-size: min(22rem, 100vi - 2 * var(--cc-layout-page-margin));
   padding: var(--cc-ref-space-8);
   border: var(--cc-ref-border-width-1) solid var(--cc-color-border-decorative);

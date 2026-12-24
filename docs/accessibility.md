@@ -7,10 +7,10 @@ Target: WCAG 2.2 level AA. This page lists what the foundation and the component
 - **Document language and direction** are set from the interface language (`lang`, `dir="rtl"` for Arabic).
 - **Skip link** is the first focus stop and moves focus to `<main>`. It sits above every other layer (`--cc-z-index-skip-link`).
 - **Landmarks**: one `header` (banner), one `main`, one search form landmark, one `footer` (contentinfo); the comparison tray is a named region.
-- **Route changes** update `document.title` (a search is named after its stock ID, make, model or body type, and a quote after its vehicle, only when the site knows them; free text from the address is never shown, and a stock ID that cannot be checked against a complete list is named when its form is right) and move focus to `<main>`, except on the first load. A link to a section (`/#how-heading`) moves focus to that section's heading, also on the first load when the page had to wait for its reference data. `<main>` is focusable only while it holds focus (`focusLandmark`), so a mouse press inside the page never moves focus to it. A permanent `tabindex="-1"` made Safari's engine jump the page and lose the click.
+- **Route changes** update `document.title` (a search is named after its stock ID, make, model or body type, and a quote after its vehicle, only when the site knows them; free text from the address is never shown, and a stock ID that cannot be checked against a complete list is named when its form is right) and move focus to `<main>`, except on the first load. A link to a section (`/#how-heading`) moves focus to that section's heading, also on the first load; the address of the skip link (`#main-content`) moves it to `<main>`. While vehicles above it still load, the section stays in place until the visitor scrolls, presses something or moves the focus (`keepInPlace`), because not every browser moves the page with content that arrives above. `<main>` is focusable only while it holds focus (`focusLandmark`), so a mouse press inside the page never moves focus to it. A permanent `tabindex="-1"` made Safari's engine jump the page and lose the click.
 - **Search results**: submitting moves focus to the results heading; the count, an exact stock ID match and corrected links are announced through always-present status regions. A result of zero always offers a next step.
 - **Rotating content**: the announcement bar and the hero have visible pause controls, rotate one item at a time, keep hidden slides inert, and do not rotate under reduced motion. The rotating text is not a live region.
-- **Fixed comparison tray**: it registers with the sticky-inset registry, so a focused control is scrolled clear of it and the end of the page stays reachable (WCAG 2.4.11). A Playwright matrix checks this with 1, 2 and 3 compared vehicles at five viewports, forward and reverse Tab, in English and Arabic.
+- **Fixed comparison tray**: it registers with the sticky-inset registry, so a focused control is scrolled clear of it and the end of the page stays reachable (WCAG 2.4.11). A Playwright matrix checks this with 1, 2 and 3 compared vehicles at five viewports, forward and reverse Tab, in English and Arabic, in Chromium, Firefox and WebKit.
 - **Toasts and focus**: the toast list registers as an overlay, so a control that gains focus, or already has it when a toast appears, is scrolled clear of the toasts (WCAG 2.4.11). A Playwright test walks the phone layout with the keyboard to check it.
 - **Clear all with Undo**: focus moves to Undo (named "Undo, restore the comparison"), and after Undo it returns to the restored tray. Closing a comparison that was emptied in its dialog does the same, on every page (WCAG 2.4.3).
 - **Browser Back**: Back and Forward close an open preview, the More filters drawer, the phone menu and the header panels, so nothing stays open over another page. Focus returns to the control that opened the layer; when that control is gone, or is gone a moment later because results arrive slowly, focus goes to `<main>`. Focus that is still valid is never moved (WCAG 2.4.3).
@@ -53,11 +53,17 @@ Target: WCAG 2.2 level AA. This page lists what the foundation and the component
 
 ## Larger text
 
-WCAG 1.4.4 asks for text up to 200% without loss of content or function. `tests/e2e/larger-text.spec.ts` sets the default font size to 32 px, twice the usual 16 px, on a 390 px phone and checks that five pages do not scroll sideways in English, French and Arabic, on three browser engines. Long headings and buttons wrap, and the vehicle panel of the quote page puts its text under the photo.
+WCAG 1.4.4 asks for text up to 200% without loss of content or function. `tests/e2e/larger-text.spec.ts` sets the default font size to 32 px, twice the usual 16 px, and `larger-text-24.spec.ts` to 24 px. At 320, 360 and 390 px, in English, French and Arabic, on three browser engines, they check that:
 
-This is a stand-in, not the real thing. It changes the size that `rem` follows, as the font setting of a desktop browser does. It does not change what browser zoom, or the text size setting of a phone, does.
+- six pages do not scroll sideways and no text or field leaves the screen;
+- every header control has a name, is at least 44 px (the wordmark is a text link of at least 24 px) and is not covered;
+- the Saved and Ship to panels, the menu and the vehicle preview fit the screen.
 
-Known limit: on narrower phones the header row is too wide for very large text. The page then scrolls sideways by 16 px at 320 px with a 24 px font, by 60 to 68 px at 320 px with a 32 px font, and by 20 to 28 px at 360 px with a 32 px font (measured in Chromium). At the usual font size nothing scrolls sideways at 320 px.
+What gives way: when the wordmark and the header controls do not fit one line, the controls take a second one and keep their size. Long headings, buttons, menu links and, in a very narrow card, long model names wrap; a word wider than the screen breaks. The language field goes under its label, and the vehicle panel of the quote page puts its text under the photo. At the usual font size nothing changes.
+
+The comparison table still scrolls sideways inside its own region, which the keyboard can reach: a table with two directions is an exception of WCAG 1.4.10. The comparison tray stays at the bottom and takes about half of a small screen at 32 px.
+
+This is a stand-in, not the real thing. It changes the size that `rem` follows, as the font setting of a desktop browser does. In WebKit only the size of the root element changes, not the media queries. It does not change what browser zoom, or the text size setting of a phone, does.
 
 ## Lint rules
 

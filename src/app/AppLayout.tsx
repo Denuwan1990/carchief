@@ -55,10 +55,7 @@ export function AppLayout() {
     if (from.key === key) return undefined;
     previous.current = { pathname, search, key };
     const target = decodeFragment(hash);
-    if (target !== null) {
-      focusHashTarget(target);
-      return undefined;
-    }
+    if (target !== null) return focusHashTarget(target, { keep: navigationType !== NavigationType.Pop });
     const pathChanged = from.pathname !== pathname;
     if (navigationType === NavigationType.Pop) {
       if (pathChanged) {

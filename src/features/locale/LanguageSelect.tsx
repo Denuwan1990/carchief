@@ -27,24 +27,26 @@ export function LanguageSelect() {
 
   return (
     <div className={styles.root}>
-      <label className={styles.label} htmlFor={id}>
-        {intl.formatMessage(messages.label)}
-      </label>
-      <select
-        id={id}
-        className={styles.select}
-        value={language}
-        onChange={(event) => {
-          const next = event.target.value;
-          if (isInterfaceLanguage(next)) setLanguage(next);
-        }}
-      >
-        {languageOptions.map((option) => (
-          <option key={option.code} value={option.code} lang={option.code}>
-            {option.nativeName}
-          </option>
-        ))}
-      </select>
+      <div className={styles.field}>
+        <label className={styles.label} htmlFor={id}>
+          {intl.formatMessage(messages.label)}
+        </label>
+        <select
+          id={id}
+          className={styles.select}
+          value={language}
+          onChange={(event) => {
+            const next = event.target.value;
+            if (isInterfaceLanguage(next)) setLanguage(next);
+          }}
+        >
+          {languageOptions.map((option) => (
+            <option key={option.code} value={option.code} lang={option.code}>
+              {option.nativeName}
+            </option>
+          ))}
+        </select>
+      </div>
       <p className={styles.notice} role="status">
         {isFallback && chosen ? intl.formatMessage(messages.fallback, { language: chosen.nativeName }) : null}
       </p>

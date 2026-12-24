@@ -1,3 +1,10 @@
+/* Registered, so that it is compared as a length: 0px without room for a long model, otherwise up to 1px. */
+@property --room-for-model {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 1px;
+}
+
 .card {
   position: relative;
   isolation: isolate;
@@ -73,6 +80,8 @@
 }
 
 .title {
+  --room-for-model: clamp(0px, 100vi - 18rem, 1px);
+
   font-family: var(--cc-type-vehicle-title-family);
   font-size: var(--cc-type-vehicle-title-size);
   font-weight: var(--cc-type-vehicle-title-weight);
@@ -83,6 +92,17 @@
 
 .nowrap {
   white-space: nowrap;
+}
+
+/*
+ * Only larger text makes the screen narrower than 18rem. There a long model wraps instead of being cut off.
+ * A style query needs no `container-type`: with one, WebKit misses the section that a link opens while
+ * vehicles load above it. A browser without style queries keeps the model on one line.
+ */
+@container style(--room-for-model: 0) {
+  .nowrap {
+    white-space: normal;
+  }
 }
 
 /*

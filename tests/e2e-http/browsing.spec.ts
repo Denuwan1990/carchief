@@ -1,3 +1,5 @@
+import type { Page } from '@playwright/test';
+
 import { expect, test } from '../e2e/fixtures';
 import { expectNoAxeViolations, expectNoSidewaysScroll, serviceIs } from './service';
 
@@ -72,6 +74,163 @@ test('a link to a section opens at that section', async ({ page }) => {
   await page.goto('/#how-heading');
   await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
   await expect(page.locator('#how-heading')).toBeInViewport();
+});
+
+test.describe('a link to a section, while the vehicles above it still load', () => {
+  /** Not every browser moves the page with content that arrives above, and WebKit does it only most of the time. */
+  const stopBrowserFromMovingThePage = (page: Page) =>
+    page.addInitScript(() => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync('* { overflow-anchor: none !important; }');
+      document.adoptedStyleSheets = [sheet];
+    });
+
+  /** Holds the vehicles back, so a test decides when each list grows. */
+  async function holdVehicles(page: Page) {
+    const waiting: (() => void)[] = [];
+    await page.route('**/api/v1/collections/**', async (route) => {
+      await new Promise<void>((resolve) => waiting.push(resolve));
+      await route.continue();
+    });
+    const busy = page.locator('main [aria-busy="true"]');
+    return {
+      arrived: () => expect.poll(() => waiting.length).toBeGreaterThan(1),
+      /** Lets the lists load one after the other, each on the page before the next. */
+      release: async () => {
+        for (let left = await busy.count(); left > 0; left = await busy.count()) {
+          waiting.shift()?.();
+          await expect.poll(() => busy.count()).toBeLessThan(left);
+        }
+      },
+    };
+  }
+  const heading = (page: Page) => page.locator('#shipping-heading');
+  const top = (page: Page) => heading(page).evaluate((element) => element.getBoundingClientRect().top);
+
+  for (const { start, browser } of [
+    { start: 'an address', browser: 'moves the page too' },
+    { start: 'an address', browser: 'does not' },
+    { start: 'a link on another page', browser: 'moves the page too' },
+    { start: 'a link on another page', browser: 'does not' },
+  ] as const) {
+    test(`${start} keeps the section in place, when the browser ${browser}`, async ({ page }) => {
+      if (browser === 'does not') await stopBrowserFromMovingThePage(page);
+      const vehicles = await holdVehicles(page);
+      if (start === 'an address') await page.goto('/#shipping-heading');
+      else {
+        await page.goto('/quote');
+        // On a phone the link is in a closed group, which does not matter here.
+        await page.getByRole('contentinfo').locator('a[href="/#shipping-heading"]').dispatchEvent('click');
+      }
+      await vehicles.arrived();
+      await expect(heading(page)).toBeFocused();
+      await expect(heading(page)).toBeInViewport({ ratio: 1 });
+      const before = await top(page);
+      await vehicles.release();
+      await expect.poll(async () => Math.abs((await top(page)) - before)).toBeLessThanOrEqual(1);
+      await expect(heading(page)).toBeFocused();
+    });
+  }
+
+  test('stays when the browser goes to the section itself, at the end of the load', async ({ page }) => {
+    await stopBrowserFromMovingThePage(page);
+    const vehicles = await holdVehicles(page);
+    const finishLoad: (() => void)[] = [];
+    // The load of the page ends when its last picture is there.
+    await page.route('**/late.svg', async (route) => {
+      await new Promise<void>((resolve) => finishLoad.push(resolve));
+      await route.fulfill({
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg"/>',
+      });
+    });
+    await page.addInitScript(() => {
+      new Image().src = '/late.svg';
+    });
+    await page.goto('/#shipping-heading', { waitUntil: 'commit' });
+    await expect(heading(page)).toBeFocused();
+    expect(await page.evaluate(() => document.readyState)).not.toBe('complete');
+    await vehicles.arrived();
+    expect(finishLoad).toHaveLength(1);
+    finishLoad.forEach((finish) => {
+      finish();
+    });
+    await page.waitForLoadState('load');
+    await vehicles.release();
+    await expect(heading(page)).toBeInViewport({ ratio: 1 });
+  });
+
+  test('leaves the page to a visitor who scrolls in the moment that vehicles arrive', async ({ page }) => {
+    await stopBrowserFromMovingThePage(page);
+    const vehicles = await holdVehicles(page);
+    await page.goto('/#shipping-heading');
+    await vehicles.arrived();
+    await expect(heading(page)).toBeInViewport({ ratio: 1 });
+    await page.evaluate(() => {
+      const lists = document.querySelectorAll('main [aria-busy="true"]').length;
+      const observer = new MutationObserver(() => {
+        if (document.querySelectorAll('main [aria-busy="true"]').length === lists) return;
+        observer.disconnect();
+        document.body.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: -100 }));
+        window.scrollTo(0, 300);
+      });
+      observer.observe(document.body, { subtree: true, childList: true, attributes: true });
+    });
+    await vehicles.release();
+    expect(await page.evaluate(() => window.scrollY)).toBe(300);
+  });
+
+  test('leaves the page where the visitor scrolls it', async ({ page }) => {
+    await stopBrowserFromMovingThePage(page);
+    const vehicles = await holdVehicles(page);
+    await page.goto('/#shipping-heading');
+    await vehicles.arrived();
+    await expect(heading(page)).toBeInViewport({ ratio: 1 });
+    await page.evaluate(async () => {
+      const frame = () => new Promise((done) => requestAnimationFrame(done));
+      await frame();
+      window.scrollTo(0, 300);
+      await frame();
+      await frame();
+    });
+    await vehicles.release();
+    expect(await page.evaluate(() => window.scrollY)).toBe(300);
+  });
+
+  test('gives way to the position that the visitor left, on Back', async ({ page }) => {
+    await stopBrowserFromMovingThePage(page);
+    await page.goto('/#shipping-heading');
+    await expect(heading(page)).toBeFocused();
+    await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
+    await page.evaluate(async () => {
+      window.scrollTo(0, 500);
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    });
+    await page.getByRole('contentinfo').locator('a[href="/quote"]').first().dispatchEvent('click');
+    await expect(page.getByRole('heading', { level: 1, name: 'Request a quote' })).toBeVisible();
+    const vehicles = await holdVehicles(page);
+    await page.goBack();
+    await vehicles.arrived();
+    await expect(heading(page)).toBeFocused();
+    await vehicles.release();
+    await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(500);
+  });
+
+  test('leaves the page alone once the visitor moves the focus', async ({ page }) => {
+    await stopBrowserFromMovingThePage(page);
+    const vehicles = await holdVehicles(page);
+    await page.goto('/#shipping-heading');
+    await vehicles.arrived();
+    await expect(heading(page)).toBeInViewport({ ratio: 1 });
+    const saved = page.getByRole('banner').getByRole('button', { name: /^Saved/ });
+    await saved.evaluate((button) => {
+      button.focus({ preventScroll: true });
+    });
+    const before = await page.evaluate(() => window.scrollY);
+    await vehicles.release();
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
+    await expect(saved).toBeFocused();
+  });
 });
 
 test.describe('a search', () => {

@@ -10,6 +10,7 @@ The photographs are representative: they show the same model, never a listed veh
 
 - Node.js 26.15.1 (see `.nvmrc`). With nvm: `nvm use`.
 - npm 11.21.3 or later (bundled with that Node release).
+- macOS, Linux or WSL for HTTP mode. `dev:http`, `build:http` and `preview:http` set a variable the way those shells do, so they do not run in the Windows Command Prompt or PowerShell; neither do `test:e2e:http` and `verify:full`, which use them. The project has not been tested on Windows.
 
 `engine-strict` is on, so npm refuses to install with another major Node version.
 

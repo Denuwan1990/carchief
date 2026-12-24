@@ -44,7 +44,7 @@ npm run dev:http     # http://localhost:5174
 - A port in use stops the command with a message. Nothing takes another port silently, and nothing stops a program it did not start.
 - Vite runs one development server and one preview for a project at a time. Stop `dev` before `dev:http`, and `preview` before `preview:http`.
 - For a mock on another port, set the same port for the site: `MOCK_API_PORT=8800 npm run dev:http`. `npm run mock-api` reads the same variable, and `--port` goes before it.
-- The scripts set variables in the way of macOS and Linux shells. On Windows, use WSL.
+- `dev:http`, `build:http` and `preview:http` set a variable the way macOS and Linux shells do, so they and the scripts that use them (`test:e2e:http`, `verify:full`) do not run in the Windows Command Prompt or PowerShell. On Windows, use WSL. This has not been tested on Windows.
 
 ## How it fits together
 

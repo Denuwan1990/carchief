@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 
 import { ESLint } from 'eslint';
 import tseslint from 'typescript-eslint';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -15,6 +15,11 @@ const eslint = new ESLint({
   cwd: root,
   ignore: false,
   overrideConfig: [{ files: ['**/*.{ts,tsx,js,mjs}'], ...tseslint.configs.disableTypeChecked }],
+});
+
+// ESLint reads its configuration and all plugins once, at the first use. That is setup, not part of the first test.
+beforeAll(async () => {
+  await eslint.calculateConfigForFile('src/app/App.tsx');
 });
 
 async function boundaryErrors(filePath: string, code: string): Promise<string[]> {

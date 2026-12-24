@@ -93,6 +93,20 @@ for (const width of WIDTHS) {
       await expect(heading).toBeFocused();
       await expect(heading).toBeInViewport({ ratio: 1 });
     });
+
+    test('an address with a section opens at that section, also after a reload', async ({ page }) => {
+      const heading = page.locator('#how-heading');
+      const expectAtSection = async () => {
+        await expect(heading).toBeFocused();
+        await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
+        await expect.poll(() => topShare(heading)).toBeLessThan(0.5);
+        expect(await topShare(heading)).toBeGreaterThanOrEqual(0);
+      };
+      await page.goto('/#how-heading');
+      await expectAtSection();
+      await page.reload();
+      await expectAtSection();
+    });
   });
 }
 
@@ -105,7 +119,16 @@ async function expectNothingOpen(page: Page) {
   await expect.poll(() => page.evaluate(() => document.activeElement === document.body)).toBe(false);
 }
 
-const toyotaLink = (page: Page) => page.locator('main a[href="/?make=Toyota"]').first();
+/**
+ * Opens a search from the homepage. The address changes before the results heading takes the
+ * focus, so a test that focuses something in between would lose it again, as designed.
+ */
+async function openToyotaSearch(page: Page) {
+  await page.goto('/');
+  await page.locator('main a[href="/?make=Toyota"]').first().click();
+  await expect(page).toHaveURL('/?make=Toyota');
+  await expect(page.locator('#search-results-heading')).toBeFocused();
+}
 const details = (scope: Page | Locator) => scope.getByRole('button', { name: /view details/ });
 
 for (const width of WIDTHS) {
@@ -113,9 +136,7 @@ for (const width of WIDTHS) {
     test.use({ viewport: { width, height: width === 390 ? 844 : 900 } });
 
     test('a preview from a card that stays: focus returns to that card', async ({ page }) => {
-      await page.goto('/');
-      await toyotaLink(page).click();
-      await expect(page).toHaveURL('/?make=Toyota');
+      await openToyotaSearch(page);
       const card = details(page.getByRole('main')).last();
       await card.click();
       await expect(page.getByRole('dialog')).toBeVisible();
@@ -126,8 +147,7 @@ for (const width of WIDTHS) {
     });
 
     test('a preview from a result that is gone: focus goes to main', async ({ page }) => {
-      await page.goto('/');
-      await toyotaLink(page).click();
+      await openToyotaSearch(page);
       const results = page.locator('section[aria-labelledby="search-results-heading"]');
       await details(results).first().click();
       await expect(page.getByRole('dialog')).toBeVisible();
@@ -138,9 +158,7 @@ for (const width of WIDTHS) {
     });
 
     test('More filters: focus returns to its button', async ({ page }) => {
-      await page.goto('/');
-      await toyotaLink(page).click();
-      await expect(page).toHaveURL('/?make=Toyota');
+      await openToyotaSearch(page);
       const filters = page.getByRole('search').getByRole('button', { name: /^More filters/ });
       await filters.click();
       await expect(page.getByRole('dialog', { name: 'More filters' })).toBeVisible();
@@ -151,9 +169,7 @@ for (const width of WIDTHS) {
     });
 
     test('keeps the focus that is still there', async ({ page }) => {
-      await page.goto('/');
-      await toyotaLink(page).click();
-      await expect(page).toHaveURL('/?make=Toyota');
+      await openToyotaSearch(page);
       const saved = page.getByRole('banner').getByRole('button', { name: /^Saved/ });
       await saved.focus();
       await page.goBack();
@@ -167,9 +183,7 @@ for (const width of WIDTHS) {
 
 test('Back closes an open header panel', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
-  await toyotaLink(page).click();
-  await expect(page).toHaveURL('/?make=Toyota');
+  await openToyotaSearch(page);
   const help = page.getByRole('banner').getByRole('button', { name: 'Help' }).first();
   await help.click();
   await expect(help).toHaveAttribute('aria-expanded', 'true');
@@ -207,6 +221,14 @@ test('the skip link keeps a confirmation on screen', async ({ page, references }
   await page.keyboard.press('Enter');
   await expect(page.locator('main')).toBeFocused();
   await expect(page.getByText(references.quote)).toBeVisible();
+});
+
+test('the address of the skip link opens the page at its start, not at its first control', async ({
+  page,
+}) => {
+  await page.goto('/guides/shipping#main-content');
+  await expect(page.locator('main')).toBeFocused();
+  await expect(page.getByRole('heading', { level: 1 })).toBeInViewport({ ratio: 1 });
 });
 
 test.describe('an address with a malformed fragment', () => {

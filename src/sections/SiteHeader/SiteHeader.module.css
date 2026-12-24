@@ -132,8 +132,13 @@
   background-color: var(--cc-color-surface-subtle);
 }
 
-/* On a phone the button is not at the edge, so the panel hangs from the whole group and stays on the screen. */
 @media (width < 48em) {
+  /* With larger text the wordmark and the controls do not fit one line: the controls take a second one and keep their size. */
+  .row {
+    flex-wrap: wrap;
+  }
+
+  /* On a phone the button is not at the edge, so the panel hangs from the whole group and stays on the screen. */
   .tools .savedMenu {
     position: static;
   }
@@ -185,6 +190,7 @@
 
 .mobileGroup .menuLink {
   padding-inline: 0;
+  white-space: normal;
 }
 
 .menuAction + .linkList {

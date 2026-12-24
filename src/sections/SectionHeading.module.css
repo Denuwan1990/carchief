@@ -9,7 +9,11 @@
 
 .text {
   display: grid;
+
+  /* A long word in larger text breaks instead of widening the page. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--cc-ref-space-8);
+  min-inline-size: 0;
   max-inline-size: var(--cc-layout-reading-max);
 }
 
