@@ -46,7 +46,8 @@ export interface PopoverDisclosureProps {
  * panel holds ordinary links and controls in the normal tab order.
  *
  * The panel closes on Escape (focus returns to the trigger), on a pointer
- * press outside, when focus moves outside, and when a link inside is clicked.
+ * press outside, when focus moves outside, when a link inside is clicked, and
+ * when the browser goes Back or Forward.
  * Opening does not move focus.
  */
 export function PopoverDisclosure({
@@ -102,6 +103,7 @@ export function PopoverDisclosure({
       setOpen(false);
     }
   });
+  const onHistory = useEffectEvent(close);
   const onPanelClick = useEffectEvent((event: MouseEvent) => {
     if (event.target instanceof Element && event.target.closest('a') !== null) setOpen(false);
   });
@@ -122,12 +124,17 @@ export function PopoverDisclosure({
     const handlePanelClick = (event: MouseEvent) => {
       onPanelClick(event);
     };
+    const handlePopState = () => {
+      onHistory();
+    };
     document.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('popstate', handlePopState);
     document.addEventListener('pointerdown', handlePointerDown);
     root?.addEventListener('focusout', handleFocusOut);
     panel?.addEventListener('click', handlePanelClick);
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('popstate', handlePopState);
       document.removeEventListener('pointerdown', handlePointerDown);
       root?.removeEventListener('focusout', handleFocusOut);
       panel?.removeEventListener('click', handlePanelClick);

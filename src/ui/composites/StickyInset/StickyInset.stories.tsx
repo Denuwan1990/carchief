@@ -77,7 +77,7 @@ const meta = {
           '',
           'Wrap the application in `StickyInsetProvider` and call `useStickyInset(ref, edge)` in each fixed surface. The provider measures the registered surfaces and publishes `--cc-sticky-inset-block-start` and `--cc-sticky-inset-block-end` on the root element, sets matching `scroll-padding` so the browser scrolls focused elements clear of them, and, after the browser has scrolled, nudges a focused element that is still covered. Outside a provider the hook does nothing.',
           '',
-          'Use the variables to lift other surfaces too, for example `inset-block-end: calc(var(--cc-sticky-inset-block-end, 0px) + 16px)` for toasts above the compare tray.',
+          'Use the variables to lift other surfaces too, for example `inset-block-end: calc(var(--cc-sticky-inset-block-end, 0px) + 16px)` for toasts above the compare tray. A surface registered as an overlay (toasts) publishes its height as `--cc-overlay-inset-block-end`; dialogs use it to end above a message.',
         ].join('\n'),
       },
     },
@@ -108,7 +108,7 @@ export const RightToLeft: Story = {
 };
 
 export const Reflow320: Story = {
-  parameters: { viewport: { defaultViewport: 'reflow320' } },
+  globals: { viewport: { value: 'reflow320' } },
   render: () => (
     <Demo trayText="2 vehicles selected for comparison" linkText={(n) => `Vehicle ${String(n)} details`} />
   ),

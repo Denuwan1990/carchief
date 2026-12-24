@@ -199,7 +199,7 @@ export const RightToLeft: Story = {
 };
 
 export const Reflow320: Story = {
-  parameters: { viewport: { defaultViewport: 'reflow320' } },
+  globals: { viewport: { value: 'reflow320' } },
   render: (args) => (
     <CheckboxGroup label="Body type" columns={2} errorMessage="Select at least one body type.">
       <Checkbox {...args} value="hatchback">

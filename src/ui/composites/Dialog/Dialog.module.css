@@ -1,3 +1,11 @@
+/*
+ * A dialog that fills the screen, or a drawer, covers whatever stands at the bottom edge, such as the
+ * compare tray. A message then needs no place above it (see ToastProvider.module.css).
+ */
+:root:has(.overlay) {
+  --cc-message-inset-block-end: 0px;
+}
+
 .overlay {
   position: fixed;
   inset: 0;
@@ -5,6 +13,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
+
+  /* It ends above a message, so the message covers none of its controls (see StickyInsetProvider). */
+  padding-block-end: var(--cc-overlay-inset-block-end, 0);
   background-color: var(--cc-color-backdrop);
 }
 
@@ -64,6 +75,9 @@
   flex-direction: column;
   inline-size: 100%;
   min-block-size: 0;
+
+  /* On a short screen the whole dialog scrolls once its body has reached its smallest height. */
+  overflow-block: auto;
   outline: none;
 }
 
@@ -103,7 +117,7 @@
 
 .body {
   flex: 1;
-  min-block-size: 0;
+  min-block-size: 6rem;
   padding-block: var(--cc-ref-space-16);
   padding-inline: var(--cc-ref-space-16);
   overflow: auto;
@@ -140,6 +154,16 @@
 }
 
 @media (width >= 48em) {
+  /* The page and the tray stay in view around a centred dialog. */
+  :root:has(.overlay[data-variant='modal']) {
+    --cc-message-inset-block-end: initial;
+  }
+
+  /* Centred, with the page around it: it does not move for a message. */
+  .overlay[data-variant='modal'] {
+    padding-block-end: 0;
+  }
+
   .modal[data-variant='modal'] {
     inline-size: min(100% - 2 * var(--cc-ref-space-32), var(--dialog-width));
     block-size: auto;

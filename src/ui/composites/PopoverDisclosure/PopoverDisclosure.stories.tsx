@@ -198,7 +198,7 @@ export const RightToLeft: Story = {
 };
 
 export const Reflow320: Story = {
-  parameters: { viewport: { defaultViewport: 'reflow320' } },
+  globals: { viewport: { value: 'reflow320' } },
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole('button', { name: 'Vehicles' }));
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);

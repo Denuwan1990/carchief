@@ -206,6 +206,24 @@ describe('StickyInsetProvider', () => {
       expect(rootStyle().getPropertyValue('scroll-padding-block-end')).toBe('308px');
     });
 
+    it('publish their own extent, so a dialog can keep its content clear of them', () => {
+      const view = render(
+        <StickyInsetProvider>
+          <Tray />
+        </StickyInsetProvider>,
+      );
+      expect(rootStyle().getPropertyValue('--cc-overlay-inset-block-end')).toBe('');
+      view.rerender(
+        <StickyInsetProvider>
+          <Tray />
+          <Toasts />
+        </StickyInsetProvider>,
+      );
+      expect(rootStyle().getPropertyValue('--cc-overlay-inset-block-end')).toBe('300px');
+      view.unmount();
+      expect(rootStyle().getPropertyValue('--cc-overlay-inset-block-end')).toBe('');
+    });
+
     it('scroll a newly focused element out from under the overlay', async () => {
       render(
         <StickyInsetProvider gap={8}>

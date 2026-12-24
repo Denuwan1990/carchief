@@ -166,7 +166,7 @@ export const RightToLeft: Story = {
 };
 
 export const Reflow320: Story = {
-  parameters: { viewport: { defaultViewport: 'reflow320' } },
+  globals: { viewport: { value: 'reflow320' } },
   render: (args) => (
     <div style={{ display: 'grid', gap: 24 }}>
       <Select {...args} />

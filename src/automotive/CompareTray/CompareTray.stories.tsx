@@ -65,3 +65,37 @@ export const PhoneCollapsed: Story = {
   args: { items: vehicles.slice(0, 2), text: text(2) },
   globals: { viewport: { value: 'phone390' } },
 };
+
+/** Below 48em the list opens over the page; every remove button stays reachable at 320 px. */
+export const Reflow320: Story = {
+  args: { items: vehicles, text: text(3) },
+  globals: { viewport: { value: 'reflow320' } },
+  play: async ({ canvasElement }) => {
+    const tray = within(within(canvasElement).getByRole('region', { name: 'Vehicle comparison' }));
+    await userEvent.click(tray.getByRole('button', { name: 'Show compared vehicles' }));
+    await expect(tray.getAllByRole('button', { name: /^Remove/ })).toHaveLength(3);
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+  },
+};
+
+const arabicText: CompareTrayText = {
+  label: 'مقارنة المركبات',
+  title: 'مقارنة',
+  count: 'تم اختيار 3 من 3',
+  limit: 'تم اختيار 3 من 3. أزل مركبة لإضافة أخرى.',
+  remove: (item) => `إزالة ${item.title}، ${item.stockId}، من المقارنة`,
+  clear: 'مسح الكل',
+  compareNow: 'قارن الآن',
+  showList: 'عرض المركبات المقارنة',
+};
+
+export const RightToLeft: Story = {
+  args: { items: vehicles, text: arabicText },
+  globals: { locale: 'ar' },
+  play: async ({ canvasElement, args }) => {
+    await expect(document.documentElement).toHaveAttribute('dir', 'rtl');
+    const tray = within(within(canvasElement).getByRole('region', { name: 'مقارنة المركبات' }));
+    await userEvent.click(tray.getByRole('button', { name: /^إزالة 2024 Suzuki Swift/ }));
+    await expect(args.onRemove).toHaveBeenCalledWith('STK165047');
+  },
+};

@@ -1,8 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ArrowRight, Search } from 'lucide-react';
+import { useState } from 'react';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
 import { Surface } from '../Surface';
+import { TextField } from '../TextField';
 import { Button } from './Button';
 
 const meta = {
@@ -22,7 +24,7 @@ const meta = {
           '',
           '**Use** `primary` once per view for the main action, `secondary` for supporting actions, `outline` on photography or dark bands, `text` for low-emphasis actions such as "Clear all". Navigation that changes the URL is a link, not a button.',
           '',
-          '**Accessibility.** The visible label is the name. `accessibleName` may extend it but must start with the visible text (WCAG 2.5.3). `isPending` keeps focus, blocks repeat presses (no double submit) and adds `pendingLabel` to the name. `isPressed` turns it into a toggle with `aria-pressed`. `isDisabled` removes the button from the tab order; `isUnavailable` keeps it focusable with `aria-disabled="true"`, ignores presses and needs `describedBy` to explain why. Both use the disabled tokens, never opacity.',
+          '**Accessibility.** The visible label is the name. `accessibleName` may extend it but must start with the visible text (WCAG 2.5.3). `isPending` keeps focus, blocks repeat presses (no double submit) and adds `pendingLabel` to the name. `isPressed` turns it into a toggle with `aria-pressed`. `isDisabled` removes the button from the tab order; `isUnavailable` keeps it focusable with `aria-disabled="true"`, ignores presses, submits nothing and needs `describedBy` to explain why. Both use the disabled tokens, never opacity.',
           '',
           '**Surfaces.** Inside `<Surface tone="dark">` the secondary, outline and text variants switch to their on-dark tokens automatically.',
         ].join('\n'),
@@ -127,6 +129,52 @@ export const Unavailable: Story = {
   },
 };
 
+export const UnavailableInAForm: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'An unavailable or pending submit button submits nothing by pointer or keyboard. A form with a single text field still submits on Enter in that field, with or without a submit button, so the `onSubmit` handler checks the same condition, as it does here.',
+      },
+    },
+  },
+  render: function FormWithUnavailableButton() {
+    const [email, setEmail] = useState('');
+    const [submits, setSubmits] = useState(0);
+    const isReady = email.includes('@');
+    return (
+      <form
+        noValidate
+        style={{ display: 'grid', gap: 12, justifyItems: 'start' }}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (isReady) setSubmits((count) => count + 1);
+        }}
+      >
+        <TextField label="Email" type="email" value={email} onChange={setEmail} />
+        <Button type="submit" isUnavailable={!isReady} describedBy="submit-reason">
+          Send
+        </Button>
+        <p id="submit-reason">Enter an email address to send the form.</p>
+        <p role="status">{`Sent ${String(submits)} times`}</p>
+      </form>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const button = canvas.getByRole('button', { name: 'Send' });
+    const field = canvas.getByRole('textbox', { name: 'Email' });
+    await userEvent.click(button);
+    await userEvent.keyboard('{Enter}');
+    await userEvent.type(field, 'wanjiru{Enter}');
+    await expect(canvas.getByRole('status')).toHaveTextContent('Sent 0 times');
+    await userEvent.type(field, '@example.com');
+    await expect(button).not.toHaveAttribute('aria-disabled');
+    await userEvent.click(button);
+    await expect(canvas.getByRole('status')).toHaveTextContent('Sent 1 times');
+  },
+};
+
 export const Toggle: Story = {
   args: { children: 'Compare', isPressed: true, accessibleName: 'Compare 2021 Toyota Sienta G, CCD-104501' },
   play: async ({ canvasElement }) => {
@@ -137,7 +185,7 @@ export const Toggle: Story = {
 
 export const LongLabel: Story = {
   args: { children: 'Request a shipping estimate to Hambantota, Sri Lanka' },
-  parameters: { viewport: { defaultViewport: 'reflow320' } },
+  globals: { viewport: { value: 'reflow320' } },
   render: (args) => (
     <div style={{ maxInlineSize: 280 }}>
       <Button {...args} fullWidth />

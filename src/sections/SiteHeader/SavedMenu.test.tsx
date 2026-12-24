@@ -10,6 +10,7 @@ import { SavedMenu } from './SavedMenu';
 
 const SWIFT = 'STK165047' as StockId;
 const RESERVED = 'CCD-104312' as StockId;
+const LONGEST = 'CCD-104610' as StockId;
 
 async function openSaved(initialSaved: readonly StockId[], inventorySource?: LookupSource) {
   const user = userEvent.setup();
@@ -64,6 +65,30 @@ describe('SavedMenu', () => {
     await user.click(await within(panel).findByRole('button', { name: /^Remove .*STK165047/ }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(within(panel).queryByText(SWIFT)).not.toBeInTheDocument();
+  });
+
+  it('moves focus to the next title, the previous title and then the list title when vehicles are removed', async () => {
+    const { user, panel } = await openSaved([SWIFT, RESERVED, LONGEST]);
+    const title = (stockId: StockId) =>
+      within(panel).getByRole('button', { name: new RegExp(`${stockId}, view details`) });
+    const remove = (stockId: StockId) =>
+      user.click(within(panel).getByRole('button', { name: new RegExp(`^Remove .*${stockId}`) }));
+    await within(panel).findByRole('button', { name: new RegExp(`${LONGEST}, view details`) });
+    await remove(RESERVED);
+    expect(title(LONGEST)).toHaveFocus();
+    await remove(LONGEST);
+    expect(title(SWIFT)).toHaveFocus();
+    await remove(SWIFT);
+    expect(within(panel).getByText('Saved vehicles')).toHaveFocus();
+  });
+
+  it('skips a neighbour that has no title to focus', async () => {
+    const source = new LookupSource();
+    source.missing = [RESERVED];
+    const { user, panel } = await openSaved([SWIFT, RESERVED, LONGEST], source);
+    await within(panel).findByText('No longer listed');
+    await user.click(within(panel).getByRole('button', { name: new RegExp(`^Remove .*${SWIFT}`) }));
+    expect(within(panel).getByRole('button', { name: new RegExp(`${LONGEST}, view details`) })).toHaveFocus();
   });
 
   it('says that saved vehicles could not be loaded, never that there are none, and recovers', async () => {

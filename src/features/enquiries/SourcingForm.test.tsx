@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -195,6 +195,28 @@ describe('SourcingForm after the request is sent', () => {
     expect(confirmation).toHaveTextContent('DEMO-S-0001');
     expect(confirmation).toHaveTextContent('Hambantota, Sri Lanka');
     expect(confirmation).not.toHaveTextContent('Mombasa');
+  });
+
+  /*
+   * The two duties a form has beside its button: `noValidate`, so required fields
+   * and radios never bring up the browser's own message, and a handler that
+   * refuses a second submit however it arrives (see `isUnavailable` in Button).
+   */
+  it('shows its own errors only, and refuses a second submit while it is sending', async () => {
+    const user = userEvent.setup();
+    const service = new SimulatedSourcingService({ simulation: { latencyMs: 80 } });
+    const submit = vi.spyOn(service, 'submit');
+    renderInApp(<SourcingForm prefill={{}} />, {
+      sourcingService: service,
+      initialDestination: { countryCode: 'LK', portId: 'LKHBA' },
+    });
+    const form = send().closest('form')!;
+    expect(form.noValidate).toBe(true);
+    await fillContact(user);
+    await user.click(send());
+    fireEvent.submit(form);
+    await screen.findByRole('region', { name: /Sourcing request complete/ });
+    expect(submit).toHaveBeenCalledTimes(1);
   });
 
   it('confirms the submitted wish and place when both change while the request is sending', async () => {

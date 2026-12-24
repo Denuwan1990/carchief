@@ -115,6 +115,27 @@ test.describe('a search', () => {
   });
 });
 
+test('Back to a search that loads slowly keeps focus when the old result goes', async ({ page }) => {
+  const results = page.locator('section[aria-labelledby="search-results-heading"]');
+  await page.goto('/?make=Honda');
+  await expect(results.getByRole('article').first()).toContainText('Honda');
+  await page.locator('main a[href="/?make=Toyota"]').first().click();
+  const title = results.getByRole('button', { name: /Toyota.*view details/ }).first();
+  await title.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.route('**/api/v1/vehicles?**', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    await route.continue();
+  });
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  // The old result stays for a moment and takes the focus back. Then it goes.
+  await expect(title).toHaveCount(0);
+  await expect(page.locator('main')).toBeFocused();
+  await expect(results.getByRole('article').first()).toContainText('Honda');
+  await expect(page.locator('main')).toBeFocused();
+});
+
 test('a homepage collection that fails leaves the others and recovers alone', async ({
   page,
   expectedFailures,
@@ -182,3 +203,29 @@ for (const width of [320, 1280] as const) {
     await expectNoAxeViolations(page);
   });
 }
+
+test('a late correction of the address keeps the open drawer and what was chosen in it', async ({ page }) => {
+  // Held until the drawer is in use, so the correction always comes after the choice.
+  let answer: () => void = () => undefined;
+  const chosen = new Promise<undefined>((resolve) => {
+    answer = () => {
+      resolve(undefined);
+    };
+  });
+  await page.route('**/api/v1/vehicles?**', async (route) => {
+    await chosen;
+    await route.continue();
+  });
+  await page.goto('/?make=Toyota&page=99');
+  await page.getByRole('search').getByRole('button', { name: 'More filters' }).click();
+  const drawer = page.getByRole('dialog', { name: 'More filters' });
+  const choice = drawer.getByRole('checkbox').first();
+  await choice.check();
+  await expect(page).toHaveURL('/?make=Toyota&page=99');
+  answer();
+  await expect(page).toHaveURL('/?make=Toyota');
+  // A drawer that closes stays visible while it slides out: wait longer than that.
+  await page.waitForTimeout(800);
+  await expect(drawer).toBeVisible();
+  await expect(choice).toBeChecked();
+});

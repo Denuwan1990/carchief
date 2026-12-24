@@ -146,7 +146,7 @@ export const RightToLeft: Story = {
 
 export const Reflow320: Story = {
   args: { items: footerItems, staticFrom: 'md' },
-  parameters: { viewport: { defaultViewport: 'reflow320' } },
+  globals: { viewport: { value: 'reflow320' } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     if (!isWide()) await userEvent.click(canvas.getByRole('button', { name: 'Buying' }));

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useIntl } from 'react-intl';
 
 import { CompareButton, VehicleCard, VehicleGrid, WishlistButton } from '@/automotive';
@@ -7,6 +7,7 @@ import { COMPARE_LIMIT, type CompareOutcome, type StockId, type VehicleSummary }
 import { useCompare } from '../compare';
 import { useWishlist, type WishlistOutcome } from '../wishlist';
 import { vehicleMessages } from './messages';
+import { useUntilNavigation } from './useUntilNavigation';
 import { useVehicleCardText } from './useVehicleCardText';
 import { VehiclePreviewDialog } from './VehiclePreviewDialog';
 
@@ -54,7 +55,7 @@ export function VehicleCollectionGrid({
   const wishlist = useWishlist();
   const compare = useCompare();
   const limitMessage = intl.formatMessage(vehicleMessages.compareLimit, { limit: COMPARE_LIMIT });
-  const [previewId, setPreviewId] = useState<StockId | null>(null);
+  const [previewId, setPreviewId] = useUntilNavigation<StockId>();
   // Looked up in the current list, so a preview closes if its vehicle leaves the list.
   const previewed = vehicles.find((vehicle) => vehicle.stockId === previewId) ?? null;
 

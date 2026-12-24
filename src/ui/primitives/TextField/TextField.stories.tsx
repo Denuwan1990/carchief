@@ -175,7 +175,7 @@ export const RightToLeft: Story = {
 };
 
 export const Reflow320: Story = {
-  parameters: { viewport: { defaultViewport: 'reflow320' } },
+  globals: { viewport: { value: 'reflow320' } },
   args: {
     label: 'Delivery port or inland city',
     description: 'For example Hambantota, Colombo or Mombasa.',

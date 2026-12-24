@@ -8,7 +8,7 @@ export type SurfaceTone = 'light' | 'dark';
 type SurfaceElement = 'div' | 'section' | 'aside' | 'footer';
 
 export interface SurfaceProps extends Omit<ComponentPropsWithoutRef<'div'>, 'className' | 'style'> {
-  /** `dark` switches descendants to their on-dark tokens (text, actions, focus ring). */
+  /** `dark` switches text, plain links, the focus ring and the components that support it (see docs/components.md). */
   readonly tone?: SurfaceTone | undefined;
   readonly as?: SurfaceElement | undefined;
   readonly className?: string | undefined;

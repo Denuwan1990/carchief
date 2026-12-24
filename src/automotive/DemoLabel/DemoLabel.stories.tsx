@@ -24,5 +24,5 @@ export const Default: Story = {};
 export const RightToLeft: Story = { globals: { locale: 'ar' }, args: { children: 'سعر توضيحي' } };
 
 export const Reflow320: Story = {
-  parameters: { viewport: { defaultViewport: 'reflow320' } },
+  globals: { viewport: { value: 'reflow320' } },
 };

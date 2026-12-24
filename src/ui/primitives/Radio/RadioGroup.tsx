@@ -25,6 +25,10 @@ export interface RadioGroupProps {
   readonly errorMessage?: ReactNode | undefined;
   /** `row` places short options side by side when they fit; phones wrap them. */
   readonly orientation?: 'column' | 'row' | undefined;
+  /**
+   * Marks the legend and sets `required` on every native radio. Use it in a form
+   * with `noValidate` that shows its own errors; otherwise the browser shows its message too.
+   */
   readonly isRequired?: boolean | undefined;
   /** Visually hidden text added to the legend when required, for example "required". */
   readonly requiredLabel?: string | undefined;
@@ -88,6 +92,7 @@ export function RadioGroup({
                 name={name}
                 value={option.value}
                 checked={option.value === value}
+                required={isRequired}
                 disabled={option.isDisabled}
                 onChange={(event: ChangeEvent<HTMLInputElement>) => {
                   if (event.target.checked) onChange(option.value);

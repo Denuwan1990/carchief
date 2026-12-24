@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -147,7 +147,11 @@ describe('QuoteJourney for a vehicle', () => {
     renderQuote('STK165047', service);
     await screen.findByRole('region', { name: 'Vehicle' });
     await fillContact(user);
+    const form = send().closest('form')!;
+    expect(form.noValidate).toBe(true);
     await user.dblClick(send());
+    // A submit that does not come from the button, such as Enter in a field.
+    fireEvent.submit(form);
     expect(submit).toHaveBeenCalledTimes(1);
     const heading = await screen.findByRole('heading', { name: /Quote request complete/ });
     await waitFor(() => {

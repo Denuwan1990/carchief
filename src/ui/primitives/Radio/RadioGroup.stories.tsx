@@ -39,6 +39,8 @@ const meta = {
           '',
           '**Keyboard.** Tab reaches the group; the arrow keys move and select. Errors are linked to the group with `aria-describedby`.',
           '',
+          '**Required.** `isRequired` marks the legend and sets `required` on every native radio. Use it in a form with `noValidate` that shows its own errors.',
+          '',
           '**Responsive.** `row` options wrap onto new lines on narrow screens.',
         ].join('\n'),
       },
@@ -60,6 +62,11 @@ export const Default: Story = {
 
 export const WithError: Story = {
   args: { errorMessage: 'Choose how we should reply', isRequired: true, requiredLabel: 'required' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('group', { name: /How should we reply\?.*required/ })).toBeInTheDocument();
+    for (const radio of canvas.getAllByRole('radio')) await expect(radio).toBeRequired();
+  },
 };
 
 export const RightToLeft: Story = {
@@ -75,7 +82,7 @@ export const RightToLeft: Story = {
 };
 
 export const Reflow320: Story = {
-  parameters: { viewport: { defaultViewport: 'reflow320' } },
+  globals: { viewport: { value: 'reflow320' } },
   play: async () => {
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
   },

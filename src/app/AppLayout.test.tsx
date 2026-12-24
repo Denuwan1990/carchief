@@ -1,5 +1,6 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useNavigate } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderInApp } from '@/test/renderApp';
@@ -81,6 +82,89 @@ describe('AppLayout navigation', () => {
       expect(screen.getByRole('combobox', { name: 'Stock ID, make or model' })).toHaveFocus();
     });
     expect(scrollTo).not.toHaveBeenCalled();
+  });
+});
+
+describe('Back to an address on the same path', () => {
+  function GoBack() {
+    const navigate = useNavigate();
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          void navigate(-1);
+        }}
+      >
+        Go back
+      </button>
+    );
+  }
+
+  async function openSearch() {
+    const user = userEvent.setup();
+    renderInApp(
+      <>
+        <AppRoutes />
+        <GoBack />
+      </>,
+    );
+    await user.click(footerLink('All stock'));
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 2, name: 'All stock' })).toHaveFocus();
+    });
+    return screen.getByRole('button', { name: 'Go back' });
+  }
+
+  it('moves focus to main when it was lost with the element that held it', async () => {
+    const back = await openSearch();
+    // Not a user click, which would move focus to the button: the heading that holds it goes with the search.
+    fireEvent.click(back);
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
+    });
+    await waitFor(() => {
+      expect(screen.getByRole('main')).toHaveFocus();
+    });
+  });
+
+  it('leaves focus where it is when its element is still there', async () => {
+    const back = await openSearch();
+    back.focus();
+    fireEvent.click(back);
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
+    });
+    await act(() => new Promise((done) => setTimeout(done, 100)));
+    expect(back).toHaveFocus();
+  });
+
+  /** A result that keeps focus after Back and goes a moment later, when a slow search answers. */
+  async function backWithFocusInMain() {
+    const back = await openSearch();
+    const result = document.createElement('button');
+    screen.getByRole('main').append(result);
+    result.focus();
+    fireEvent.click(back);
+    await act(() => new Promise((done) => setTimeout(done, 100)));
+    expect(result).toHaveFocus();
+    return result;
+  }
+  const settle = () => act(() => new Promise((done) => setTimeout(done, 100)));
+
+  it('moves focus to main when its element goes a moment later', async () => {
+    const result = await backWithFocusInMain();
+    result.remove();
+    await settle();
+    expect(screen.getByRole('main')).toHaveFocus();
+  });
+
+  it('stops watching once the visitor has pressed somewhere else', async () => {
+    const result = await backWithFocusInMain();
+    fireEvent.pointerDown(document.body);
+    result.blur();
+    result.remove();
+    await settle();
+    expect(document.body).toHaveFocus();
   });
 });
 

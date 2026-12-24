@@ -1,4 +1,9 @@
-/* Keeps toasts above surfaces registered at the bottom edge (compare tray), see StickyInsetProvider. */
+/*
+ * Keeps toasts above surfaces registered at the bottom edge (compare tray), see StickyInsetProvider.
+ * While a dialog covers those surfaces, it sets the first variable and toasts use the edge itself.
+ */
 .region.region {
-  inset-block-end: calc(var(--cc-sticky-inset-block-end, 0px) + var(--cc-ref-space-16));
+  inset-block-end: calc(
+    var(--cc-message-inset-block-end, var(--cc-sticky-inset-block-end, 0px)) + var(--cc-ref-space-16)
+  );
 }

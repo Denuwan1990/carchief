@@ -20,8 +20,11 @@ interface ButtonBaseProps {
   readonly isDisabled?: boolean | undefined;
   /**
    * Unavailable but discoverable: the button stays focusable, is exposed with
-   * `aria-disabled="true"`, ignores presses and uses the disabled colours.
-   * Pair it with `describedBy` that explains why (for example a full comparison).
+   * `aria-disabled="true"`, ignores presses, submits nothing and uses the disabled
+   * colours. Pair it with `describedBy` that explains why (for example a full
+   * comparison). A form with a single text field still submits on Enter in that
+   * field, because HTML does not need a submit button for it: the `onSubmit`
+   * handler of the form has to check the same condition. The same is true of `isPending`.
    */
   readonly isUnavailable?: boolean | undefined;
   /** Icon before the label (inline start). Decorative. */
@@ -129,7 +132,7 @@ export function Button({
     <>
       <AriaButton
         {...shared}
-        type={isPending ? 'button' : type}
+        type={isPending || isUnavailable ? 'button' : type}
         {...(isPending ? { 'aria-disabled': true, 'data-pending': true } : {})}
         {...(form === undefined ? {} : { form })}
         {...(onPress === undefined ? {} : { onPress: press })}

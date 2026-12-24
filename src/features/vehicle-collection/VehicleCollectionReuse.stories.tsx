@@ -1,5 +1,6 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
+import { MemoryRouter } from 'react-router';
 import { expect, userEvent, within } from 'storybook/test';
 
 import type { VehicleSummary } from '@/domain';
@@ -26,11 +27,13 @@ interface Loaded {
 }
 
 const withFeatures: Decorator = (Story) => (
-  <WishlistProvider>
-    <CompareProvider>
-      <Story />
-    </CompareProvider>
-  </WishlistProvider>
+  <MemoryRouter>
+    <WishlistProvider>
+      <CompareProvider>
+        <Story />
+      </CompareProvider>
+    </WishlistProvider>
+  </MemoryRouter>
 );
 
 const meta = {
@@ -250,5 +253,5 @@ export const Reflow320: Story = {
       </section>
     );
   },
-  parameters: { viewport: { defaultViewport: 'reflow320' } },
+  globals: { viewport: { value: 'reflow320' } },
 };

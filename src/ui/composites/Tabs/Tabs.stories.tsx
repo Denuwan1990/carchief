@@ -135,7 +135,7 @@ export const RightToLeft: Story = {
 
 export const Reflow320: Story = {
   args: { label: 'Body type', items: manyItems },
-  parameters: { viewport: { defaultViewport: 'reflow320' } },
+  globals: { viewport: { value: 'reflow320' } },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getAllByRole('tab')).toHaveLength(10);
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);

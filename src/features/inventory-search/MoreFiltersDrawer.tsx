@@ -7,7 +7,7 @@ import { Button, Checkbox, CheckboxGroup, Dialog, Select } from '@/ui';
 
 import { useToast } from '../announcements';
 import { useIsSlow } from '../inventory';
-import { vehicleMessages as v } from '../vehicle-collection';
+import { useUntilNavigation, vehicleMessages as v } from '../vehicle-collection';
 import { filterMessages as f } from './filterMessages';
 import { searchMessages as m } from './messages';
 import { clearDrawer, countDrawerFilters, type DrawerDraft } from './searchDraft';
@@ -44,7 +44,8 @@ export function MoreFiltersDrawer({
   const intl = useIntl();
   const { dismissPassing } = useToast();
   const countryName = useCountryName();
-  const [isOpen, setOpen] = useState(false);
+  const [opened, setOpened] = useUntilNavigation<true>();
+  const isOpen = opened === true;
   const [local, setLocal] = useState(value);
   /** The last count, and the filters that it belongs to. */
   const [counted, setCounted] = useState<{ draft: DrawerDraft; count: number | null } | null>(null);
@@ -118,7 +119,7 @@ export function MoreFiltersDrawer({
           setLocal(value);
           setCounted(null);
         }
-        setOpen(open);
+        setOpened(open ? true : null);
       }}
       trigger={
         <Button variant="text" startIcon={triggerIcon}>

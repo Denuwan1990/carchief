@@ -1,7 +1,9 @@
 import { Menu } from 'lucide-react';
 import { useIntl } from 'react-intl';
 
+import { useToast } from '@/features/announcements';
 import { CurrencySelect, LanguageSelect } from '@/features/locale';
+import { useUntilNavigation } from '@/features/vehicle-collection';
 import { Button, Dialog } from '@/ui';
 
 import { navMessages as n } from '../messages';
@@ -9,14 +11,25 @@ import { LinkList } from './LinkList';
 import { accountLinks, helpLinks, navGroups } from './navGroups';
 import styles from './SiteHeader.module.css';
 
-/** The menu below 80em: a drawer with every header destination, language, currency and account links. */
+/**
+ * The menu below 80em: a drawer with every header destination, language,
+ * currency and account links. It closes when the address changes, also with
+ * the browser's Back button.
+ */
 export function MobileMenu() {
   const intl = useIntl();
+  const { dismissPassing } = useToast();
+  const [opened, setOpened] = useUntilNavigation<true>();
   return (
     <Dialog
       variant="drawer"
       title={intl.formatMessage(n.menuTitle)}
       closeLabel={intl.formatMessage(n.close)}
+      isOpen={opened === true}
+      onOpenChange={(open) => {
+        if (open) dismissPassing();
+        setOpened(open ? true : null);
+      }}
       trigger={
         <Button variant="text" startIcon={Menu} accessibleName={intl.formatMessage(n.menu)}>
           {/* The icon carries the trigger on a phone; the word returns from 48em where there is room. */}

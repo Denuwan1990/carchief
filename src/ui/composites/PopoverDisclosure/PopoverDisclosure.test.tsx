@@ -97,6 +97,16 @@ describe('PopoverDisclosure', () => {
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
   });
 
+  it('closes when the browser goes Back or Forward', async () => {
+    const user = userEvent.setup();
+    render(<NavMenu />);
+    const trigger = screen.getByRole('button', { name: 'Vehicles' });
+    await user.click(trigger);
+    fireEvent.popState(window);
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(trigger).toHaveFocus();
+  });
+
   it('passes a close function to render-function children', async () => {
     const user = userEvent.setup();
     render(

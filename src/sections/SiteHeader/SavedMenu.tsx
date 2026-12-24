@@ -1,7 +1,8 @@
 import { Heart, X } from 'lucide-react';
-import { useRef } from 'react';
+import { useId, useRef } from 'react';
 import { useIntl } from 'react-intl';
 
+import type { StockId } from '@/automotive';
 import { useToast } from '@/features/announcements';
 import { destinationMessages, useDestination, useDestinationNames } from '@/features/destination';
 import { useRetryFocus, useVehicleLookup } from '@/features/inventory';
@@ -33,6 +34,7 @@ export function SavedMenu() {
   const lookup = useVehicleLookup(ids);
   const { vehicles, missing, failed } = lookup;
   const titleRef = useRef<HTMLParagraphElement>(null);
+  const titleId = useId();
   const retry = useRetryFocus(lookup, titleRef);
   const { dismissPassing } = useToast();
   const { port } = useDestination();
@@ -40,6 +42,16 @@ export function SavedMenu() {
   const [isOpen, setIsOpen] = useUntilNavigation<true>();
   const [previewId, setPreviewId] = useUntilNavigation<string>();
   const previewed = vehicles.find((vehicle) => vehicle.stockId === previewId) ?? null;
+
+  /** The pressed button goes with its row, so focus moves first: to the next title, the previous one, or the list title. */
+  const remove = (stockId: StockId) => {
+    const loaded = ids.filter((id) => vehicles.some((vehicle) => vehicle.stockId === id));
+    const index = loaded.indexOf(stockId);
+    const neighbour = loaded[index + 1] ?? loaded[index - 1];
+    const title = neighbour === undefined ? null : document.getElementById(`${titleId}-${neighbour}`);
+    (title ?? titleRef.current)?.focus();
+    wishlist.toggle(stockId);
+  };
 
   return (
     <>
@@ -107,6 +119,7 @@ export function SavedMenu() {
                     <span className={styles.savedText}>
                       <LtrIsolate className={styles.savedId}>{vehicle.stockId}</LtrIsolate>
                       <VehicleTitleButton
+                        id={`${titleId}-${vehicle.stockId}`}
                         vehicle={vehicle}
                         onOpen={() => {
                           dismissPassing();
@@ -120,7 +133,7 @@ export function SavedMenu() {
                       variant="ghost"
                       label={intl.formatMessage(n.savedRemove, { title, stockId: vehicle.stockId })}
                       onPress={() => {
-                        wishlist.toggle(vehicle.stockId);
+                        remove(vehicle.stockId);
                       }}
                     />
                   </li>

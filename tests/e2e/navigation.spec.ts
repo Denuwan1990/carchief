@@ -96,6 +96,104 @@ for (const width of WIDTHS) {
   });
 }
 
+/** What Back must leave behind: no dialog, a page that scrolls, and focus on something. */
+async function expectNothingOpen(page: Page) {
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect
+    .poll(() => page.evaluate(() => getComputedStyle(document.documentElement).overflowY))
+    .not.toBe('hidden');
+  await expect.poll(() => page.evaluate(() => document.activeElement === document.body)).toBe(false);
+}
+
+const toyotaLink = (page: Page) => page.locator('main a[href="/?make=Toyota"]').first();
+const details = (scope: Page | Locator) => scope.getByRole('button', { name: /view details/ });
+
+for (const width of WIDTHS) {
+  test.describe(`Back at ${String(width)} px closes what is open`, () => {
+    test.use({ viewport: { width, height: width === 390 ? 844 : 900 } });
+
+    test('a preview from a card that stays: focus returns to that card', async ({ page }) => {
+      await page.goto('/');
+      await toyotaLink(page).click();
+      await expect(page).toHaveURL('/?make=Toyota');
+      const card = details(page.getByRole('main')).last();
+      await card.click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await page.goBack();
+      await expect(page).toHaveURL('/');
+      await expectNothingOpen(page);
+      await expect(card).toBeFocused();
+    });
+
+    test('a preview from a result that is gone: focus goes to main', async ({ page }) => {
+      await page.goto('/');
+      await toyotaLink(page).click();
+      const results = page.locator('section[aria-labelledby="search-results-heading"]');
+      await details(results).first().click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await page.goBack();
+      await expect(page).toHaveURL('/');
+      await expectNothingOpen(page);
+      await expect(page.locator('main')).toBeFocused();
+    });
+
+    test('More filters: focus returns to its button', async ({ page }) => {
+      await page.goto('/');
+      await toyotaLink(page).click();
+      await expect(page).toHaveURL('/?make=Toyota');
+      const filters = page.getByRole('search').getByRole('button', { name: /^More filters/ });
+      await filters.click();
+      await expect(page.getByRole('dialog', { name: 'More filters' })).toBeVisible();
+      await page.goBack();
+      await expect(page).toHaveURL('/');
+      await expectNothingOpen(page);
+      await expect(filters).toBeFocused();
+    });
+
+    test('keeps the focus that is still there', async ({ page }) => {
+      await page.goto('/');
+      await toyotaLink(page).click();
+      await expect(page).toHaveURL('/?make=Toyota');
+      const saved = page.getByRole('banner').getByRole('button', { name: /^Saved/ });
+      await saved.focus();
+      await page.goBack();
+      await expect(page).toHaveURL('/');
+      // Long enough for a late correction of the focus to show itself.
+      await page.waitForTimeout(500);
+      await expect(saved).toBeFocused();
+    });
+  });
+}
+
+test('Back closes an open header panel', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await toyotaLink(page).click();
+  await expect(page).toHaveURL('/?make=Toyota');
+  const help = page.getByRole('banner').getByRole('button', { name: 'Help' }).first();
+  await help.click();
+  await expect(help).toHaveAttribute('aria-expanded', 'true');
+  await page.goBack();
+  await expect(page).toHaveURL('/');
+  await expect(help).toHaveAttribute('aria-expanded', 'false');
+});
+
+test.describe('Back with the phone menu open', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('closes the menu and moves focus to the earlier page', async ({ page }) => {
+    await page.goto('/guides');
+    await page.locator('main a[href="/guides/how-to-buy"]').first().click();
+    await expect(page).toHaveURL('/guides/how-to-buy');
+    await page.getByRole('banner').getByRole('button', { name: 'Menu' }).click();
+    await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL('/guides');
+    await expectNothingOpen(page);
+    await expect(page.locator('main')).toBeFocused();
+  });
+});
+
 test('the skip link keeps a confirmation on screen', async ({ page, references }) => {
   await page.goto('/quote?stock=STK165047');
   await page.getByRole('combobox', { name: /Destination country/ }).selectOption('LK');

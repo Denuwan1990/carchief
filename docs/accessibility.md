@@ -13,13 +13,16 @@ Target: WCAG 2.2 level AA. This page lists what the foundation and the component
 - **Fixed comparison tray**: it registers with the sticky-inset registry, so a focused control is scrolled clear of it and the end of the page stays reachable (WCAG 2.4.11). A Playwright matrix checks this with 1, 2 and 3 compared vehicles at five viewports, forward and reverse Tab, in English and Arabic.
 - **Toasts and focus**: the toast list registers as an overlay, so a control that gains focus, or already has it when a toast appears, is scrolled clear of the toasts (WCAG 2.4.11). A Playwright test walks the phone layout with the keyboard to check it.
 - **Clear all with Undo**: focus moves to Undo (named "Undo, restore the comparison"), and after Undo it returns to the restored tray. Closing a comparison that was emptied in its dialog does the same, on every page (WCAG 2.4.3).
+- **Browser Back**: Back and Forward close an open preview, the More filters drawer, the phone menu and the header panels, so nothing stays open over another page. Focus returns to the control that opened the layer; when that control is gone, or is gone a moment later because results arrive slowly, focus goes to `<main>`. Focus that is still valid is never moved (WCAG 2.4.3).
+- **Removing a saved vehicle**: focus goes to the title of the next vehicle in the list, else the one before it, else the title of the panel (WCAG 2.4.3).
+- **Messages beside a dialog**: opening the phone menu clears passing messages. A message that waits for the visitor (an error, or one with Undo) stays, and its buttons work by mouse and touch while a dialog is open. Tab stays inside the dialog, so a keyboard user closes the dialog first and then reaches the message. Drawers and phone dialogs end above any message, so it covers none of their controls (WCAG 2.4.11). Tested down to 568 by 320 px with the comparison tray: the message then stands at the screen edge and not above the covered tray, and the whole dialog scrolls when there is little height.
 - **Preview over another layer**: a preview opened from the comparison or the saved list keeps focus inside, Escape closes one layer at a time, and focus returns to the title that opened it.
 - **Show more**: on phones the collection reveals the remaining vehicles in place and moves focus to the first new card; nothing scrolls unexpectedly.
 - **Header labels**: from 48em Saved and Help show short text beside their icons; below 80em the destination has its own full-width bar, so long French labels wrap instead of overflowing. Checked at 320 to 1280 in English, French and Arabic.
-- **Disclosure panels** (header menus, destination, language and currency) return focus to their button when closed with Escape or with a control inside such as Done.
+- **Disclosure panels** (header menus, destination, language and currency) return focus to their button when closed with Escape, with Back, or with a control inside such as Done.
 - **Focus indicator**: `:focus-visible` draws a 3px ring with a 2px light gap, using token colours that reach at least 3:1. In forced-colours mode it uses the system `Highlight` colour.
 - **Reduced motion**: under `prefers-reduced-motion: reduce`, or with `data-cc-motion="reduce"` on `html`, animations and transitions are effectively removed and smooth scrolling is turned off.
-- **Reflow and zoom**: no viewport zoom restriction, layout tested at 320 CSS pixels without horizontal scrolling, and font sizes in `rem`.
+- **Reflow and zoom**: no viewport zoom restriction, layout tested at 320 CSS pixels without horizontal scrolling (WCAG 1.4.10), and font sizes in `rem`. See [Larger text](#larger-text) for text size on its own.
 - **Text**: `overflow-wrap: break-word` on body text, balanced headings.
 - **Contrast**: unit tests check 16 text pairs at 4.5:1 or more and 5 non-text pairs at 3:1 or more, using the token values.
 - **Status messages**: the language fallback notice uses an always-present `role="status"` region, so updates are announced.
@@ -33,19 +36,28 @@ Target: WCAG 2.2 level AA. This page lists what the foundation and the component
 
 - **Names**: every icon-only button requires `label`. Save, compare and notify buttons on a vehicle card include the vehicle title and stock ID, so two vehicles with the same name stay distinguishable.
 - **Toggle state**: save and compare buttons expose `aria-pressed`. State is never shown by colour alone: the heart fills, and Compare swaps its plus icon for a check. The visible labels stay the same.
+- **Unavailable submit buttons**: an unavailable or pending `Button` submits nothing by pointer or keyboard. A form with one text field submits on Enter without any button, so its handler checks the same condition (see [components.md](components.md#buttons-in-forms)).
 - **Unavailable actions stay discoverable**: when the comparison is full, Compare on the other cards becomes unavailable. It stays focusable, is exposed with `aria-disabled="true"`, ignores presses, uses the disabled colours and a no-entry icon, and its description explains the limit. The message is not repeated visually on every card; the comparison tray (homepage phase) shows it once. A vehicle already compared can always be removed. `Button` offers this as `isUnavailable`.
 - **Pending actions**: a pending `Button` keeps focus, ignores presses, and adds the progress label to its name (for example "Send request Sending"). The library owns this state instead of using React Aria's `isPending`, whose live region keeps an unnamed image for some seconds after the button is removed.
 - **Failed loads**: the message is an alert and its Try again button stays in place, busy, while the retry runs. When the retry works the button goes, and focus moves to the heading of the search results or the collection, the list, the tray, the dialog or the page heading, never to the top of the page. When the retry fails too, the message is written again, so it can be announced again.
-- **Forms**: labels, descriptions and errors are linked with `aria-describedby`; required fields use the native `required` attribute plus a visible marker and optional hidden text ("required"); `ErrorSummary` takes focus after a failed submit and links to each field.
+- **Forms**: labels, descriptions and errors are linked with `aria-describedby`; required fields, including every radio of a required `RadioGroup`, use the native `required` attribute plus a visible marker and optional hidden text ("required"); `ErrorSummary` takes focus after a failed submit and links to each field.
 - **Dialogs**: React Aria moves focus into the dialog, keeps Tab inside it, closes on Escape (unless not dismissable), returns focus to the trigger and hides the background from assistive technology, for both the modal and the drawer. The backdrop blocks pointer use of the page behind.
 - **Prices**: a discounted price reads as "Previous price" with the struck-through amount, then the current price, then the saving. Strike-through is not the only signal.
 - **Images**: vehicle photos need meaningful `alt` text. A missing or broken photo shows a labelled, neutral placeholder and keeps the card's layout. On vehicle cards the placeholder text ("Photo not available") is exposed to assistive technology, because a vehicle photo is never decorative. `ImageWithFallback` with `alt=""` (a decorative image) still hides its placeholder.
 - **Representative photographs**: when the data does not say that a photograph shows the listed vehicle, the `alt` text gives the make, model, colour and view, and says "Representative photo". The visible "Representative photo" label on a card is hidden from assistive technology because the `alt` text already says it. The hero ship photograph is decorative (`alt=""`); its visible label stays readable as text.
 - **Drafts**: the note about a restored draft comes before the form in reading order. Clear draft keeps focus on its button after closing or clearing, and the result is announced.
 - **Images of information**: the shipping route map is one named image. The origin, the ports and the chosen port are also available as text and in the port selector, so nothing depends on the drawing, its colours or geography.
-- **Dark surfaces**: on `Surface tone="dark"`, text, links and the focus ring switch to the inverse token colours.
+- **Dark surfaces**: on `Surface tone="dark"`, text, links and the focus ring switch to the inverse token colours. Seven components do not support a dark surface yet and four support it in part; the application does not use them there. The [table in components.md](components.md#dark-surfaces) names them.
 - **Status messages**: loading lists announce "Loading vehicles" through an always-present status element.
-- **Right-to-left and reflow**: every component has an Arabic story and a 320 px story, and both pass axe.
+- **Right-to-left and reflow**: every component has an Arabic story and a 320 px story, and both pass axe. A test checks that they exist, and each story checks that it was really drawn at the width it names.
+
+## Larger text
+
+WCAG 1.4.4 asks for text up to 200% without loss of content or function. `tests/e2e/larger-text.spec.ts` sets the default font size to 32 px, twice the usual 16 px, on a 390 px phone and checks that five pages do not scroll sideways in English, French and Arabic, on three browser engines. Long headings and buttons wrap, and the vehicle panel of the quote page puts its text under the photo.
+
+This is a stand-in, not the real thing. It changes the size that `rem` follows, as the font setting of a desktop browser does. It does not change what browser zoom, or the text size setting of a phone, does.
+
+Known limit: on narrower phones the header row is too wide for very large text. The page then scrolls sideways by 16 px at 320 px with a 24 px font, by 60 to 68 px at 320 px with a 32 px font, and by 20 to 28 px at 360 px with a 32 px font (measured in Chromium). At the usual font size nothing scrolls sideways at 320 px.
 
 ## Lint rules
 

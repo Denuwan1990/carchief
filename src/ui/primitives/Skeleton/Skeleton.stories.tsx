@@ -103,7 +103,7 @@ export const RightToLeft: Story = {
 };
 
 export const Reflow320: Story = {
-  parameters: { viewport: { defaultViewport: 'reflow320' } },
+  globals: { viewport: { value: 'reflow320' } },
   render: () => (
     <div style={{ display: 'grid', gap: 12 }}>
       <Skeleton shape="block" ratio="4 / 3" />

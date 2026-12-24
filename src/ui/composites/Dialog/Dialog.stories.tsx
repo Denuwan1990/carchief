@@ -52,7 +52,7 @@ const meta = {
           '',
           '**Accessibility.** React Aria moves focus to the dialog when it opens, contains Tab and Shift+Tab, hides the rest of the page from assistive technology and restores focus to the element that opened it. The close button needs `closeLabel`. When the body overflows it becomes a focusable, named region so keyboard users can scroll it. Animations are removed under reduced motion.',
           '',
-          '**Responsive.** Below 48em both variants fill the screen. From 48em the modal is centred (`sm` 25rem, `md` 35rem, `lg` 50rem) and the drawer is a full-height side panel at the inline end, which is the left side in Arabic.',
+          '**Responsive.** Below 48em both variants fill the screen. From 48em the modal is centred (`sm` 25rem, `md` 35rem, `lg` 50rem) and the drawer is a full-height side panel at the inline end, which is the left side in Arabic. While a message is shown at the bottom of the screen, a drawer and a phone dialog end above it, and the message stays usable.',
         ].join('\n'),
       },
     },
@@ -271,7 +271,7 @@ export const RightToLeft: Story = {
 };
 
 export const Reflow320: Story = {
-  parameters: { viewport: { defaultViewport: 'reflow320' } },
+  globals: { viewport: { value: 'reflow320' } },
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole('button', { name: 'Get a quote' }));
     const dialog = await screen.findByRole('dialog');

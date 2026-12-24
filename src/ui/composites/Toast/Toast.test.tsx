@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { Dialog } from '../Dialog';
 import { StickyInsetProvider } from '../StickyInset';
 import { ToastRegion, type ToastItem } from './Toast';
 
@@ -90,6 +91,29 @@ describe('ToastRegion', () => {
     await user.keyboard('{Enter}');
     expect(onDismiss).toHaveBeenCalledWith('t3');
     expect(screen.getByRole('button', { name: 'Send request' })).toHaveFocus();
+  });
+
+  it('stays usable while a dialog is open, and a press on it does not close the dialog', async () => {
+    const user = userEvent.setup();
+    const onDismiss = vi.fn();
+    const onOpenChange = vi.fn();
+    render(
+      <>
+        <ToastRegion
+          toasts={[failed]}
+          onDismiss={onDismiss}
+          dismissLabel="Dismiss notification"
+          regionLabel="Notifications"
+        />
+        <Dialog title="Menu" closeLabel="Close" isOpen onOpenChange={onOpenChange}>
+          <a href="/faq">FAQ</a>
+        </Dialog>
+      </>,
+    );
+    // By role: content behind an open dialog is hidden from assistive technology and not found.
+    await user.click(screen.getByRole('button', { name: 'Dismiss notification' }));
+    expect(onDismiss).toHaveBeenCalledWith('t3');
+    expect(onOpenChange).not.toHaveBeenCalled();
   });
 
   it('can sit above a bottom tray', () => {

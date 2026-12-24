@@ -137,4 +137,67 @@ describe('Button', () => {
     await user.click(screen.getByRole('button'));
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
+
+  describe('in a form, while it is unavailable or pending', () => {
+    const blocked = [
+      ['unavailable', { isUnavailable: true }],
+      ['pending', { isPending: true, pendingLabel: 'Sending' }],
+    ] as const;
+
+    function renderForm(state: (typeof blocked)[number][1], fields: readonly string[]) {
+      const onSubmit = vi.fn();
+      render(
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            onSubmit();
+          }}
+        >
+          {fields.map((field) => (
+            <input key={field} aria-label={field} />
+          ))}
+          <Button type="submit" {...state}>
+            Send
+          </Button>
+        </form>,
+      );
+      return onSubmit;
+    }
+
+    it.each(blocked)(
+      'does not submit by pointer, Enter or Space on the button (%s)',
+      async (_name, state) => {
+        const user = userEvent.setup();
+        const onSubmit = renderForm(state, ['Name', 'Email']);
+        const button = screen.getByRole('button', { name: /^Send/ });
+        await user.click(button);
+        expect(button).toHaveFocus();
+        await user.keyboard('{Enter}');
+        await user.keyboard(' ');
+        expect(onSubmit).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(blocked)('does not submit by Enter in a field of a longer form (%s)', async (_name, state) => {
+      const user = userEvent.setup();
+      const onSubmit = renderForm(state, ['Name', 'Email']);
+      await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Wanjiru{Enter}');
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    /*
+     * The limit of the promise. HTML submits a form with a single text field on
+     * Enter even when it has no submit button, so no button can prevent it: the
+     * form's own handler has to check. This test records that limit.
+     */
+    it.each(blocked)(
+      'cannot stop Enter in the only field of a form, so the form must check (%s)',
+      async (_name, state) => {
+        const user = userEvent.setup();
+        const onSubmit = renderForm(state, ['Email']);
+        await user.type(screen.getByRole('textbox', { name: 'Email' }), 'wanjiru@example.com{Enter}');
+        expect(onSubmit).toHaveBeenCalledTimes(1);
+      },
+    );
+  });
 });

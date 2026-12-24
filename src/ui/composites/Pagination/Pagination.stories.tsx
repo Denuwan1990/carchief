@@ -94,7 +94,7 @@ export const RightToLeft: Story = {
 
 export const Reflow320: Story = {
   args: { page: 10, pageCount: 20 },
-  parameters: { viewport: { defaultViewport: 'reflow320' } },
+  globals: { viewport: { value: 'reflow320' } },
   play: async () => {
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
   },

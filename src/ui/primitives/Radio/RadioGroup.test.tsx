@@ -48,4 +48,20 @@ describe('RadioGroup', () => {
       'Choose how we should reply',
     );
   });
+
+  it.each([true, false])('says on every native radio whether a choice is required (%s)', (isRequired) => {
+    render(
+      <RadioGroup
+        label="Reply by"
+        name="reply"
+        options={options}
+        value=""
+        onChange={() => undefined}
+        isRequired={isRequired}
+        requiredLabel="required"
+      />,
+    );
+    const radios = screen.getAllByRole<HTMLInputElement>('radio');
+    expect(radios.map((radio) => radio.required)).toEqual(options.map(() => isRequired));
+  });
 });

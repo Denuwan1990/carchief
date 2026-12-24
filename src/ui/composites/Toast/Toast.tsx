@@ -178,6 +178,11 @@ export function Toast({
  * polite live list are always rendered, so new toasts are announced. When a
  * focused toast is dismissed, focus moves to the neighbouring toast or back to
  * where it was before entering the region.
+ *
+ * It stays above an open dialog and keeps working there: without the top layer
+ * mark, React Aria makes the region inert while it is still drawn, and a press
+ * on Undo would reach whatever the dialog shows under it.
+ * This is for mouse and touch: Tab stays in the dialog, so a keyboard user closes it first.
  */
 export function ToastRegion({
   toasts,
@@ -228,6 +233,7 @@ export function ToastRegion({
       aria-label={regionLabel}
       className={cx(styles.region, className)}
       data-raised={isRaised || undefined}
+      data-react-aria-top-layer
     >
       <ol ref={listRef} className={styles.list} aria-live="polite">
         {toasts.map((toast) => (

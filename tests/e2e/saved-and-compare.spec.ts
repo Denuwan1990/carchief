@@ -146,6 +146,36 @@ test.describe('saved vehicles', () => {
   });
 });
 
+test.describe('removing a saved vehicle keeps focus in the list', () => {
+  for (const width of [390, 1440]) {
+    test(`at ${String(width)} px: next title, previous title, then the title of the list`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await openWith(page, { saved: [SWIFT, RESERVED, LONGEST] });
+      await savedTrigger(page).focus();
+      await page.keyboard.press('Enter');
+      const title = (stockId: string) =>
+        savedPanel(page).getByRole('button', { name: new RegExp(`${stockId}, view details`) });
+      const remove = async (stockId: string) => {
+        await savedPanel(page)
+          .getByRole('button', { name: new RegExp(`^Remove .*${stockId}`) })
+          .focus();
+        await page.keyboard.press('Enter');
+        await expect(savedPanel(page).getByText(stockId)).toHaveCount(0);
+      };
+      await expect(title(LONGEST)).toBeVisible();
+      await remove(RESERVED);
+      await expect(title(LONGEST)).toBeFocused();
+      await remove(LONGEST);
+      await expect(title(SWIFT)).toBeFocused();
+      await remove(SWIFT);
+      await expect(savedPanel(page).getByText('Saved vehicles', { exact: true })).toBeFocused();
+      await expect(savedPanel(page)).toBeVisible();
+    });
+  }
+});
+
 test.describe('the saved list on a phone', () => {
   for (const language of LANGUAGES) {
     test(`${language}: is not cut at the edge of the screen`, async ({ page }) => {

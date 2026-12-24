@@ -2,6 +2,7 @@ import '../src/ui/styles.css';
 
 import type { Decorator, Preview } from '@storybook/react-vite';
 import { useEffect, type ReactNode } from 'react';
+import { expect } from 'storybook/test';
 
 import { demoCurrencies } from '../src/data';
 import { CurrencyProvider, LocaleProvider } from '../src/features/locale';
@@ -61,10 +62,35 @@ const clearLiveAnnouncements = () => {
   for (const log of document.querySelectorAll('[data-live-announcer] [role="log"]')) log.replaceChildren();
 };
 
+const viewports = {
+  reflow320: viewport('Reflow 320', 320, 640, 'mobile'),
+  phone390: viewport('Phone 390', 390, 844, 'mobile'),
+  tablet768: viewport('Tablet 768', 768, 1024, 'tablet'),
+  desktop1024: viewport('Desktop 1024', 1024, 768, 'desktop'),
+  desktop1440: viewport('Desktop 1440', 1440, 900, 'desktop'),
+};
+
+/**
+ * A story that names a viewport must really have been drawn at that width. A
+ * setting that Storybook does not know is ignored without a message, and a
+ * reflow check at full width then passes without checking anything.
+ */
+const expectNamedWidth = async (globals: Readonly<Record<string, unknown>>) => {
+  const named = (globals.viewport as { value?: string } | undefined)?.value;
+  if (named === undefined) return;
+  await expect(Object.keys(viewports)).toContain(named);
+  await expect(`${String(window.innerWidth)}px`).toBe(
+    viewports[named as keyof typeof viewports].styles.width,
+  );
+};
+
 const preview: Preview = {
   beforeEach: () => {
     clearLiveAnnouncements();
     return clearLiveAnnouncements;
+  },
+  afterEach: async ({ globals, viewMode }) => {
+    if (viewMode === 'story') await expectNamedWidth(globals);
   },
   decorators: [withMotion, withCurrency, withLocale],
   globalTypes: {
@@ -113,13 +139,7 @@ const preview: Preview = {
       storySort: { order: ['Pages', 'Foundations', 'Primitives', 'Composites', 'Patterns', 'Automotive'] },
     },
     viewport: {
-      options: {
-        reflow320: viewport('Reflow 320', 320, 640, 'mobile'),
-        phone390: viewport('Phone 390', 390, 844, 'mobile'),
-        tablet768: viewport('Tablet 768', 768, 1024, 'tablet'),
-        desktop1024: viewport('Desktop 1024', 1024, 768, 'desktop'),
-        desktop1440: viewport('Desktop 1440', 1440, 900, 'desktop'),
-      },
+      options: viewports,
     },
   },
 };

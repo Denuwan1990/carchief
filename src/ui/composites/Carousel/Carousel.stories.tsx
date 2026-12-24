@@ -236,7 +236,7 @@ export const RightToLeft: Story = {
 
 export const Reflow320: Story = {
   args: placeholderArgs,
-  parameters: { viewport: { defaultViewport: 'reflow320' } },
+  globals: { viewport: { value: 'reflow320' } },
   render: () => <CarouselDemo labels={englishLabels} slides={englishSlides} regionLabel="Featured offers" />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
