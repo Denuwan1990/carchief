@@ -114,8 +114,8 @@ test.describe('homepage', () => {
       .getByRole('button', { name: /^Compare / })
       .first()
       .click();
-    await latest.getByRole('button', { name: 'Show 2 more vehicles' }).click();
-    await expect(latest.getByRole('article')).toHaveCount(6);
+    await latest.getByRole('button', { name: 'Show 4 more vehicles' }).click();
+    await expect(latest.getByRole('article')).toHaveCount(8);
     await expect(latest.getByRole('article').nth(4).locator(':focus')).toHaveCount(1);
     await expect(latest.getByRole('button', { name: /^Compare / }).first()).toHaveAttribute(
       'aria-pressed',

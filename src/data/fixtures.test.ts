@@ -191,6 +191,18 @@ describe('collections', () => {
   });
 });
 
+describe('Latest arrivals', () => {
+  it('has eight vehicles, so four cards per row fill two rows', () => {
+    expect(collections.latestArrivals).toHaveLength(8);
+  });
+
+  it('holds only new arrivals that can be ordered', () => {
+    for (const id of collections.latestArrivals) {
+      expect(byId.get(id), id).toMatchObject({ availability: 'inStock', isNewArrival: true });
+    }
+  });
+});
+
 describe('destinations and currencies', () => {
   it('assigns every port to a listed destination country', () => {
     const countries = new Set(destinationCountries.map((country) => country.code));

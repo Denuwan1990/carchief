@@ -333,10 +333,10 @@ describe('CollectionSection on phones (Show more)', () => {
     const user = userEvent.setup();
     renderInApp(<CollectionSection kind="latestArrivals" />);
     expect(await within(latest()).findAllByRole('article')).toHaveLength(4);
-    const more = within(latest()).getByRole('button', { name: 'Show 2 more vehicles' });
+    const more = within(latest()).getByRole('button', { name: 'Show 4 more vehicles' });
     await user.click(more);
     const cards = within(latest()).getAllByRole('article');
-    expect(cards).toHaveLength(6);
+    expect(cards).toHaveLength(8);
     expect(cards[4]).toContainElement(document.activeElement as HTMLElement);
     expect(document.activeElement?.tagName).toMatch(/^(A|BUTTON)$/);
     expect(within(latest()).queryByRole('button', { name: /^Show \d+ more/ })).not.toBeInTheDocument();
@@ -346,16 +346,16 @@ describe('CollectionSection on phones (Show more)', () => {
     stubMedia({ wide: false });
     const user = userEvent.setup();
     renderInApp(<CollectionSection kind="latestArrivals" />);
-    await user.click(await within(latest()).findByRole('button', { name: 'Show 2 more vehicles' }));
+    await user.click(await within(latest()).findByRole('button', { name: 'Show 4 more vehicles' }));
     const compare = within(latest()).getAllByRole('button', { name: /^Compare / });
-    await user.click(compare[5]!);
-    expect(compare[5]).toHaveAttribute('aria-pressed', 'true');
+    await user.click(compare[7]!);
+    expect(compare[7]).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('shows every vehicle without a Show more button from 48em', async () => {
     stubMedia({ wide: true });
     renderInApp(<CollectionSection kind="latestArrivals" />);
-    expect(await within(latest()).findAllByRole('article')).toHaveLength(6);
+    expect(await within(latest()).findAllByRole('article')).toHaveLength(8);
     expect(within(latest()).queryByRole('button', { name: /^Show \d+ more/ })).not.toBeInTheDocument();
   });
 
