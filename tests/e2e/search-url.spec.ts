@@ -235,3 +235,15 @@ test('the Stock in Japan footer link shows vehicles held in Japan', async ({ pag
   // The four vehicles held in the United Arab Emirates, Thailand and the United Kingdom.
   await expect(results.getByText(/CCD-104(233|801|802|804)/)).toHaveCount(0);
 });
+
+test('tabs, history and bookmarks tell searches and vehicles apart', async ({ page }) => {
+  await page.goto('/');
+  await searchFor(page, 'STK165047');
+  await expect(page).toHaveTitle('STK165047: vehicle search | CarChief');
+  await page.goto('/?make=Toyota');
+  await expect(page).toHaveTitle('Toyota: vehicle search | CarChief');
+  await page.goto('/quote?stock=STK165047');
+  await expect(page).toHaveTitle('Request a quote, STK165047 | CarChief');
+  await page.goBack();
+  await expect(page).toHaveTitle('Toyota: vehicle search | CarChief');
+});

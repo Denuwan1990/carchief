@@ -2,10 +2,10 @@ import { Component, useEffect, useRef, type ErrorInfo, type ReactNode } from 're
 import { defineMessages, useIntl } from 'react-intl';
 import { Link } from 'react-router';
 
+import { DocumentTitle } from '@/sections';
 import { Button, focusLandmark } from '@/ui';
 
 import styles from './Page.module.css';
-import { PageTitle } from './PageTitle';
 
 const messages = defineMessages({
   heading: { id: 'error.heading', defaultMessage: 'Something went wrong' },
@@ -56,7 +56,7 @@ function PageFault() {
   const heading = intl.formatMessage(messages.heading);
   return (
     <article className={styles.page}>
-      <PageTitle page={heading} />
+      <DocumentTitle page={heading} />
       <h1 ref={headingRef} className={styles.title}>
         {heading}
       </h1>

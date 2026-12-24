@@ -25,7 +25,7 @@ export interface HeroPhotoProps {
 
 /** The drawn width of each placement in Hero.module.css. */
 const sizes = {
-  ship: '(width >= 48em) 60vw, 100vw',
+  ship: '(width >= 120em) 72rem, (width >= 48em) 60vw, 100vw',
   vehicles: '(width >= 120em) 79.2rem, (width >= 48em) 66vw, 100vw',
 } as const;
 

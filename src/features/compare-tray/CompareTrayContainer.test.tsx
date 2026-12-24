@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { demoVehicles } from '@/data';
-import type { StockId } from '@/domain';
+import { deriveVehicleStatus, type StockId } from '@/domain';
 import { LookupSource } from '@/test/lookupSource';
 import { renderInApp } from '@/test/renderApp';
 
@@ -350,5 +350,21 @@ describe('CompareTrayContainer when vehicles cannot be loaded', () => {
       expect(within(tray).getByText(text)).not.toBe(first);
     });
     expect(within(tray).getByRole('button', { name: 'Try again' })).toHaveFocus();
+  });
+});
+
+describe('the Availability row', () => {
+  const inStock = demoVehicles.filter((vehicle) => vehicle.availability === 'inStock');
+  const discounted = inStock.find((vehicle) => deriveVehicleStatus(vehicle) === 'priceReduced')!;
+  const newArrival = inStock.find((vehicle) => deriveVehicleStatus(vehicle) === 'newArrival')!;
+
+  it('says whether each vehicle can be bought, not that it is new or reduced', async () => {
+    const { dialog } = await openComparison([discounted.stockId, newArrival.stockId, RESERVED]);
+    const row = await within(dialog).findByRole('row', { name: /^Availability/ });
+    expect(
+      within(row)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ).toEqual(['In stock', 'In stock', 'Reserved']);
   });
 });

@@ -2,13 +2,13 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { defineMessages, useIntl } from 'react-intl';
 
 import { useGuardedRequest } from '@/features/inventory';
+import { DocumentTitle } from '@/sections';
 import type { ReferenceData, ReferenceDataSource } from '@/services';
 import { ErrorState, focusLandmark } from '@/ui';
 
 import { decodeFragment } from './decodeFragment';
 import { focusHashTarget } from './focusHashTarget';
 import styles from './Page.module.css';
-import { PageTitle } from './PageTitle';
 
 const messages = defineMessages({
   heading: { id: 'start.heading', defaultMessage: 'CarChief' },
@@ -85,7 +85,7 @@ export function ReferenceDataGate({ initial, source, children }: ReferenceDataGa
       <h1 className={styles.title}>{intl.formatMessage(messages.heading)}</h1>
       {hasFailed ? (
         <>
-          <PageTitle page={intl.formatMessage(messages.failedTitle)} />
+          <DocumentTitle page={intl.formatMessage(messages.failedTitle)} />
           <ErrorState
             title={intl.formatMessage(messages.failedTitle)}
             description={intl.formatMessage(messages.failedBody)}

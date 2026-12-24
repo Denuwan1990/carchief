@@ -176,6 +176,22 @@ export function findMake(catalogue: SearchCatalogue, make: string): CatalogueMak
   return catalogue.makes.find((entry) => same(entry.name, make)) ?? null;
 }
 
+/**
+ * The catalogue spelling of a make, a model, or a make with its model that a
+ * typed text names in full, or null. The answer never holds the visitor's own text.
+ */
+export function findNamedVehicle(catalogue: SearchCatalogue, text: string): string | null {
+  for (const make of catalogue.makes) {
+    if (same(make.name, text)) return make.name;
+    for (const model of make.models) {
+      if (same(model.name, text)) return model.name;
+      const full = `${make.name} ${model.name}`;
+      if (same(full, text)) return full;
+    }
+  }
+  return null;
+}
+
 /** The catalogue spelling of a model that belongs to the make, or null. */
 export function findModel(catalogue: SearchCatalogue, make: string, model: string): string | null {
   return findMake(catalogue, make)?.models.find((entry) => same(entry.name, model))?.name ?? null;

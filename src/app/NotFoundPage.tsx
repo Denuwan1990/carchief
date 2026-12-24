@@ -1,8 +1,9 @@
 import { defineMessages, useIntl } from 'react-intl';
 import { Link } from 'react-router';
 
+import { DocumentTitle } from '@/sections';
+
 import styles from './Page.module.css';
-import { PageTitle } from './PageTitle';
 
 const messages = defineMessages({
   title: { id: 'notFound.title', defaultMessage: 'Page not found' },
@@ -15,7 +16,7 @@ export function NotFoundPage() {
   const title = intl.formatMessage(messages.title);
   return (
     <article className={styles.page}>
-      <PageTitle page={title} />
+      <DocumentTitle page={title} />
       <h1 className={styles.title}>{title}</h1>
       <p className={styles.intro}>{intl.formatMessage(messages.body)}</p>
       <p>

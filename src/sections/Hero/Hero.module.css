@@ -148,6 +148,19 @@
   }
 
   /*
+   * The picture of the ship is twice as wide as high. On wide screens it is taller
+   * than the hero: it moves up, so the hull and the water under it (at 69%) stay in view.
+   */
+  .photo[data-subject='ship'] {
+    container-type: size;
+    inline-size: min(60%, 72rem);
+  }
+
+  .photo[data-subject='ship'] img {
+    margin-block-start: min(0px, 100cqb - 46cqi);
+  }
+
+  /*
    * A row of cars fills the end of a wide picture (1956 by 768). Its calm side
    * lies under the fade, so every car stays whole and clear of the words. The
    * picture is one tenth wider than its box: the box cuts off the spare strip.

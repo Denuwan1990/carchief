@@ -2,7 +2,6 @@ import { CircleHelp, GitCompareArrows, Globe, MapPin, Search } from 'lucide-reac
 import { useIntl } from 'react-intl';
 import { Link } from 'react-router';
 
-import { useToast } from '@/features/announcements';
 import { useCompare } from '@/features/compare';
 import {
   DestinationFields,
@@ -19,12 +18,10 @@ import { MobileMenu } from './MobileMenu';
 import { accountLinks, helpLinks, navGroups } from './navGroups';
 import { SavedMenu } from './SavedMenu';
 import styles from './SiteHeader.module.css';
+import { useOpenCompare } from './useOpenCompare';
 
 /** The brand name is never translated. */
 const BRAND_NAME = 'CarChief';
-
-/** The compare tray's id; the header Compare entry moves focus to it. */
-export const COMPARE_TRAY_ID = 'compare-tray';
 
 function DestinationMenu({ inBar = false }: { readonly inBar?: boolean }) {
   const intl = useIntl();
@@ -58,7 +55,7 @@ function DestinationMenu({ inBar = false }: { readonly inBar?: boolean }) {
 export function SiteHeader() {
   const intl = useIntl();
   const compare = useCompare();
-  const { notify } = useToast();
+  const openCompare = useOpenCompare();
   const { language } = useLanguage();
   const { currency } = useCurrency();
   const localeLabel = intl.formatMessage(n.localeTrigger, {
@@ -122,11 +119,7 @@ export function SiteHeader() {
               variant="text"
               startIcon={GitCompareArrows}
               accessibleName={intl.formatMessage(n.compareCount, { count: compare.selection.length })}
-              onPress={() => {
-                const tray = document.getElementById(COMPARE_TRAY_ID);
-                if (tray === null) notify({ tone: 'info', message: intl.formatMessage(n.compareEmpty) });
-                else tray.focus();
-              }}
+              onPress={openCompare}
             >
               {intl.formatMessage(n.compare)}
             </Button>

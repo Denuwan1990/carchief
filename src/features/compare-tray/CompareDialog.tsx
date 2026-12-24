@@ -2,7 +2,7 @@ import { useId, useRef, type ReactNode } from 'react';
 import { useIntl } from 'react-intl';
 
 import { VehiclePrice } from '@/automotive';
-import { deriveVehicleStatus, vehicleTitle, type StockId, type VehicleSummary } from '@/domain';
+import { vehicleTitle, type StockId, type VehicleSummary } from '@/domain';
 import { Button, ButtonLink, Dialog, EmptyState, LtrIsolate, Skeleton } from '@/ui';
 
 import { destinationMessages, useDestination, useDestinationNames } from '../destination';
@@ -119,7 +119,8 @@ export function CompareDialog({ isOpen, onOpenChange, lookup, onRemove }: Compar
     {
       id: 'status',
       label: intl.formatMessage(m.rowStatus),
-      value: (vehicle) => text.statusLabel(deriveVehicleStatus(vehicle)),
+      // Not the status of a card: "New arrival" or "Price reduced" would not answer this row.
+      value: (vehicle) => text.statusLabel(vehicle.availability),
     },
   ];
 

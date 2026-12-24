@@ -83,6 +83,8 @@ for (const [width, height] of [
   [768, 1024],
   [1024, 768],
   [1440, 900],
+  [1920, 1080],
+  [2560, 1300],
 ] as const) {
   test(`the shipping slide is composed at ${String(width)} by ${String(height)}`, async ({ page }) => {
     test.skip(test.info().project.name === 'chromium-phone', 'the size is set in the test');
@@ -97,11 +99,19 @@ for (const [width, height] of [
     // The slide never changes the height of the hero.
     expect(heroBox.height).toBe(firstHeight);
     // The picture reaches the top and the end of the hero, so no empty band sits beside the words.
-    expect(box.y).toBeCloseTo(heroBox.y, 0);
+    // On wide screens it starts above the hero, which cuts off sky.
+    expect(box.y).toBeLessThanOrEqual(heroBox.y + 0.5);
     expect(box.x + box.width).toBeCloseTo(width, 0);
     // The ship spans 7.5% to 92% of the picture; it is fully opaque from 46%, so more than half stays clear.
+    // From the deck to the waterline the hull is in view, with water under it.
     const shipBottom = box.y + box.height * 0.69;
+    expect(box.y + box.height * 0.42).toBeGreaterThan(heroBox.y);
     expect(shipBottom).toBeLessThan(heroBox.y + heroBox.height);
+    // The browser knows how wide the picture is drawn, so it takes no larger file than it needs.
+    if ((await page.evaluate(() => devicePixelRatio)) === 1) {
+      const file = await photo.evaluate((img: HTMLImageElement) => img.currentSrc);
+      expect(file).toMatch(width === 1024 || width === 768 ? /car-carrier-768/ : /car-carrier-1280/);
+    }
     await expect(hero(page).getByText('Illustrative photo, not a CarChief route')).toBeVisible();
   });
 }

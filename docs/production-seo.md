@@ -4,16 +4,16 @@
 
 ## Demonstration and production
 
-| Topic           | Demonstration                       | Public site                                                   |
-| --------------- | ----------------------------------- | ------------------------------------------------------------- |
-| Indexing        | `noindex` in the HTML of every page | Only chosen routes, without the tag                           |
-| robots.txt      | Open, so that the tag can be read   | Blocks only what must not be crawled; names the sitemap       |
-| Canonical links | None                                | Full address on the verified domain                           |
-| Metadata        | A title for each page               | Title, description and sharing preview per route and language |
-| Structured data | None                                | From real stock, only for what the page shows                 |
-| Sitemap         | None                                | From the inventory; indexable addresses only                  |
-| Rendering       | In the browser                      | Fixed pages at build time, stock pages on a server            |
-| Status codes    | 200 for every page address          | 200, 301, 404 and 410                                         |
+| Topic           | Demonstration                                   | Public site                                                   |
+| --------------- | ----------------------------------------------- | ------------------------------------------------------------- |
+| Indexing        | `noindex` in the HTML of every page             | Only chosen routes, without the tag                           |
+| robots.txt      | Open, so that the tag can be read               | Blocks only what must not be crawled; names the sitemap       |
+| Canonical links | None                                            | Full address on the verified domain                           |
+| Metadata        | A title for each page, search and vehicle quote | Title, description and sharing preview per route and language |
+| Structured data | None                                            | From real stock, only for what the page shows                 |
+| Sitemap         | None                                            | From the inventory; indexable addresses only                  |
+| Rendering       | In the browser                                  | Fixed pages at build time, stock pages on a server            |
+| Status codes    | 200 for every page address                      | 200, 301, 404 and 410                                         |
 
 ## Routes
 

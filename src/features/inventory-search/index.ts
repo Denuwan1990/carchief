@@ -15,3 +15,4 @@ export {
 export { useAppliedSearch } from './useAppliedSearch';
 export type { AppliedSearchState } from './useAppliedSearch';
 export { useInventorySearch } from './useInventorySearch';
+export { useSearchTitle } from './useSearchTitle';

@@ -40,6 +40,7 @@ export {
   completeStockIds,
   findMake,
   findModel,
+  findNamedVehicle,
 } from './searchCatalogue';
 export type {
   CatalogueMake,

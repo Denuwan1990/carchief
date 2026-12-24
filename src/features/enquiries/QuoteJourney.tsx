@@ -1,10 +1,10 @@
-import type { RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { useIntl } from 'react-intl';
 
-import { parseStockId, vehicleTitle, type VehicleSummary } from '@/domain';
+import { parseStockId, vehicleTitle, type StockId, type VehicleSummary } from '@/domain';
 import { Alert, ButtonLink, ErrorState, LtrIsolate, Skeleton } from '@/ui';
 
-import { useGuardedRequest, useInventory, useRetryFocus } from '../inventory';
+import { useGuardedRequest, useInventory, useRetryFocus, type GuardedRequest } from '../inventory';
 import { similarCarHref, vehicleMessages } from '../vehicle-collection';
 import styles from './Enquiry.module.css';
 import { enquiryMessages as e, quoteMessages as m } from './messages';
@@ -15,6 +15,13 @@ export interface QuoteJourneyProps {
   readonly stock: string | null;
   /** The page heading. It takes focus when Try again replaces the error with the answer. */
   readonly headingRef?: RefObject<HTMLElement | null> | undefined;
+  /** The page's browser tab title, for the vehicle that was found or null. */
+  readonly renderTitle?: ((vehicle: VehicleSummary | null) => ReactNode) | undefined;
+}
+
+interface QuoteContentProps extends Pick<QuoteJourneyProps, 'stock' | 'headingRef'> {
+  readonly stockId: StockId | null;
+  readonly lookup: GuardedRequest<VehicleSummary | null>;
 }
 
 /**
@@ -25,14 +32,23 @@ export interface QuoteJourneyProps {
  * Anyone can write an address, so its text is never shown: only a stock ID that
  * parses is named, in its usual form.
  */
-export function QuoteJourney({ stock, headingRef }: QuoteJourneyProps) {
-  const intl = useIntl();
+export function QuoteJourney({ stock, headingRef, renderTitle }: QuoteJourneyProps) {
   const { source } = useInventory();
   const stockId = stock === null ? null : parseStockId(stock);
   const lookup = useGuardedRequest<VehicleSummary | null>(stockId, (signal) =>
     stockId === null ? Promise.resolve(null) : source.getByStockId(stockId, signal),
   );
+  const found = lookup.status === 'ready' ? (lookup.data ?? null) : null;
+  return (
+    <>
+      {renderTitle?.(found)}
+      <QuoteContent stock={stock} stockId={stockId} lookup={lookup} headingRef={headingRef} />
+    </>
+  );
+}
 
+function QuoteContent({ stock, stockId, lookup, headingRef }: QuoteContentProps) {
+  const intl = useIntl();
   const retry = useRetryFocus(lookup, headingRef);
 
   // Keyed, so moving between vehicles or to a general quote never carries one request's state into another.

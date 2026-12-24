@@ -113,7 +113,22 @@
   white-space: nowrap;
 }
 
-.menuLink:hover {
+/* An action between the links of the menu: it looks like them and stays a button. */
+.menuAction {
+  min-block-size: 44px;
+  margin-block-start: var(--cc-ref-space-8);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cc-color-text-primary);
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.menuLink:hover,
+.menuAction:hover {
   background-color: var(--cc-color-surface-subtle);
 }
 
@@ -170,6 +185,10 @@
 
 .mobileGroup .menuLink {
   padding-inline: 0;
+}
+
+.menuAction + .linkList {
+  padding-block-start: 0;
 }
 
 .localeFields {

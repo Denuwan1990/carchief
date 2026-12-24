@@ -555,12 +555,15 @@ export const imageCreditMessages = defineMessages<{
 /** Quotation and sourcing pages. */
 export const requestPageMessages = defineMessages<{
   quoteTitle: None;
+  /** The browser tab of a quote for a known vehicle. */
+  quoteTitleVehicle: { stockId: string };
   quoteIntroVehicle: None;
   quoteIntroGeneral: None;
   sourcingTitle: None;
   sourcingIntro: None;
 }>({
   quoteTitle: { id: 'requestPage.quoteTitle', defaultMessage: 'Request a quote' },
+  quoteTitleVehicle: { id: 'requestPage.quoteTitleVehicle', defaultMessage: 'Request a quote, {stockId}' },
   quoteIntroVehicle: {
     id: 'requestPage.quoteIntroVehicle',
     defaultMessage: 'Ask for a full price for this vehicle, including delivery to your port.',

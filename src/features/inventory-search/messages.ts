@@ -100,6 +100,10 @@ export const searchMessages = defineMessages<{
 
 export const resultsMessages = defineMessages<{
   title: None;
+  /** The browser tab of a search that names no known vehicle. */
+  pageTitle: None;
+  pageTitleNamed: { subject: string };
+  pageTitlePair: { first: string; second: string };
   allStock: None;
   count: { count: number };
   range: { from: number; to: number; total: number };
@@ -139,6 +143,9 @@ export const resultsMessages = defineMessages<{
   noticeDismiss: None;
 }>({
   title: { id: 'results.title', defaultMessage: 'Search results' },
+  pageTitle: { id: 'results.pageTitle', defaultMessage: 'Vehicle search' },
+  pageTitleNamed: { id: 'results.pageTitleNamed', defaultMessage: '{subject}: vehicle search' },
+  pageTitlePair: { id: 'results.pageTitlePair', defaultMessage: '{first}, {second}' },
   allStock: { id: 'results.allStock', defaultMessage: 'All stock' },
   range: {
     id: 'results.range',

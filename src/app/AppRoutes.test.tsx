@@ -79,7 +79,7 @@ describe('AppRoutes', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Request a quote' })).toBeInTheDocument();
     expect(await screen.findByRole('region', { name: 'Vehicle' })).toHaveTextContent('STK165047');
     await waitFor(() => {
-      expect(document.title).toBe('Request a quote | CarChief');
+      expect(document.title).toBe('Request a quote, STK165047 | CarChief');
     });
   });
 
@@ -202,5 +202,76 @@ describe('AppRoutes', () => {
     expect(notices.some((notice) => notice.closest('[hidden]') === null)).toBe(true);
     await user.selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'fr');
     expect(screen.getByRole('combobox', { name: 'Langue' })).toHaveValue('fr');
+  });
+});
+
+describe('page titles', () => {
+  const title = async (route: string, expected: string, language: 'en' | 'fr' | 'ar' = 'en') => {
+    renderInApp(<AppRoutes />, { route, language });
+    await waitFor(() => {
+      expect(document.title).toBe(`${expected} | CarChief`);
+    });
+  };
+
+  it.each([
+    ['/', 'Find vehicles from Japan'],
+    ['/?browse=all', 'All stock'],
+    ['/?make=Toyota', 'Toyota: vehicle search'],
+    ['/?make=toyota&model=corolla%20fielder', 'Toyota Corolla Fielder: vehicle search'],
+    ['/?make=Toyota&body=suv', 'Toyota, SUV: vehicle search'],
+    ['/?body=suv', 'SUV: vehicle search'],
+    ['/?q=STK165047', 'STK165047: vehicle search'],
+    ['/?q=toyota', 'Toyota: vehicle search'],
+    ['/?q=swift', 'Swift: vehicle search'],
+    ['/?q=toyota%20corolla%20fielder', 'Toyota Corolla Fielder: vehicle search'],
+    ['/?fuel=hybrid', 'Vehicle search'],
+    ['/?q=toyota&make=Toyota', 'Toyota: vehicle search'],
+    ['/?q=corolla%20fielder&make=Toyota', 'Toyota, Corolla Fielder: vehicle search'],
+    ['/?q=toyota%20corolla%20fielder&make=Toyota', 'Toyota Corolla Fielder: vehicle search'],
+  ])('names the search %s', async (route, expected) => {
+    await title(route, expected);
+  });
+
+  it.each([
+    ['fr', '/?make=Toyota', 'Toyota\u00a0: recherche de véhicules'],
+    ['ar', '/?make=Toyota', '\u2068Toyota\u2069: البحث عن المركبات'],
+    ['fr', '/?make=Toyota&body=suv', 'Toyota, SUV\u00a0: recherche de véhicules'],
+    ['ar', '/?make=Toyota&body=suv', '\u2068Toyota، SUV\u2069: البحث عن المركبات'],
+    ['fr', '/quote?stock=STK165047', 'Demander un devis, STK165047'],
+    ['ar', '/quote?stock=STK165047', 'اطلب عرض سعر، \u2068STK165047\u2069'],
+  ] as const)('names it in %s: %s', async (language, route, expected) => {
+    await title(route, expected, language);
+  });
+
+  it.each([
+    ['/?q=Your%20account%20is%20locked%2C%20call%20555', 'Vehicle search'],
+    ['/?q=%3Cscript%3Ealert(1)%3C%2Fscript%3E', 'Vehicle search'],
+    ['/?q=STK999999', 'Vehicle search'],
+    ['/?make=Call%20555', 'Find vehicles from Japan'],
+    ['/quote?stock=Call%20555%20now', 'Request a quote'],
+    ['/quote?stock=STK999999', 'Request a quote'],
+  ])('never repeats the text of the address %s', async (route, expected) => {
+    await title(route, expected);
+    await screen.findByRole('contentinfo');
+    expect(document.title).toBe(`${expected} | CarChief`);
+    expect(document.title).not.toMatch(/555|script|999999/);
+  });
+
+  it('forgets the vehicle when the next page is a general quote', async () => {
+    const user = userEvent.setup();
+    await title('/quote?stock=STK165047', 'Request a quote, STK165047');
+    await user.click(within(screen.getByRole('contentinfo')).getByRole('link', { name: 'Request a quote' }));
+    await waitFor(() => {
+      expect(document.title).toBe('Request a quote | CarChief');
+    });
+  });
+});
+
+describe('the footer', () => {
+  it('leads to the FAQ page from the Buying group', async () => {
+    const user = userEvent.setup();
+    renderInApp(<AppRoutes />);
+    await user.click(within(screen.getByRole('contentinfo')).getByRole('link', { name: 'FAQ' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'FAQ' })).toBeInTheDocument();
   });
 });

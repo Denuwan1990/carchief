@@ -46,6 +46,7 @@ const groups: readonly {
       { label: n.howToBuy, href: guideHref('how-to-buy') },
       { label: n.shippingGuide, href: guideHref('shipping') },
       { label: n.payments, href: infoHref('payments') },
+      { label: n.faq, href: infoHref('faq') },
       { label: n.requestQuote, href: quoteHref },
     ],
   },

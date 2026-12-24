@@ -23,7 +23,7 @@ Every collection renders `VehicleCard` through `VehicleCollectionGrid`, so loadi
 
 ## Header
 
-From 80em the header has two rows: a utility row (destination, language and currency, help, sign in, register) and a main row (wordmark, Inventory, Explore and Support menus, Compare, Search, Saved). Below 80em the menus move into a drawer and the destination gets its own full-width bar. From 48em Saved and Help show short labels beside their icons; below 48em Help lives in the drawer. Menus are disclosure panels of ordinary links.
+From 80em the header has two rows: a utility row (destination, language and currency, help, sign in, register) and a main row (wordmark, Inventory, Explore and Support menus, Compare, Search, Saved). Below 80em the menus move into a drawer, with a Compare entry that shows the count and moves focus to the comparison tray, and the destination gets its own full-width bar. From 48em Saved and Help show short labels beside their icons; below 48em Help lives in the drawer. Menus are disclosure panels of ordinary links.
 
 ## Search and the URL
 
@@ -91,7 +91,7 @@ The quote, Find a car for me and guide pages are described in [journeys.md](jour
 Seven vehicles have a photograph of the same model. Each card carries a visible "Representative photo" label, and the preview and the quote page add "The photo shows the same model, not this vehicle" with a link to the credits. Every other vehicle shows the labelled "Photo not available" state, and `CCD-104420` keeps it on purpose.
 
 - Files are local AVIF and WebP at 400 and 800 pixels wide (cards, 4:3), with `srcset`, `sizes` and a reserved ratio, loaded lazily.
-- From 48em, hero slides 1 and 2 show pictures of vehicles made with AI for the prototype, and slide 3 shows a photograph of a car carrier. All three are decorative and carry a visible label saying that they are illustrations.
+- From 48em, hero slides 1 and 2 show pictures of vehicles made with AI for the prototype, and slide 3 shows a photograph of a car carrier. On wide screens the pictures move up inside the hero, so the wheels and the hull stay in view. All three are decorative and carry a visible label saying that they are illustrations.
 - Slide 1 is on screen first, so its picture loads at once with high priority. The other two load with low priority. Phones show the words only and download none of the pictures.
 - The `<img>` of a hero picture holds one transparent pixel and every real file is in a `<source>`. Safari starts to download the plain image before React has placed it beside its sources, which cost an extra file on every visit.
 - In Arabic the vehicle pictures move to the other side but are never flipped, because a mirrored car would show the steering wheel on the wrong side.

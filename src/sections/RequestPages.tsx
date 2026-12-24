@@ -12,10 +12,15 @@ import styles from './RequestPages.module.css';
 export function QuoteRequestPage({ stock }: { readonly stock: string | null }) {
   const intl = useIntl();
   const title = intl.formatMessage(m.quoteTitle);
+  /** Names the vehicle once it is found, never the text of the address. */
+  const tabTitle = (vehicle: { readonly stockId: string } | null) => (
+    <DocumentTitle
+      page={vehicle === null ? title : intl.formatMessage(m.quoteTitleVehicle, { stockId: vehicle.stockId })}
+    />
+  );
   const headingRef = useRef<HTMLHeadingElement>(null);
   return (
     <Container className={styles.page}>
-      <DocumentTitle page={title} />
       <header className={styles.header}>
         <h1 ref={headingRef} tabIndex={-1} className={styles.title}>
           {title}
@@ -24,7 +29,7 @@ export function QuoteRequestPage({ stock }: { readonly stock: string | null }) {
           {intl.formatMessage(stock === null ? m.quoteIntroGeneral : m.quoteIntroVehicle)}
         </p>
       </header>
-      <QuoteJourney stock={stock} headingRef={headingRef} />
+      <QuoteJourney stock={stock} headingRef={headingRef} renderTitle={tabTitle} />
     </Container>
   );
 }
